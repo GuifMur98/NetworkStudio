@@ -2,10 +2,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { getDb, getDbPath } from "@/lib/db";
 
+export const DEFAULT_OVA_DOWNLOAD_URL =
+  "https://1drv.ms/u/c/c5518c3b5fdcfc34/IQAs48wN4eVjR4DueR9SpNqFAX_xzPe2a4Oc1k1KMXaI5CE?e=ik4Sz7";
+
 export interface RuntimeConfig {
   gns3Host: string;
   gns3User: string;
   gns3Pass: string;
+  ovaDownloadUrl: string;
   aiProvider: "auto" | "ollama" | "gemini" | "local";
   ollamaBaseUrl: string;
   ollamaModel: string;
@@ -19,6 +23,7 @@ export interface PublicRuntimeConfig {
   gns3Host: string;
   gns3User: string;
   hasGns3Pass: boolean;
+  ovaDownloadUrl: string;
   aiProvider: "auto" | "ollama" | "gemini" | "local";
   ollamaBaseUrl: string;
   ollamaModel: string;
@@ -63,6 +68,8 @@ export function getRuntimeConfig(): RuntimeConfig {
     gns3Host,
     gns3User: map.gns3_user ?? process.env.GNS3_USER ?? "admin",
     gns3Pass: map.gns3_pass ?? process.env.GNS3_PASS ?? "",
+    ovaDownloadUrl:
+      map.ova_download_url || process.env.OVA_DOWNLOAD_URL || DEFAULT_OVA_DOWNLOAD_URL,
     aiProvider,
     ollamaBaseUrl: (
       map.ollama_base_url ||
@@ -96,6 +103,7 @@ export function getPublicRuntimeConfig(): PublicRuntimeConfig {
     gns3Host: cfg.gns3Host,
     gns3User: cfg.gns3User,
     hasGns3Pass: cfg.gns3Pass.length > 0,
+    ovaDownloadUrl: cfg.ovaDownloadUrl,
     aiProvider: cfg.aiProvider,
     ollamaBaseUrl: cfg.ollamaBaseUrl,
     ollamaModel: cfg.ollamaModel,
@@ -113,6 +121,7 @@ export function getPublicRuntimeConfig(): PublicRuntimeConfig {
       gns3Host: src("gns3_host", process.env.GNS3_HOST),
       gns3User: src("gns3_user", process.env.GNS3_USER),
       gns3Pass: src("gns3_pass", process.env.GNS3_PASS),
+      ovaDownloadUrl: src("ova_download_url", process.env.OVA_DOWNLOAD_URL),
       aiProvider: src("ai_provider", process.env.AI_PROVIDER),
       ollamaBaseUrl: src("ollama_base_url", process.env.OLLAMA_BASE_URL),
       ollamaModel: src("ollama_model", process.env.OLLAMA_MODEL),
@@ -140,6 +149,7 @@ export interface UpdateRuntimeConfigInput {
   gns3User?: string;
   gns3Pass?: string;
   clearGns3Pass?: boolean;
+  ovaDownloadUrl?: string;
   aiProvider?: string;
   ollamaBaseUrl?: string;
   ollamaModel?: string;
@@ -174,6 +184,9 @@ export function saveRuntimeConfig(input: UpdateRuntimeConfigInput): {
     upsert.run("gns3_pass", "");
   } else if (typeof input.gns3Pass === "string" && input.gns3Pass.length > 0) {
     upsert.run("gns3_pass", input.gns3Pass);
+  }
+  if (typeof input.ovaDownloadUrl === "string") {
+    upsert.run("ova_download_url", input.ovaDownloadUrl.trim() || DEFAULT_OVA_DOWNLOAD_URL);
   }
 
   if (typeof input.aiProvider === "string") {
@@ -217,6 +230,7 @@ export function saveRuntimeConfig(input: UpdateRuntimeConfigInput): {
         `GNS3_HOST=${full.gns3Host}`,
         `GNS3_USER=${full.gns3User}`,
         `GNS3_PASS=${full.gns3Pass}`,
+        `OVA_DOWNLOAD_URL=${full.ovaDownloadUrl}`,
         `NEXT_PUBLIC_GNS3_HOST=${full.gns3Host}`,
         `AI_PROVIDER=${full.aiProvider}`,
         `OLLAMA_BASE_URL=${full.ollamaBaseUrl}`,
@@ -238,7 +252,7 @@ export function resetSettingsToEnvDefaults(): PublicRuntimeConfig {
   const db = getDb();
   db.prepare(
     `DELETE FROM user_settings WHERE key IN (
-      'gns3_host', 'gns3_user', 'gns3_pass',
+      'gns3_host', 'gns3_user', 'gns3_pass', 'ova_download_url',
       'ai_provider', 'ollama_base_url', 'ollama_model',
       'gemini_model', 'gemini_api_key', 'github_repo'
     )`

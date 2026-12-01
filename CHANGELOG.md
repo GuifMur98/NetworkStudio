@@ -2,6 +2,18 @@
 
 Todos los cambios notables de **NetworkStudio** se documentan en este archivo siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/) y [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-01
+
+### Añadido
+- **Descarga Guiada de GNS3 VM (`.ova`) en Wizard (`/setup`) y `/api/ova`:**
+  - Soporte dual: enlace oficial de OneDrive (sin contraseña) mediante gestor nativo `will-download` en Electron Desktop con pausa, reanudación, selector de carpeta y barra de progreso en vivo, más streaming local/HTTP con soporte `Range` (`206 Partial Content`) desde `public/OVA-GNS3/` cuando existe en el servidor LAN.
+  - Verificación de espacio libre en disco (`>= 45 GB` recomendados) y guía rápida de importación en VMware/VirtualBox.
+- **Variable `OVA_DOWNLOAD_URL` editable en `/settings` y `lib/settings.ts`:** Configurable en caliente desde UI con persistencia en SQLite.
+
+### Corregido y Seguridad
+- **Aislamiento de Binarios Pesados:** Exclusión explícita de `public/OVA-GNS3/`, `*.ova`, `*.vmdk`, `*.qcow2`, `*.img` y `*.part` en `.gitignore` y `scripts/build-exe.ps1` para mantener limpio el repositorio Git y el instalador `.exe` (~119 MB).
+- **Workflow GitHub Release (`.github/workflows/release.yml`):** Añadido disparador manual `workflow_dispatch`, instalación explícita de `desktop/` y `NODE_OPTIONS=--dns-result-order=ipv4first` para compilación confiable en runners Windows.
+
 ## [1.0.0] - 2026-12-01
 
 ### Añadido

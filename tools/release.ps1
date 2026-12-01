@@ -27,12 +27,15 @@ $ReleaseBranch = "release/v$Version"
 Write-Host "=== Creando rama $ReleaseBranch ===" -ForegroundColor Cyan
 git checkout -b $ReleaseBranch
 
-# Actualizar package.json y desktop/package.json
+$Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+
+# Actualizar package.json y desktop/package.json (sin BOM UTF-8)
 foreach ($pkgPath in @("package.json", "desktop/package.json")) {
   $full = Join-Path $RootDir $pkgPath
   $json = Get-Content $full -Raw | ConvertFrom-Json
   $json.version = $Version
-  $json | ConvertTo-Json -Depth 10 | Set-Content -Path $full -Encoding utf8
+  $jsonText = ($json | ConvertTo-Json -Depth 10) + "`n"
+  [System.IO.File]::WriteAllText($full, $jsonText, $Utf8NoBom)
 }
 
 # Prepend entry in CHANGELOG.md if missing
@@ -42,7 +45,7 @@ $Changelog = Get-Content $ChangelogPath -Raw
 if ($Changelog -notmatch "\[$Version\]") {
   $Entry = "`n## [$Version] - $Today`n`n### Cambios`n- Release v$Version.`n"
   $Changelog = $Changelog -replace "(?m)^(# Changelog.*?\r?\n\r?\n.*?\r?\n)", "`$1$Entry"
-  Set-Content -Path $ChangelogPath -Value $Changelog -Encoding utf8
+  [System.IO.File]::WriteAllText($ChangelogPath, $Changelog, $Utf8NoBom)
 }
 
 git add package.json desktop/package.json CHANGELOG.md

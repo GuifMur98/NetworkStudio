@@ -6,6 +6,13 @@ dist
 .next
 .next-dev
 out
+public/OVA-GNS3/
+*.ova
+*.ovf
+*.vmdk
+*.qcow2
+*.img
+*.part
 data/*.db
 data/*.db-journal
 data/*.db-wal

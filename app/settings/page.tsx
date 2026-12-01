@@ -20,16 +20,11 @@ import {
   ExternalLink,
   ArrowUpCircle,
 } from "lucide-react";
+import type { NetworkStudioDesktopBridge } from "@/lib/desktop-bridge";
 
 declare global {
   interface Window {
-    networkstudioDesktop?: {
-      isDesktop: boolean;
-      platform: string;
-      checkForUpdates: () => Promise<any>;
-      downloadAndInstallUpdate: () => Promise<any>;
-      onUpdateStatus?: (cb: (status: any) => void) => () => void;
-    };
+    networkstudioDesktop?: NetworkStudioDesktopBridge;
   }
 }
 
@@ -44,6 +39,7 @@ export default function SettingsPage() {
   const [gns3User, setGns3User] = useState("admin");
   const [gns3Pass, setGns3Pass] = useState("");
   const [hasGns3Pass, setHasGns3Pass] = useState(false);
+  const [ovaDownloadUrl, setOvaDownloadUrl] = useState("");
   const [aiProvider, setAiProvider] = useState<"auto" | "ollama" | "gemini" | "local">("auto");
   const [ollamaBaseUrl, setOllamaBaseUrl] = useState("http://localhost:11434");
   const [ollamaModel, setOllamaModel] = useState("");
@@ -80,6 +76,7 @@ export default function SettingsPage() {
       setGns3Host(s.gns3Host || "http://localhost:80");
       setGns3User(s.gns3User || "admin");
       setHasGns3Pass(!!s.hasGns3Pass);
+      setOvaDownloadUrl(s.ovaDownloadUrl || "");
       setAiProvider(s.aiProvider || "auto");
       setOllamaBaseUrl(s.ollamaBaseUrl || "http://localhost:11434");
       setOllamaModel(s.ollamaModel || "");
@@ -117,6 +114,7 @@ export default function SettingsPage() {
           gns3Host,
           gns3User,
           gns3Pass: gns3Pass || undefined,
+          ovaDownloadUrl,
           aiProvider,
           ollamaBaseUrl,
           ollamaModel,
@@ -366,6 +364,19 @@ export default function SettingsPage() {
               value={gns3Pass}
               onChange={(e) => setGns3Pass(e.target.value)}
               placeholder={hasGns3Pass ? "•••••••• (guardada)" : "Sin contraseña"}
+              className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white focus:border-signal focus:outline-none"
+            />
+          </div>
+
+          <div className="md:col-span-3 space-y-1.5">
+            <label className="flex items-center justify-between font-mono text-slate-400">
+              <span>OVA_DOWNLOAD_URL (GNS3 VM .ova)</span>
+              {sourceBadge("ovaDownloadUrl")}
+            </label>
+            <input
+              value={ovaDownloadUrl}
+              onChange={(e) => setOvaDownloadUrl(e.target.value)}
+              placeholder="https://1drv.ms/..."
               className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white focus:border-signal focus:outline-none"
             />
           </div>

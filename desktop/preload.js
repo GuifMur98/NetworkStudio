@@ -10,4 +10,15 @@ contextBridge.exposeInMainWorld("networkstudioDesktop", {
     ipcRenderer.on("ns:update-status", handler);
     return () => ipcRenderer.removeListener("ns:update-status", handler);
   },
+  pickFolder: (defaultPath) => ipcRenderer.invoke("ns:pick-folder", defaultPath),
+  showItemInFolder: (targetPath) => ipcRenderer.invoke("ns:show-in-folder", targetPath),
+  startOvaBrowserDownload: (payload) => ipcRenderer.invoke("ns:ova-start-browser", payload),
+  pauseOvaDownload: () => ipcRenderer.invoke("ns:ova-pause"),
+  resumeOvaDownload: () => ipcRenderer.invoke("ns:ova-resume"),
+  cancelOvaDownload: () => ipcRenderer.invoke("ns:ova-cancel"),
+  onOvaProgress: (callback) => {
+    const handler = (_event, payload) => callback(payload);
+    ipcRenderer.on("ns:ova-progress", handler);
+    return () => ipcRenderer.removeListener("ns:ova-progress", handler);
+  },
 });
