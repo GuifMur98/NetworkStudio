@@ -47,7 +47,7 @@ if (-not (Test-Path "node_modules")) {
 
 Write-Host "=== [5/5] Generando ejecutables Windows (.exe) ===" -ForegroundColor Cyan
 $env:NODE_OPTIONS = "--dns-result-order=ipv4first"
-cmd.exe /c "npx electron-builder --win"
+cmd.exe /c "npx electron-builder --win --publish never"
 $buildExit = $LASTEXITCODE
 Pop-Location
 if ($buildExit -ne 0) { throw "electron-builder fallo con codigo $buildExit." }
