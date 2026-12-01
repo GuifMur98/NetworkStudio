@@ -38,6 +38,7 @@ export async function GET(req: Request) {
         `GNS3_HOST=${cfg.gns3Host}`,
         `GNS3_USER=${cfg.gns3User}`,
         "GNS3_PASS=********",
+        `OVA_DOWNLOAD_URL=${cfg.ovaDownloadUrl}`,
         `NEXT_PUBLIC_GNS3_HOST=${cfg.gns3Host}`,
         `AI_PROVIDER=${cfg.aiProvider}`,
         `OLLAMA_BASE_URL=${cfg.ollamaBaseUrl}`,

@@ -1,11 +1,16 @@
-const { app, BrowserWindow, Menu, shell, ipcMain, dialog } = require("electron");
+const { app, BrowserWindow, Menu, shell, ipcMain, dialog, session } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
+const os = require("node:os");
 const net = require("node:net");
 const http = require("node:http");
 const { spawn, execSync } = require("node:child_process");
 
 let mainWindow = null;
+let ovaWindow = null;
+let activeOvaItem = null;
+let ovaTargetDir = "";
+let ovaSessionHooked = false;
 let serverProc = null;
 let autoUpdater = null;
 
@@ -174,9 +179,203 @@ function setupUpdaterHandlers() {
   });
 }
 
+function sendOvaProgress(payload) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send("ns:ova-progress", payload);
+  }
+}
+
+function setupOvaHandlers() {
+  ipcMain.handle("ns:pick-folder", async (_event, defaultPath) => {
+    const res = await dialog.showOpenDialog(mainWindow || undefined, {
+      title: "Seleccionar carpeta destino para GNS3 VM (.ova)",
+      defaultPath: defaultPath && fs.existsSync(defaultPath) ? defaultPath : undefined,
+      properties: ["openDirectory", "createDirectory"],
+    });
+    if (res.canceled || !res.filePaths || res.filePaths.length === 0) {
+      return { canceled: true };
+    }
+    return { canceled: false, path: res.filePaths[0] };
+  });
+
+  ipcMain.handle("ns:show-in-folder", async (_event, targetPath) => {
+    if (!targetPath) return { ok: false };
+    if (fs.existsSync(targetPath)) {
+      const st = fs.statSync(targetPath);
+      if (st.isFile()) {
+        shell.showItemInFolder(targetPath);
+      } else {
+        await shell.openPath(targetPath);
+      }
+      return { ok: true };
+    }
+    const parent = path.dirname(targetPath);
+    if (fs.existsSync(parent)) {
+      await shell.openPath(parent);
+      return { ok: true };
+    }
+    return { ok: false };
+  });
+
+  ipcMain.handle("ns:ova-start-browser", async (_event, payload) => {
+    const url = typeof payload?.url === "string" ? payload.url.trim() : "";
+    const targetDir = typeof payload?.targetDir === "string" ? payload.targetDir.trim() : "";
+    if (!url || (!url.startsWith("https://") && !url.startsWith("http://"))) {
+      return { started: false, error: "URL de descarga inválida." };
+    }
+    if (activeOvaItem) {
+      return { started: false, error: "Ya hay una descarga de OVA en progreso." };
+    }
+    const finalDir = targetDir || path.join(os.homedir(), "Downloads", "NetworkStudio-OVA");
+    fs.mkdirSync(finalDir, { recursive: true });
+    ovaTargetDir = finalDir;
+
+    const ovaSession = session.fromPartition("persist:networkstudio-ova");
+    if (!ovaSessionHooked) {
+      ovaSessionHooked = true;
+      ovaSession.on("will-download", (_ev, item) => {
+        activeOvaItem = item;
+        const rawName = item.getFilename() || "GNS3 VM.ova";
+        const safeName = rawName.toLowerCase().endsWith(".ova") ? rawName : `${rawName}.ova`;
+        const savePath = path.join(ovaTargetDir || finalDir, safeName);
+        item.setSavePath(savePath);
+
+        if (ovaWindow && !ovaWindow.isDestroyed()) {
+          ovaWindow.hide();
+        }
+
+        let lastTickTime = Date.now();
+        let lastBytes = 0;
+        let lastSpeedMbps = 0;
+
+        sendOvaProgress({
+          status: "downloading",
+          filename: safeName,
+          savedPath: savePath,
+          downloadedBytes: item.getReceivedBytes(),
+          totalBytes: item.getTotalBytes(),
+          percent: 0,
+          speedMbps: 0,
+          canResume: item.canResume(),
+        });
+
+        item.on("updated", (_uEv, state) => {
+          const received = item.getReceivedBytes();
+          const total = item.getTotalBytes();
+          const percent = total > 0 ? Math.min(100, Number(((received / total) * 100).toFixed(1))) : 0;
+          const now = Date.now();
+          if (now - lastTickTime >= 400) {
+            const bytesPerSec = (received - lastBytes) / ((now - lastTickTime) / 1000);
+            lastSpeedMbps = Number(((Math.max(0, bytesPerSec) * 8) / 1_000_000).toFixed(2));
+            lastTickTime = now;
+            lastBytes = received;
+          }
+
+          let mappedStatus = "downloading";
+          if (item.isPaused() || state === "interrupted") mappedStatus = "paused";
+
+          sendOvaProgress({
+            status: mappedStatus,
+            filename: safeName,
+            savedPath: savePath,
+            downloadedBytes: received,
+            totalBytes: total,
+            percent,
+            speedMbps: lastSpeedMbps,
+            canResume: item.canResume(),
+          });
+        });
+
+        item.once("done", (_dEv, state) => {
+          const received = item.getReceivedBytes();
+          const total = item.getTotalBytes();
+          activeOvaItem = null;
+          if (ovaWindow && !ovaWindow.isDestroyed()) {
+            ovaWindow.close();
+          }
+          sendOvaProgress({
+            status:
+              state === "completed"
+                ? "completed"
+                : state === "cancelled"
+                  ? "cancelled"
+                  : "error",
+            filename: safeName,
+            savedPath: savePath,
+            downloadedBytes: received,
+            totalBytes: total || received,
+            percent:
+              state === "completed"
+                ? 100
+                : total > 0
+                  ? Math.round((received / total) * 100)
+                  : 0,
+            speedMbps: 0,
+            error:
+              state === "completed" || state === "cancelled"
+                ? null
+                : `Descarga finalizada con estado: ${state}`,
+            canResume: false,
+          });
+        });
+      });
+    }
+
+    if (ovaWindow && !ovaWindow.isDestroyed()) {
+      ovaWindow.close();
+    }
+
+    ovaWindow = new BrowserWindow({
+      width: 1024,
+      height: 740,
+      parent: mainWindow || undefined,
+      title: "Descargar GNS3 VM (.ova) — OneDrive",
+      backgroundColor: "#060911",
+      autoHideMenuBar: true,
+      webPreferences: {
+        session: ovaSession,
+        contextIsolation: true,
+        nodeIntegration: false,
+      },
+    });
+
+    ovaWindow.on("closed", () => {
+      ovaWindow = null;
+    });
+
+    await ovaWindow.loadURL(url);
+    return { started: true, targetDir: finalDir };
+  });
+
+  ipcMain.handle("ns:ova-pause", async () => {
+    if (activeOvaItem && !activeOvaItem.isPaused()) {
+      activeOvaItem.pause();
+      return { ok: true };
+    }
+    return { ok: false };
+  });
+
+  ipcMain.handle("ns:ova-resume", async () => {
+    if (activeOvaItem && activeOvaItem.canResume()) {
+      activeOvaItem.resume();
+      return { ok: true };
+    }
+    return { ok: false };
+  });
+
+  ipcMain.handle("ns:ova-cancel", async () => {
+    if (activeOvaItem) {
+      activeOvaItem.cancel();
+      return { ok: true };
+    }
+    return { ok: false };
+  });
+}
+
 async function startDesktopApp() {
   Menu.setApplicationMenu(null);
   setupUpdaterHandlers();
+  setupOvaHandlers();
 
   const paths = resolvePaths();
   const serverJs = path.join(paths.standaloneDir, "server.js");

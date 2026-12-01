@@ -15,7 +15,24 @@ import {
   Wrench,
   Rocket,
   Database,
+  Download,
+  FolderOpen,
+  HardDrive,
+  Pause,
+  Play,
+  X,
+  AlertTriangle,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
 } from "lucide-react";
+import type { NetworkStudioDesktopBridge, OvaProgressPayload } from "@/lib/desktop-bridge";
+
+declare global {
+  interface Window {
+    networkstudioDesktop?: NetworkStudioDesktopBridge;
+  }
+}
 
 interface TemplateRow {
   name: string;
@@ -50,6 +67,30 @@ export default function SetupWizardPage() {
   const [checkingTpls, setCheckingTpls] = useState(false);
   const [tplResults, setTplResults] = useState<TemplateRow[]>([]);
 
+  // OVA Downloader state
+  const [showOvaPanel, setShowOvaPanel] = useState(false);
+  const [ovaSourceMode, setOvaSourceMode] = useState<"cloud" | "local">("cloud");
+  const [ovaUrl, setOvaUrl] = useState("");
+  const [ovaTargetDir, setOvaTargetDir] = useState("");
+  const [ovaFreeGb, setOvaFreeGb] = useState<number>(0);
+  const [ovaLowSpace, setOvaLowSpace] = useState(false);
+  const [ovaMinGb, setOvaMinGb] = useState(45);
+  const [localOvas, setLocalOvas] = useState<
+    { name: string; sizeBytes: number; sizeGb: number }[]
+  >([]);
+  const [localStreamUrl, setLocalStreamUrl] = useState<string | null>(null);
+  const [ovaJob, setOvaJob] = useState<OvaProgressPayload>({
+    status: "idle",
+    downloadedBytes: 0,
+    totalBytes: 0,
+    percent: 0,
+    speedMbps: 0,
+  });
+  const [ovaTransport, setOvaTransport] = useState<"none" | "backend" | "desktop">("none");
+  const [ovaWebFallbackUrl, setOvaWebFallbackUrl] = useState<string | null>(null);
+  const [ovaError, setOvaError] = useState<string | null>(null);
+  const [hasDesktopBridge, setHasDesktopBridge] = useState(false);
+
   // AI config
   const [aiProvider, setAiProvider] = useState<"auto" | "ollama" | "gemini" | "local">("auto");
   const [ollamaBaseUrl, setOllamaBaseUrl] = useState("http://localhost:11434");
@@ -65,13 +106,34 @@ export default function SetupWizardPage() {
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const refreshOvaInfo = async (dir?: string) => {
+    try {
+      const qs = dir ? `&targetDir=${encodeURIComponent(dir)}` : "";
+      const res = await fetch(`/api/ova?action=info${qs}`);
+      const d = await res.json();
+      if (d.ovaDownloadUrl) setOvaUrl((prev) => prev || d.ovaDownloadUrl);
+      if (d.targetDir) setOvaTargetDir(d.targetDir);
+      if (typeof d.freeGb === "number") setOvaFreeGb(d.freeGb);
+      setOvaLowSpace(!!d.lowSpaceWarning);
+      if (typeof d.minRecommendedFreeGb === "number") setOvaMinGb(d.minRecommendedFreeGb);
+      setLocalOvas(Array.isArray(d.localOvas) ? d.localOvas : []);
+      setLocalStreamUrl(d.localStreamUrl || null);
+      if (d.job && d.job.status && d.job.status !== "idle") {
+        setOvaJob(d.job);
+        if (d.job.status === "downloading") setOvaTransport("backend");
+      }
+    } catch {}
+  };
+
   useEffect(() => {
+    setHasDesktopBridge(!!window.networkstudioDesktop?.isDesktop);
     fetch("/api/settings")
       .then((r) => r.json())
       .then((d) => {
         if (d.gns3Host) setGns3Host(d.gns3Host);
         if (d.gns3User) setGns3User(d.gns3User);
         setHasGns3Pass(!!d.hasGns3Pass);
+        if (d.ovaDownloadUrl) setOvaUrl(d.ovaDownloadUrl);
         if (d.aiProvider) setAiProvider(d.aiProvider);
         if (d.ollamaBaseUrl) setOllamaBaseUrl(d.ollamaBaseUrl);
         if (d.ollamaModel) setOllamaModel(d.ollamaModel);
@@ -81,7 +143,167 @@ export default function SetupWizardPage() {
         setIsPackaged(!!d.isPackaged);
       })
       .catch(() => {});
+
+    refreshOvaInfo();
+
+    const unsubOva = window.networkstudioDesktop?.onOvaProgress?.((payload) => {
+      setOvaTransport("desktop");
+      setOvaJob({
+        status: payload.status,
+        filename: payload.filename,
+        savedPath: payload.savedPath,
+        downloadedBytes: payload.downloadedBytes || 0,
+        totalBytes: payload.totalBytes || 0,
+        percent: payload.percent || 0,
+        speedMbps: payload.speedMbps || 0,
+        error: payload.error || null,
+        canResume: payload.canResume,
+      });
+      if (payload.error) setOvaError(payload.error);
+    });
+
+    return () => {
+      if (typeof unsubOva === "function") unsubOva();
+    };
   }, []);
+
+  useEffect(() => {
+    if (ovaTransport !== "backend") return;
+    if (ovaJob.status !== "downloading" && ovaJob.status !== "paused") return;
+    const timer = setInterval(async () => {
+      try {
+        const res = await fetch("/api/ova?action=progress");
+        const d = await res.json();
+        if (d.job) {
+          setOvaJob({
+            status: d.job.status,
+            filename: d.job.filename,
+            savedPath: d.job.finalPath || d.job.partPath,
+            downloadedBytes: d.job.downloadedBytes || 0,
+            totalBytes: d.job.totalBytes || 0,
+            percent: d.job.percent || 0,
+            speedMbps: d.job.speedMbps || 0,
+            etaSeconds: d.job.etaSeconds,
+            error: d.job.error || null,
+          });
+          if (d.job.error) setOvaError(d.job.error);
+        }
+      } catch {}
+    }, 650);
+    return () => clearInterval(timer);
+  }, [ovaTransport, ovaJob.status]);
+
+  const formatBytes = (bytes: number) => {
+    if (!bytes || bytes <= 0) return "0 MB";
+    if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
+    return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
+  };
+
+  const handlePickOvaFolder = async () => {
+    if (!window.networkstudioDesktop?.pickFolder) return;
+    const res = await window.networkstudioDesktop.pickFolder(ovaTargetDir);
+    if (!res.canceled && res.path) {
+      setOvaTargetDir(res.path);
+      await refreshOvaInfo(res.path);
+    }
+  };
+
+  const handleStartOvaDownload = async () => {
+    setOvaError(null);
+    setOvaWebFallbackUrl(null);
+    const chosenUrl =
+      ovaSourceMode === "local" && localStreamUrl ? localStreamUrl : ovaUrl.trim();
+    if (!chosenUrl) {
+      setOvaError("Ingresa una URL válida para descargar la imagen GNS3 VM (.ova).");
+      return;
+    }
+
+    try {
+      const res = await fetch("/api/ova", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: ovaJob.status === "paused" && ovaTransport === "backend" ? "resume_download" : "start_download",
+          url: chosenUrl,
+          targetDir: ovaTargetDir,
+          filename: ovaSourceMode === "local" && localOvas[0]?.name ? localOvas[0].name : undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        setOvaError(data.error || "No se pudo iniciar la descarga.");
+        return;
+      }
+
+      if (data.requiresInteractiveBrowser) {
+        if (window.networkstudioDesktop?.startOvaBrowserDownload) {
+          setOvaTransport("desktop");
+          const desktopRes = await window.networkstudioDesktop.startOvaBrowserDownload({
+            url: data.url || chosenUrl,
+            targetDir: ovaTargetDir,
+          });
+          if (!desktopRes.started) {
+            setOvaError(desktopRes.error || "No se pudo abrir la ventana de descarga.");
+          }
+        } else {
+          setOvaWebFallbackUrl(data.url || chosenUrl);
+        }
+        return;
+      }
+
+      if (data.job) {
+        setOvaTransport("backend");
+        setOvaJob({
+          status: data.job.status,
+          filename: data.job.filename,
+          savedPath: data.job.finalPath || data.job.partPath,
+          downloadedBytes: data.job.downloadedBytes || 0,
+          totalBytes: data.job.totalBytes || 0,
+          percent: data.job.percent || 0,
+          speedMbps: data.job.speedMbps || 0,
+          error: data.job.error || null,
+        });
+      }
+    } catch (e: any) {
+      setOvaError(e.message || "Error de red al iniciar descarga.");
+    }
+  };
+
+  const handlePauseOva = async () => {
+    if (ovaTransport === "desktop") {
+      await window.networkstudioDesktop?.pauseOvaDownload?.();
+    } else {
+      const res = await fetch("/api/ova", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "pause_download" }),
+      });
+      const d = await res.json();
+      if (d.job) setOvaJob((prev) => ({ ...prev, ...d.job, status: d.job.status }));
+    }
+  };
+
+  const handleResumeOva = async () => {
+    if (ovaTransport === "desktop") {
+      await window.networkstudioDesktop?.resumeOvaDownload?.();
+    } else {
+      await handleStartOvaDownload();
+    }
+  };
+
+  const handleCancelOva = async () => {
+    if (ovaTransport === "desktop") {
+      await window.networkstudioDesktop?.cancelOvaDownload?.();
+    } else {
+      const res = await fetch("/api/ova", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "cancel_download" }),
+      });
+      const d = await res.json();
+      if (d.job) setOvaJob((prev) => ({ ...prev, ...d.job, status: d.job.status }));
+    }
+  };
 
   const handleTestGns3 = async () => {
     setTestingGns3(true);
@@ -161,6 +383,7 @@ export default function SetupWizardPage() {
           gns3Host,
           gns3User,
           gns3Pass: gns3Pass || undefined,
+          ovaDownloadUrl: ovaUrl || undefined,
           aiProvider,
           ollamaBaseUrl,
           ollamaModel,
@@ -384,6 +607,244 @@ export default function SetupWizardPage() {
               ))}
             </div>
           )}
+
+          {/* OVA Provisioning Panel */}
+          <div className="rounded-2xl border border-indigo-500/30 bg-[#060b16] overflow-hidden">
+            <button
+              type="button"
+              onClick={() => {
+                setShowOvaPanel((v) => !v);
+                refreshOvaInfo(ovaTargetDir);
+              }}
+              className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-indigo-950/30 transition"
+            >
+              <div className="flex items-center gap-2.5 text-xs">
+                <Download className="h-4 w-4 text-indigo-400 shrink-0" />
+                <div>
+                  <span className="font-bold text-white">
+                    ¿No tienes la GNS3 VM ni las imágenes? Descargar GNS3 VM (.ova)
+                  </span>
+                  <span className="block text-[11px] text-slate-400">
+                    Incluye la VM preconfigurada (~42 GB) con IOSv, IOSvL2, ASAv e IOU listas para importar.
+                  </span>
+                </div>
+              </div>
+              {showOvaPanel ? (
+                <ChevronUp className="h-4 w-4 text-slate-400 shrink-0" />
+              ) : (
+                <ChevronDown className="h-4 w-4 text-slate-400 shrink-0" />
+              )}
+            </button>
+
+            {showOvaPanel && (
+              <div className="border-t border-indigo-500/20 p-4 space-y-4 text-xs">
+                {localOvas.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setOvaSourceMode("cloud")}
+                      className={`rounded-xl border px-3 py-1.5 font-mono text-[11px] font-semibold transition ${
+                        ovaSourceMode === "cloud"
+                          ? "border-signal/60 bg-signal/15 text-signal"
+                          : "border-slate-700 bg-[#05080f] text-slate-300"
+                      }`}
+                    >
+                      OneDrive / URL Oficial
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOvaSourceMode("local")}
+                      className={`rounded-xl border px-3 py-1.5 font-mono text-[11px] font-semibold transition ${
+                        ovaSourceMode === "local"
+                          ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-300"
+                          : "border-slate-700 bg-[#05080f] text-slate-300"
+                      }`}
+                    >
+                      Servidor LAN ({localOvas[0].name} · {localOvas[0].sizeGb} GB)
+                    </button>
+                  </div>
+                )}
+
+                {ovaSourceMode === "cloud" ? (
+                  <div className="space-y-1.5">
+                    <label className="font-mono text-slate-400">
+                      URL de Descarga OVA (OneDrive / Mirror directo HTTP)
+                    </label>
+                    <input
+                      value={ovaUrl}
+                      onChange={(e) => setOvaUrl(e.target.value)}
+                      placeholder="https://1drv.ms/..."
+                      className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-[11px] text-white focus:border-signal focus:outline-none"
+                    />
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3 font-mono text-[11px] text-emerald-300">
+                    Fuente LAN detectada en este servidor: <strong>{localOvas[0]?.name}</strong> ({localOvas[0]?.sizeGb} GB) vía HTTP Range streaming.
+                  </div>
+                )}
+
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="font-mono text-slate-400">Carpeta de Destino (.ova)</label>
+                    <span
+                      className={`inline-flex items-center gap-1 font-mono text-[11px] ${
+                        ovaLowSpace ? "text-amber-300" : "text-emerald-300"
+                      }`}
+                    >
+                      <HardDrive className="h-3.5 w-3.5" />
+                      Espacio libre: {ovaFreeGb} GB
+                    </span>
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      value={ovaTargetDir}
+                      onChange={(e) => setOvaTargetDir(e.target.value)}
+                      onBlur={() => refreshOvaInfo(ovaTargetDir)}
+                      className="flex-1 rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-[11px] text-white focus:border-signal focus:outline-none"
+                    />
+                    {hasDesktopBridge && (
+                      <button
+                        type="button"
+                        onClick={handlePickOvaFolder}
+                        className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-[11px] text-slate-200 hover:border-signal transition"
+                      >
+                        <FolderOpen className="h-3.5 w-3.5 text-signal" /> Elegir Carpeta
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {ovaLowSpace && (
+                  <div className="rounded-xl border border-amber-500/40 bg-amber-950/25 p-3 flex items-start gap-2 text-[11px] text-amber-200">
+                    <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
+                    <span>
+                      Espacio libre bajo ({ovaFreeGb} GB). Para descargar e importar la GNS3 VM completa se recomiendan al menos <strong>{ovaMinGb} GB libres</strong>. Cambia la carpeta destino a otro disco si es necesario.
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={handleStartOvaDownload}
+                    disabled={ovaJob.status === "downloading"}
+                    className="flex items-center gap-2 rounded-xl bg-indigo-500 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-400 disabled:opacity-50 transition"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    {ovaJob.status === "downloading"
+                      ? "Descargando OVA..."
+                      : "Descargar GNS3 VM (.ova)"}
+                  </button>
+
+                  {ovaJob.status === "downloading" && (
+                    <button
+                      type="button"
+                      onClick={handlePauseOva}
+                      className="flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-300 hover:bg-amber-500/20"
+                    >
+                      <Pause className="h-3.5 w-3.5" /> Pausar
+                    </button>
+                  )}
+
+                  {ovaJob.status === "paused" && (
+                    <button
+                      type="button"
+                      onClick={handleResumeOva}
+                      className="flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20"
+                    >
+                      <Play className="h-3.5 w-3.5" /> Reanudar
+                    </button>
+                  )}
+
+                  {(ovaJob.status === "downloading" || ovaJob.status === "paused") && (
+                    <button
+                      type="button"
+                      onClick={handleCancelOva}
+                      className="flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/20"
+                    >
+                      <X className="h-3.5 w-3.5" /> Cancelar
+                    </button>
+                  )}
+                </div>
+
+                {ovaWebFallbackUrl && (
+                  <div className="rounded-xl border border-signal/40 bg-signal/10 p-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-200">
+                    <span>
+                      Estás en navegador web: OneDrive abrirá la descarga directa en una nueva pestaña. Guarda el archivo en <code className="text-signal">{ovaTargetDir}</code>.
+                    </span>
+                    <a
+                      href={ovaWebFallbackUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-signal px-3 py-1.5 font-bold text-ink-950 hover:bg-signal-dim"
+                    >
+                      Abrir Descarga OneDrive <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
+                )}
+
+                {ovaError && (
+                  <div className="rounded-xl border border-rose-500/40 bg-rose-950/20 p-3 font-mono text-[11px] text-rose-300">
+                    ✗ {ovaError}
+                  </div>
+                )}
+
+                {ovaJob.status !== "idle" && (
+                  <div className="rounded-xl border border-slate-800 bg-[#05080f] p-3.5 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+                      <span className="font-bold text-white">
+                        {ovaJob.filename || "GNS3 VM.ova"} ·{" "}
+                        <span className="text-signal uppercase">{ovaJob.status}</span>
+                      </span>
+                      <span className="text-slate-300">
+                        {formatBytes(ovaJob.downloadedBytes)}
+                        {ovaJob.totalBytes > 0 ? ` / ${formatBytes(ovaJob.totalBytes)}` : ""} (
+                        {ovaJob.percent}%) {ovaJob.speedMbps > 0 ? `· ${ovaJob.speedMbps} Mbps` : ""}
+                      </span>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
+                      <div
+                        className={`h-full transition-all duration-300 ${
+                          ovaJob.status === "completed"
+                            ? "bg-emerald-400"
+                            : ovaJob.status === "error"
+                              ? "bg-rose-400"
+                              : "bg-indigo-400"
+                        }`}
+                        style={{ width: `${Math.min(100, Math.max(0, ovaJob.percent))}%` }}
+                      />
+                    </div>
+                    {ovaJob.savedPath && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-400 font-mono">
+                        <span className="truncate">{ovaJob.savedPath}</span>
+                        {ovaJob.status === "completed" && hasDesktopBridge && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              window.networkstudioDesktop?.showItemInFolder?.(ovaJob.savedPath!)
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-emerald-300 hover:bg-emerald-500/25"
+                          >
+                            <FolderOpen className="h-3 w-3" /> Abrir Carpeta
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="rounded-xl border border-slate-800/80 bg-[#05080f]/80 p-3 space-y-1 text-[11px] text-slate-300">
+                  <div className="font-bold text-white">Guía rápida tras descargar la .ova:</div>
+                  <ol className="list-decimal list-inside space-y-0.5 text-slate-400">
+                    <li>Abre VMware Workstation Player/Pro o VirtualBox e importa el archivo <code className="text-slate-200">.ova</code>.</li>
+                    <li>Verifica que la virtualización anidada (VT-x/AMD-V) esté activa y conecta en modo Bridged o Host-Only.</li>
+                    <li>Enciende la GNS3 VM y anota la IP que muestra en pantalla (ej. <code className="text-slate-200">192.168.x.x</code>).</li>
+                    <li>Pega esa IP arriba en <strong>URL / IP del Servidor GNS3</strong> y haz clic en <strong>1. Probar Conexión</strong>.</li>
+                  </ol>
+                </div>
+              </div>
+            )}
+          </div>
 
           <div className="flex items-center justify-between pt-2">
             <button

@@ -1,25 +1,28 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, IBM_Plex_Sans, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { AppShell } from "@/components/AppShell";
 import { getAllModules, getAllLabs, getAllManuals } from "@/lib/content";
 
-const displayFont = Plus_Jakarta_Sans({
-  subsets: ["latin"],
+const displayFont = localFont({
+  src: "./fonts/PlusJakartaSans.woff2",
   variable: "--font-display",
-  weight: ["600", "700", "800"],
+  weight: "600 800",
+  display: "swap",
 });
 
-const sansFont = IBM_Plex_Sans({
-  subsets: ["latin"],
+const sansFont = localFont({
+  src: "./fonts/IBMPlexSans.woff2",
   variable: "--font-sans",
-  weight: ["400", "500", "600", "700"],
+  weight: "400 700",
+  display: "swap",
 });
 
-const monoFont = JetBrains_Mono({
-  subsets: ["latin"],
+const monoFont = localFont({
+  src: "./fonts/JetBrainsMono.woff2",
   variable: "--font-mono",
-  weight: ["400", "500", "600", "700"],
+  weight: "400 700",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
