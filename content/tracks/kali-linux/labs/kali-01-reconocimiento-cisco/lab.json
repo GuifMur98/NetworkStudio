@@ -1,0 +1,139 @@
+{
+  "slug": "kali-01-reconocimiento-cisco",
+  "order": 1,
+  "module": "kali-m1-auditoria",
+  "title": "Kali Linux: reconocimiento de una red Cisco (9 ejercicios)",
+  "level": "intermedio",
+  "duration": 60,
+  "summary": "Completa los 9 ejercicios secuenciales de auditoría sobre una topología Cisco + Servidor Web + Cliente Telnet y defiende finalmente el router de borde.",
+  "examTopics": [
+    "Nmap Scanning",
+    "Web Enumeration",
+    "Wireshark Cleartext Capture",
+    "ACL Defense"
+  ],
+  "free": false,
+  "credentials": {
+    "enable": "class",
+    "user": "admin",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "ATK-LINUX",
+      "template": "noble-linux",
+      "x": -190,
+      "y": 40
+    },
+    {
+      "name": "SW-LAN",
+      "template": "vios-l2",
+      "x": -50,
+      "y": 40
+    },
+    {
+      "name": "R1-EDGE",
+      "template": "vios-l3",
+      "x": 80,
+      "y": -60
+    },
+    {
+      "name": "SRV-WEB",
+      "template": "noble-linux",
+      "x": 200,
+      "y": -60
+    },
+    {
+      "name": "PC-USER",
+      "template": "vpcs",
+      "x": -50,
+      "y": 150
+    }
+  ],
+  "links": [
+    {
+      "a": "ATK-LINUX",
+      "aPort": 0,
+      "b": "SW-LAN",
+      "bPort": 0
+    },
+    {
+      "a": "PC-USER",
+      "aPort": 0,
+      "b": "SW-LAN",
+      "bPort": 1
+    },
+    {
+      "a": "SW-LAN",
+      "aPort": 2,
+      "b": "R1-EDGE",
+      "bPort": 0
+    },
+    {
+      "a": "R1-EDGE",
+      "aPort": 1,
+      "b": "SRV-WEB",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "ATK-LINUX",
+      "interface": "ens3",
+      "ip": "192.168.10.50/24",
+      "gateway": "192.168.10.1"
+    },
+    {
+      "device": "PC-USER",
+      "interface": "eth0",
+      "ip": "192.168.10.20/24",
+      "gateway": "192.168.10.1"
+    },
+    {
+      "device": "R1-EDGE",
+      "interface": "Gi0/0",
+      "ip": "192.168.10.1/24"
+    },
+    {
+      "device": "R1-EDGE",
+      "interface": "Gi0/1",
+      "ip": "172.16.50.1/24"
+    },
+    {
+      "device": "SRV-WEB",
+      "interface": "ens3",
+      "ip": "172.16.50.10/24",
+      "gateway": "172.16.50.1"
+    }
+  ],
+  "tasks": [
+    "Ejercicio 1 — Conoce tu propia red: analiza interfaz, máscara y tabla de rutas en ATK-LINUX (ip a / ip r).",
+    "Ejercicio 2 — Descubre los equipos de la LAN con nmap -sn 192.168.10.0/24.",
+    "Ejercicio 3 — Traza el camino L3 hacia SRV-WEB (172.16.50.10) con traceroute.",
+    "Ejercicio 4 — Escanea puertos abiertos y versiones de servicio con nmap -sV 172.16.50.10.",
+    "Ejercicio 5 — Extrae huella del servidor web (cabeceras Server / HTTP) con curl -I y whatweb.",
+    "Ejercicio 6 — Ejecuta escáner de vulnerabilidades web sobre http://172.16.50.10 con nikto -h.",
+    "Ejercicio 7 — Enumera directorios ocultos (/admin, /backup) usando gobuster dir.",
+    "Ejercicio 8 — Captura con Wireshark en el enlace SW-LAN <-> R1-EDGE y demuestra por qué Telnet expone usuario/contraseña en texto plano.",
+    "Ejercicio 9 — Ahora defiende: aplica una ACL extendida 'DEFENSA-EDGE' en R1-EDGE bloqueando Telnet y escaneos no autorizados hacia SRV-WEB."
+  ],
+  "checks": [
+    {
+      "device": "R1-EDGE",
+      "command": "show access-lists DEFENSA-EDGE",
+      "contains": [
+        "DEFENSA-EDGE",
+        "eq telnet"
+      ],
+      "points": 50
+    },
+    {
+      "device": "R1-EDGE",
+      "command": "show ip interface Gi0/0",
+      "contains": [
+        "DEFENSA-EDGE"
+      ],
+      "points": 50
+    }
+  ]
+}

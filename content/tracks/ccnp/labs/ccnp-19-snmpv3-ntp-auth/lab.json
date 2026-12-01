@@ -1,0 +1,99 @@
+{
+  "slug": "ccnp-19-snmpv3-ntp-auth",
+  "order": 19,
+  "module": "ccnp-m3-auto",
+  "title": "SNMPv3 AuthPriv (SHA/AES) y NTP con autenticación MD5",
+  "level": "avanzado",
+  "duration": 35,
+  "summary": "Laboratorio práctico nivel CCNP sobre SNMPv3 AuthPriv (SHA/AES) y NTP con autenticación MD5 desplegado en topología multi-nodo GNS3.",
+  "examTopics": [
+    "SNMPv3",
+    "NTP Auth"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -180,
+      "y": 40
+    },
+    {
+      "name": "R2",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -110
+    },
+    {
+      "name": "R3",
+      "template": "vios-l3",
+      "x": 180,
+      "y": 40
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "R2",
+      "bPort": 0
+    },
+    {
+      "a": "R2",
+      "aPort": 1,
+      "b": "R3",
+      "bPort": 0
+    },
+    {
+      "a": "R1",
+      "aPort": 1,
+      "b": "R3",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.19.1.1/30"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.19.2.1/30"
+    },
+    {
+      "device": "R3",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.19.3.1/30"
+    }
+  ],
+  "tasks": [
+    "Configura direccionamiento IP de núcleo y Loopbacks para SNMPv3 AuthPriv (SHA/AES) y NTP con autenticación MD5.",
+    "Implementa la configuración principal de SNMPv3, NTP Auth.",
+    "Valida las tablas de enrutamiento, sesiones y políticas con comandos show en el Evaluador."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show snmp group",
+      "contains": [
+        "GRP-NOC"
+      ],
+      "points": 50
+    },
+    {
+      "device": "R1",
+      "command": "show ntp status",
+      "contains": [
+        "Clock"
+      ],
+      "points": 50
+    }
+  ]
+}

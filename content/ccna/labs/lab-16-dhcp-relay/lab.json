@@ -1,0 +1,119 @@
+{
+  "slug": "lab-16-dhcp-relay",
+  "order": 16,
+  "module": "m04-servicios-ip",
+  "title": "DHCP centralizado con agente Relay",
+  "level": "Intermedio",
+  "duration": 50,
+  "summary": "Configura 'ip helper-address' en la interfaz de un router local para reenviar broadcasts DHCP como unicast hacia un servidor DHCP centralizado.",
+  "examTopics": [
+    "4.1",
+    "4.2"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1-RELAY",
+      "template": "vios-l3",
+      "x": -140,
+      "y": 0
+    },
+    {
+      "name": "R2-SERVER",
+      "template": "vios-l3",
+      "x": 140,
+      "y": 0
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": -140,
+      "y": 120
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -140,
+      "y": 220
+    }
+  ],
+  "links": [
+    {
+      "a": "R1-RELAY",
+      "aPort": 0,
+      "b": "R2-SERVER",
+      "bPort": 0
+    },
+    {
+      "a": "R1-RELAY",
+      "aPort": 1,
+      "b": "SW1",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1-RELAY",
+      "interface": "Gi0/0",
+      "ip": "10.0.12.1/30"
+    },
+    {
+      "device": "R1-RELAY",
+      "interface": "Gi0/1",
+      "ip": "192.168.20.1/24"
+    },
+    {
+      "device": "R2-SERVER",
+      "interface": "Gi0/0",
+      "ip": "10.0.12.2/30"
+    },
+    {
+      "device": "R2-SERVER",
+      "interface": "Loopback0",
+      "ip": "10.10.10.1/24"
+    },
+    {
+      "device": "PC1",
+      "interface": "Ethernet0",
+      "ip": "DHCP",
+      "gateway": "192.168.20.1"
+    }
+  ],
+  "tasks": [
+    "Configurar direccionamiento IP en los enlaces entre R1-RELAY y R2-SERVER.",
+    "Configurar en R2-SERVER el pool DHCP para la red remota 192.168.20.0/24 con default-router 192.168.20.1.",
+    "Configurar una ruta estática en R2-SERVER hacia 192.168.20.0/24 vía 10.0.12.1.",
+    "Configurar 'ip helper-address 10.0.12.2' en la interfaz Gi0/1 de R1-RELAY.",
+    "Solicitar IP por DHCP desde PC1 y verificar que el router relay convierte el broadcast en unicast.",
+    "Verificar las concesiones en R2-SERVER con show ip dhcp binding."
+  ],
+  "checks": [
+    {
+      "device": "R1-RELAY",
+      "command": "show running-config interface GigabitEthernet0/1",
+      "contains": [
+        "ip helper-address 10.0.12.2"
+      ],
+      "points": 25
+    },
+    {
+      "device": "R2-SERVER",
+      "command": "show ip dhcp binding",
+      "contains": [
+        "192.168.20."
+      ],
+      "points": 25
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

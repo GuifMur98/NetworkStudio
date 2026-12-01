@@ -1,0 +1,159 @@
+{
+  "slug": "lab-24-integrador-subnetting-estaticas-acls",
+  "order": 24,
+  "module": "m06-automatizacion",
+  "title": "Integrador 1: Subnetting, Rutas Estáticas y ACLs",
+  "level": "Avanzado",
+  "duration": 60,
+  "summary": "Desafío integrador de arquitectura empresarial: división de subredes VLSM, enrutamiento estático bidireccional con redundancia y políticas de filtrado ACL para DMZ y usuarios.",
+  "examTopics": [
+    "1.4",
+    "3.1",
+    "5.2"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "devices": [
+    {
+      "name": "HQ-R1",
+      "template": "vios-l3",
+      "x": -160,
+      "y": 0
+    },
+    {
+      "name": "BRANCH-R2",
+      "template": "vios-l3",
+      "x": 160,
+      "y": 0
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": -160,
+      "y": 140
+    },
+    {
+      "name": "SW2",
+      "template": "vios-l2",
+      "x": 160,
+      "y": 140
+    },
+    {
+      "name": "ADMIN-PC",
+      "template": "vpcs",
+      "x": -160,
+      "y": 260
+    },
+    {
+      "name": "SERVER-DMZ",
+      "template": "vios-l3",
+      "x": 160,
+      "y": 260
+    }
+  ],
+  "links": [
+    {
+      "a": "HQ-R1",
+      "aPort": 0,
+      "b": "BRANCH-R2",
+      "bPort": 0
+    },
+    {
+      "a": "HQ-R1",
+      "aPort": 1,
+      "b": "SW1",
+      "bPort": 0
+    },
+    {
+      "a": "BRANCH-R2",
+      "aPort": 1,
+      "b": "SW2",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 1,
+      "b": "ADMIN-PC",
+      "bPort": 0
+    },
+    {
+      "a": "SW2",
+      "aPort": 1,
+      "b": "SERVER-DMZ",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "HQ-R1",
+      "interface": "Gi0/0",
+      "ip": "10.0.0.1/30"
+    },
+    {
+      "device": "HQ-R1",
+      "interface": "Gi0/1",
+      "ip": "172.16.10.1/24"
+    },
+    {
+      "device": "BRANCH-R2",
+      "interface": "Gi0/0",
+      "ip": "10.0.0.2/30"
+    },
+    {
+      "device": "BRANCH-R2",
+      "interface": "Gi0/1",
+      "ip": "172.16.20.1/24"
+    },
+    {
+      "device": "ADMIN-PC",
+      "interface": "Ethernet0",
+      "ip": "172.16.10.10/24",
+      "gateway": "172.16.10.1"
+    },
+    {
+      "device": "SERVER-DMZ",
+      "interface": "Gi0/0",
+      "ip": "172.16.20.100/24",
+      "gateway": "172.16.20.1"
+    }
+  ],
+  "tasks": [
+    "Configurar direccionamiento IP completo según la topología y tabla de direcciones.",
+    "Configurar enrutamiento estático en HQ-R1 hacia la red de BRANCH-R2 y viceversa.",
+    "En BRANCH-R2, configurar una ACL extendida para proteger SERVER-DMZ: permitir tráfico SSH y Web solo desde ADMIN-PC (172.16.10.10).",
+    "Denegar todo el tráfico no autorizado y registrar las violaciones en el log.",
+    "Verificar conectividad exitosa desde ADMIN-PC hacia SERVER-DMZ en puertos autorizados."
+  ],
+  "checks": [
+    {
+      "device": "HQ-R1",
+      "command": "show ip route static",
+      "contains": [
+        "172.16.20.0/24",
+        "10.0.0.2"
+      ],
+      "points": 20
+    },
+    {
+      "device": "BRANCH-R2",
+      "command": "show ip route static",
+      "contains": [
+        "172.16.10.0/24",
+        "10.0.0.1"
+      ],
+      "points": 20
+    },
+    {
+      "device": "BRANCH-R2",
+      "command": "show access-lists",
+      "contains": [
+        "permit tcp host 172.16.10.10 host 172.16.20.100"
+      ],
+      "points": 10
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

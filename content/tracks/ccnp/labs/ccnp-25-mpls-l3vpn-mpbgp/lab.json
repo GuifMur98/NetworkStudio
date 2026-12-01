@@ -1,0 +1,118 @@
+{
+  "slug": "ccnp-25-mpls-l3vpn-mpbgp",
+  "order": 25,
+  "module": "ccnp-m4-spcor",
+  "title": "MPLS VPN de Capa 3 (L3VPN) con MP-BGP VPNv4",
+  "level": "avanzado",
+  "duration": 55,
+  "summary": "Laboratorio práctico nivel CCNP sobre MPLS VPN de Capa 3 (L3VPN) con MP-BGP VPNv4 desplegado en topología multi-nodo GNS3.",
+  "examTopics": [
+    "MP-BGP VPNv4",
+    "RD/RT",
+    "MPLS L3VPN"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "PE1",
+      "template": "vios-l3",
+      "x": -180,
+      "y": 0
+    },
+    {
+      "name": "P1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -110
+    },
+    {
+      "name": "P2",
+      "template": "vios-l3",
+      "x": 0,
+      "y": 110
+    },
+    {
+      "name": "PE2",
+      "template": "vios-l3",
+      "x": 180,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "PE1",
+      "aPort": 0,
+      "b": "P1",
+      "bPort": 0
+    },
+    {
+      "a": "PE1",
+      "aPort": 1,
+      "b": "P2",
+      "bPort": 0
+    },
+    {
+      "a": "P1",
+      "aPort": 1,
+      "b": "PE2",
+      "bPort": 0
+    },
+    {
+      "a": "P2",
+      "aPort": 1,
+      "b": "PE2",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "PE1",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.25.1.1/30"
+    },
+    {
+      "device": "P1",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.25.2.1/30"
+    },
+    {
+      "device": "P2",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.25.3.1/30"
+    },
+    {
+      "device": "PE2",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.25.4.1/30"
+    }
+  ],
+  "tasks": [
+    "Configura direccionamiento IP de núcleo y Loopbacks para MPLS VPN de Capa 3 (L3VPN) con MP-BGP VPNv4.",
+    "Implementa la configuración principal de MP-BGP VPNv4, RD/RT, MPLS L3VPN.",
+    "Valida las tablas de enrutamiento, sesiones y políticas con comandos show en el Evaluador."
+  ],
+  "checks": [
+    {
+      "device": "PE1",
+      "command": "show bgp vpnv4 unicast all summary",
+      "contains": [
+        "10."
+      ],
+      "points": 50
+    },
+    {
+      "device": "PE1",
+      "command": "show vrf detail",
+      "contains": [
+        "RD",
+        "RT"
+      ],
+      "points": 50
+    }
+  ]
+}

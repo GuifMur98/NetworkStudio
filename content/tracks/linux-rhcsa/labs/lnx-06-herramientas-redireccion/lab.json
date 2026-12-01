@@ -1,0 +1,63 @@
+{
+  "slug": "lnx-06-herramientas-redireccion",
+  "order": 6,
+  "module": "lnx-m2-rhcsa",
+  "title": "Herramientas esenciales, find y redirección I/O",
+  "level": "intermedio",
+  "duration": 35,
+  "summary": "Domina stdout/stderr (>, 2>&1, tee), búsquedas por tamaño/usuario con find y archivado tar.xz.",
+  "examTopics": [
+    "I/O Redirection",
+    "find",
+    "tar -J"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "SRV1",
+      "template": "noble-linux",
+      "x": -110,
+      "y": 0
+    },
+    {
+      "name": "GW1",
+      "template": "vios-l3",
+      "x": 120,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SRV1",
+      "aPort": 0,
+      "b": "GW1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SRV1",
+      "interface": "ens3",
+      "ip": "192.168.100.10/24"
+    }
+  ],
+  "tasks": [
+    "Encuentra archivos modificados recientemente en /etc y redirige errores a /dev/null.",
+    "Guarda el listado en /tmp/etc_files.txt usando tee."
+  ],
+  "checks": [
+    {
+      "device": "SRV1",
+      "command": "test -s /tmp/etc_files.txt && echo OK",
+      "contains": [
+        "OK"
+      ],
+      "points": 100
+    }
+  ]
+}

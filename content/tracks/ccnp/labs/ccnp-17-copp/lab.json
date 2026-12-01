@@ -1,0 +1,92 @@
+{
+  "slug": "ccnp-17-copp",
+  "order": 17,
+  "module": "ccnp-m3-auto",
+  "title": "Control Plane Policing (CoPP) contra saturación CPU",
+  "level": "avanzado",
+  "duration": 40,
+  "summary": "Laboratorio práctico nivel CCNP sobre Control Plane Policing (CoPP) contra saturación CPU desplegado en topología multi-nodo GNS3.",
+  "examTopics": [
+    "CoPP",
+    "control-plane",
+    "police rate"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -180,
+      "y": 40
+    },
+    {
+      "name": "R2",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -110
+    },
+    {
+      "name": "R3",
+      "template": "vios-l3",
+      "x": 180,
+      "y": 40
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "R2",
+      "bPort": 0
+    },
+    {
+      "a": "R2",
+      "aPort": 1,
+      "b": "R3",
+      "bPort": 0
+    },
+    {
+      "a": "R1",
+      "aPort": 1,
+      "b": "R3",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.17.1.1/30"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.17.2.1/30"
+    },
+    {
+      "device": "R3",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.17.3.1/30"
+    }
+  ],
+  "tasks": [
+    "Configura direccionamiento IP de núcleo y Loopbacks para Control Plane Policing (CoPP) contra saturación CPU.",
+    "Implementa la configuración principal de CoPP, control-plane, police rate.",
+    "Valida las tablas de enrutamiento, sesiones y políticas con comandos show en el Evaluador."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show policy-map control-plane",
+      "contains": [
+        "PM-COPP"
+      ],
+      "points": 100
+    }
+  ]
+}

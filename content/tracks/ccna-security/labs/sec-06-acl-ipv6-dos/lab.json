@@ -1,0 +1,73 @@
+{
+  "slug": "sec-06-acl-ipv6-dos",
+  "order": 6,
+  "module": "sec-m2-acl",
+  "title": "ACL de IPv6 contra ataques de denegación de servicio",
+  "level": "avanzado",
+  "duration": 35,
+  "summary": "Filtra cabeceras IPv6 maliciosas, ataques ICMPv6 Router Advertisement rogue (RA) y escaneos masivos mediante ipv6 traffic-filter.",
+  "examTopics": [
+    "IPv6 ACL",
+    "ICMPv6 ND/RA Security",
+    "ipv6 traffic-filter"
+  ],
+  "free": false,
+  "credentials": {
+    "enable": "class",
+    "user": "admin",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -130,
+      "y": 0
+    },
+    {
+      "name": "R2",
+      "template": "vios-l3",
+      "x": 130,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "R2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "2001:DB8:SEC::1/64"
+    }
+  ],
+  "tasks": [
+    "Habilita ipv6 unicast-routing y direccionamiento 2001:DB8:SEC::/64 entre R1 y R2.",
+    "Crea ipv6 access-list ANTI-DOS-V6 permitiendo NDP esencial (ns, na) y bloqueando RA no autorizados y pings externos masivos.",
+    "Aplica 'ipv6 traffic-filter ANTI-DOS-V6 in' en Gi0/0."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show ipv6 access-list ANTI-DOS-V6",
+      "contains": [
+        "ANTI-DOS-V6",
+        "permit icmp"
+      ],
+      "points": 60
+    },
+    {
+      "device": "R1",
+      "command": "show ipv6 interface Gi0/0",
+      "contains": [
+        "ANTI-DOS-V6"
+      ],
+      "points": 40
+    }
+  ]
+}

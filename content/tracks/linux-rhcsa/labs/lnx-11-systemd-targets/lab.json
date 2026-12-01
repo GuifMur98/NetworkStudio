@@ -1,0 +1,71 @@
+{
+  "slug": "lnx-11-systemd-targets",
+  "order": 11,
+  "module": "lnx-m2-rhcsa",
+  "title": "Servicios systemd y targets de arranque",
+  "level": "intermedio",
+  "duration": 35,
+  "summary": "Crea una unidad systemd custom en /etc/systemd/system y gestiona default targets.",
+  "examTopics": [
+    "systemctl",
+    "systemd unit",
+    "multi-user.target"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "SRV1",
+      "template": "noble-linux",
+      "x": -110,
+      "y": 0
+    },
+    {
+      "name": "GW1",
+      "template": "vios-l3",
+      "x": 120,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SRV1",
+      "aPort": 0,
+      "b": "GW1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SRV1",
+      "interface": "ens3",
+      "ip": "192.168.100.10/24"
+    }
+  ],
+  "tasks": [
+    "Crea servicio /etc/systemd/system/ns-heartbeat.service de tipo simple o oneshot.",
+    "Recarga daemon-reload y habilita el servicio."
+  ],
+  "checks": [
+    {
+      "device": "SRV1",
+      "command": "systemctl is-enabled ns-heartbeat.service",
+      "contains": [
+        "enabled"
+      ],
+      "points": 55
+    },
+    {
+      "device": "SRV1",
+      "command": "systemctl get-default",
+      "contains": [
+        "target"
+      ],
+      "points": 45
+    }
+  ]
+}

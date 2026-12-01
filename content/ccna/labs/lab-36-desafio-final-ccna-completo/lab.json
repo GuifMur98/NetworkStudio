@@ -1,0 +1,47 @@
+{
+  "slug": "lab-36-desafio-final-ccna-completo",
+  "order": 36,
+  "module": "m06-automatizacion",
+  "title": "Desafío Maestro Integrador CCNA 200-301 Completo",
+  "level": "Avanzado",
+  "duration": 75,
+  "summary": "Laboratorio integrador final: diseña e implementa VLANs, Router-on-a-Stick, DHCP, OSPFv2, NAT Overload (PAT), Port Security, ACL extendida y acceso remoto SSHv2 en una topología empresarial completa.",
+  "examTopics": ["2.1", "2.4", "3.4", "4.1", "4.2", "5.6", "5.7"],
+  "credentials": { "enable": "class", "line": "cisco" },
+  "devices": [
+    { "name": "SW1", "template": "vios-l2", "x": -180, "y": 20 },
+    { "name": "R1-EDGE", "template": "vios-l3", "x": 0, "y": 20 },
+    { "name": "R2-ISP", "template": "vios-l3", "x": 190, "y": 20 },
+    { "name": "PC-USER", "template": "vpcs", "x": -180, "y": 170 }
+  ],
+  "links": [
+    { "a": "SW1", "aPort": 0, "b": "R1-EDGE", "bPort": 0 },
+    { "a": "R1-EDGE", "aPort": 1, "b": "R2-ISP", "bPort": 0 },
+    { "a": "SW1", "aPort": 1, "b": "PC-USER", "bPort": 0 }
+  ],
+  "addressing": [
+    { "device": "R1-EDGE", "interface": "Gi0/0.10", "ip": "192.168.10.1/24" },
+    { "device": "R1-EDGE", "interface": "Gi0/0.99", "ip": "192.168.99.1/24" },
+    { "device": "R1-EDGE", "interface": "Gi0/1", "ip": "203.0.113.2/30" },
+    { "device": "R2-ISP", "interface": "Gi0/0", "ip": "203.0.113.1/30" },
+    { "device": "R2-ISP", "interface": "Loopback0", "ip": "8.8.8.8/32" },
+    { "device": "SW1", "interface": "Vlan99", "ip": "192.168.99.2/24", "gateway": "192.168.99.1" },
+    { "device": "PC-USER", "interface": "Eth0", "ip": "DHCP (192.168.10.x/24)", "gateway": "192.168.10.1" }
+  ],
+  "tasks": [
+    "Crear VLAN 10 (DATA) y VLAN 99 (MGMT) en SW1; configurar Gi0/0 como trunk hacia R1-EDGE y Gi0/1 en acceso VLAN 10 con PortFast y Port Security (max 2 MAC, restrict).",
+    "Configurar Router-on-a-Stick en R1-EDGE (Gi0/0.10 y Gi0/0.99) y servidor DHCP para VLAN 10.",
+    "Configurar ruta por defecto en R1-EDGE hacia R2-ISP (203.0.113.1) y NAT Overload (PAT) para la subred 192.168.10.0/24.",
+    "Aplicar una ACL extendida bloqueando Telnet (TCP 23) desde VLAN 10 y habilitar SSHv2 en R1-EDGE.",
+    "Obtener IP por DHCP en PC-USER y comprobar ping hacia 8.8.8.8 y traducciones PAT en R1-EDGE."
+  ],
+  "checks": [
+    { "device": "SW1", "command": "show interfaces trunk", "contains": ["10", "99"], "points": 20 },
+    { "device": "SW1", "command": "show port-security", "contains": ["Gi0/1"], "points": 20 },
+    { "device": "R1-EDGE", "command": "show ip dhcp binding", "contains": ["192.168.10."], "points": 20 },
+    { "device": "R1-EDGE", "command": "show ip nat translations", "contains": ["203.0.113.2"], "points": 20 },
+    { "device": "R1-EDGE", "command": "show ip ssh", "contains": ["SSH Enabled - version 2.0"], "points": 20 }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

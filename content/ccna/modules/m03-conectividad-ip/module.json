@@ -1,0 +1,9 @@
+{
+  "slug": "m03-conectividad-ip",
+  "order": 3,
+  "title": "Conectividad IP",
+  "domain": "3.0 IP Connectivity",
+  "weight": "25%",
+  "description": "Tabla de routing, rutas estáticas, OSPFv2/OSPFv3, HSRP, EIGRP avanzado y peering eBGP multihoming.",
+  "accent": "#a78bfa"
+}

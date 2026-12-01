@@ -1,0 +1,87 @@
+{
+  "slug": "sec-12-fortigate-interfaz",
+  "order": 12,
+  "module": "sec-m4-firewalls",
+  "title": "FortiGate: conoce la interfaz y acceso seguro",
+  "level": "básico",
+  "duration": 25,
+  "summary": "Aprovisionamiento inicial de un NGFW FortiGate dentro de la ruta de Ciberseguridad: zonas WAN/LAN, acceso HTTPS/SSH administrativo y verificación CLI.",
+  "examTopics": [
+    "FortiGate Setup",
+    "NGFW Hardening"
+  ],
+  "free": true,
+  "credentials": {
+    "user": "admin",
+    "pass": ""
+  },
+  "devices": [
+    {
+      "name": "FGT1",
+      "template": "fortigate",
+      "x": 0,
+      "y": -60
+    },
+    {
+      "name": "ISP-R1",
+      "template": "vios-l3",
+      "x": -180,
+      "y": 90
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": 180,
+      "y": 90
+    }
+  ],
+  "links": [
+    {
+      "a": "FGT1",
+      "aPort": 0,
+      "b": "ISP-R1",
+      "bPort": 0
+    },
+    {
+      "a": "FGT1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FGT1",
+      "interface": "port1",
+      "ip": "10.0.12.1/30"
+    },
+    {
+      "device": "FGT1",
+      "interface": "port2",
+      "ip": "192.168.10.1/24"
+    }
+  ],
+  "tasks": [
+    "Establece el hostname FGT-SEC y restringe allowaccess en WAN solo a ping.",
+    "Habilita HTTPS y SSH en port2 (gestión interna)."
+  ],
+  "checks": [
+    {
+      "device": "FGT1",
+      "command": "get system global",
+      "contains": [
+        "FGT-SEC"
+      ],
+      "points": 50
+    },
+    {
+      "device": "FGT1",
+      "command": "show system interface port2",
+      "contains": [
+        "192.168.10.1",
+        "ssh"
+      ],
+      "points": 50
+    }
+  ]
+}

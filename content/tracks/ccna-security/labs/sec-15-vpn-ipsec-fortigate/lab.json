@@ -1,0 +1,76 @@
+{
+  "slug": "sec-15-vpn-ipsec-fortigate",
+  "order": 15,
+  "module": "sec-m5-vpn",
+  "title": "FortiGate: VPN IPsec sitio a sitio cifrado",
+  "level": "avanzado",
+  "duration": 40,
+  "summary": "Implementa un túnel IPsec Route-Based entre FortiGate sede central y sucursal con selectores de subred y ruteo estático por túnel.",
+  "examTopics": [
+    "FortiGate IPsec",
+    "Phase1-Interface"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "admin",
+    "pass": ""
+  },
+  "devices": [
+    {
+      "name": "FGT-HQ",
+      "template": "fortigate",
+      "x": -140,
+      "y": 0
+    },
+    {
+      "name": "FGT-BR",
+      "template": "fortigate",
+      "x": 140,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "FGT-HQ",
+      "aPort": 0,
+      "b": "FGT-BR",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FGT-HQ",
+      "interface": "port1",
+      "ip": "203.0.113.1/30"
+    },
+    {
+      "device": "FGT-BR",
+      "interface": "port1",
+      "ip": "203.0.113.2/30"
+    }
+  ],
+  "tasks": [
+    "Configura phase1-interface 'S2S-SEC' entre 203.0.113.1 y 203.0.113.2.",
+    "Configura phase2-interface con subredes 10.1.0.0/24 y 10.2.0.0/24."
+  ],
+  "checks": [
+    {
+      "device": "FGT-HQ",
+      "command": "show vpn ipsec phase1-interface",
+      "contains": [
+        "S2S-SEC",
+        "203.0.113.2"
+      ],
+      "points": 50
+    },
+    {
+      "device": "FGT-BR",
+      "command": "show vpn ipsec phase1-interface",
+      "contains": [
+        "S2S-SEC",
+        "203.0.113.1"
+      ],
+      "points": 50
+    }
+  ]
+}

@@ -1,0 +1,1211 @@
+{
+  "title": "Examen de Simulación CCNA 200-301 v1.1",
+  "description": "Simulador oficial CCNA 200-301 v1.1 con banco de 90 preguntas calibradas en los 6 dominios Cisco. Elige modo Rápido (15P / 30m), Simulacro Completo (60P / 90m) o Banco Maestro (90P).",
+  "durationMinutes": 30,
+  "passingScore": 825,
+  "maxScore": 1000,
+  "domains": [
+    {
+      "id": "1.0",
+      "name": "Network Fundamentals",
+      "weight": 20
+    },
+    {
+      "id": "2.0",
+      "name": "Network Access",
+      "weight": 20
+    },
+    {
+      "id": "3.0",
+      "name": "IP Connectivity",
+      "weight": 25
+    },
+    {
+      "id": "4.0",
+      "name": "IP Services",
+      "weight": 10
+    },
+    {
+      "id": "5.0",
+      "name": "Security Fundamentals",
+      "weight": 15
+    },
+    {
+      "id": "6.0",
+      "name": "Automation and Programmability",
+      "weight": 10
+    }
+  ],
+  "questions": [
+    {
+      "id": 1,
+      "domain": "1.0",
+      "question": "¿Cuál es la dirección de broadcast correspondiente a la subred en la que reside el host con dirección IP 172.20.138.45/20?",
+      "options": [
+        "172.20.159.255",
+        "172.20.138.255",
+        "172.20.143.255",
+        "172.20.128.255"
+      ],
+      "answer": 2,
+      "explanation": "La máscara /20 equivale a 255.255.240.0. El tercer octeto avanza en saltos de 256 - 240 = 16. Los múltiplos de 16 cercanos a 138 son 128 (16*8) y 144 (16*9). La subred de red es 172.20.128.0/20 y su dirección de broadcast es 172.20.143.255."
+    },
+    {
+      "id": 2,
+      "domain": "1.0",
+      "question": "¿Qué tipo de dirección IPv6 se identifica por tener el prefijo fe80::/10 y solo ser válida y única dentro del enlace físico local?",
+      "options": [
+        "Unique Local (ULA)",
+        "Link-Local Unicast",
+        "Multicast Solicitado",
+        "Global Unicast"
+      ],
+      "answer": 1,
+      "explanation": "Las direcciones Link-Local residen en el bloque fe80::/10 (fe80:: a febf::) y son obligatorias en cada interfaz IPv6 para la comunicación local entre vecinos (NDP, OSPFv3) y no se enrutan más allá del router."
+    },
+    {
+      "id": 3,
+      "domain": "2.0",
+      "question": "Un administrador conecta dos switches Catalyst mediante dos cables GigabitEthernet y configura 'channel-group 1 mode desirable' en el Switch A. ¿Qué modo debe configurarse en el Switch B para que se forme con éxito un EtherChannel bajo el protocolo PAgP?",
+      "options": [
+        "active o passive",
+        "passive exclusivamente",
+        "auto o desirable",
+        "on exclusivamente"
+      ],
+      "answer": 2,
+      "explanation": "PAgP es el protocolo propietario de Cisco que utiliza los modos 'auto' y 'desirable'. Un extremo en modo 'desirable' (que busca activamente negociar) formará canal si el otro extremo está en 'auto' o 'desirable'."
+    },
+    {
+      "id": 4,
+      "domain": "2.0",
+      "question": "En el protocolo Spanning Tree IEEE 802.1D / 802.1w, ¿cuál es el criterio determinante para elegir el Root Bridge en caso de que todos los switches tengan la misma prioridad predeterminada de 32768?",
+      "options": [
+        "La dirección MAC de la placa base más baja.",
+        "El switch con mayor tiempo de encendido continuo (uptime).",
+        "El switch con la mayor cantidad de puertos GigabitEthernet activos.",
+        "La dirección IP más alta configurada en la VLAN 1."
+      ],
+      "answer": 0,
+      "explanation": "El Bridge ID está compuesto por Prioridad (2 bytes) + Dirección MAC (6 bytes). Ante un empate de prioridad, el switch con la dirección MAC numéricamente más baja se convierte en el Root Bridge."
+    },
+    {
+      "id": 5,
+      "domain": "2.0",
+      "question": "¿Cuál es la función del comando 'spanning-tree portfast' aplicado a un puerto de switch de acceso?",
+      "options": [
+        "Hace que el puerto pase inmediatamente del estado Blocking al estado Forwarding sin esperar los temporizadores de Listening y Learning.",
+        "Duplica la velocidad del puerto de 100 Mbps a 1000 Mbps.",
+        "Deshabilita la negociación DTP y fuerza el modo troncal.",
+        "Protege al switch contra ataques de bucles de broadcast bloqueando todas las BPDUs."
+      ],
+      "answer": 0,
+      "explanation": "PortFast permite que interfaces conectadas a dispositivos finales (PCs, servidores, impresoras) alcancen el estado Forwarding de forma instantánea, evitando demoras de 30 segundos que causarían caídas en peticiones DHCP."
+    },
+    {
+      "id": 6,
+      "domain": "3.0",
+      "question": "Un router recibe un paquete con dirección IP de destino 10.1.1.65. En su tabla de enrutamiento existen las siguientes 4 rutas:\n1) 10.1.1.0/24 vía 192.168.1.1 [110/20]\n2) 10.1.1.64/28 vía 192.168.1.2 [1/0]\n3) 10.1.1.64/26 vía 192.168.1.3 [90/3000]\n4) 0.0.0.0/0 vía 192.168.1.4 [1/0]\n¿Cuál ruta utilizará el router para reenviar el paquete?",
+      "options": [
+        "La ruta 2 (10.1.1.64/28)",
+        "La ruta 3 (10.1.1.64/26)",
+        "La ruta 1 (10.1.1.0/24)",
+        "La ruta 4 (Ruta por defecto)"
+      ],
+      "answer": 0,
+      "explanation": "Se aplica la regla del prefijo más largo (Longest Prefix Match). La máscara /28 abarca desde 10.1.1.64 hasta 10.1.1.79 y es el prefijo más específico (/28 > /26 > /24 > /0) que contiene a 10.1.1.65."
+    },
+    {
+      "id": 7,
+      "domain": "3.0",
+      "question": "En una red Ethernet compartida donde operan 4 routers bajo OSPFv2, ¿a qué dirección multicast envían sus paquetes Link-State Update (LSU) los routers con rol DROther?",
+      "options": [
+        "224.0.0.1",
+        "224.0.0.6",
+        "224.0.0.5",
+        "224.0.0.10"
+      ],
+      "answer": 1,
+      "explanation": "Los routers DROther transmiten sus LSUs exclusivamente a la dirección 224.0.0.6 (AllDRouters) para ser procesadas por el DR y el BDR. El DR luego reenvía la actualización al resto de los routers utilizando 224.0.0.5."
+    },
+    {
+      "id": 8,
+      "domain": "3.0",
+      "question": "¿Cuál es la Distancia Administrativa predeterminada de una ruta aprendida mediante EIGRP interno en Cisco IOS?",
+      "options": [
+        "1",
+        "120",
+        "90",
+        "110"
+      ],
+      "answer": 2,
+      "explanation": "La Distancia Administrativa de EIGRP interno es 90 (EIGRP externo es 170, OSPF es 110, RIP es 120 y estática es 1)."
+    },
+    {
+      "id": 9,
+      "domain": "3.0",
+      "question": "En HSRPv2, ¿cuál es la dirección MAC virtual asignada cuando se configura el grupo HSRP número 10 (standby 10 ip 192.168.1.1)?",
+      "options": [
+        "0000.0c9f.f00a",
+        "0000.0c07.ac0a",
+        "0000.5e00.010a",
+        "0007.b400.010a"
+      ],
+      "answer": 0,
+      "explanation": "HSRPv2 utiliza el formato 0000.0c9f.fXXX, donde XXX es el número de grupo en hexadecimal. El decimal 10 equivale a '00a' en hexadecimal (0000.0c9f.f00a). (En HSRPv1 habría sido 0000.0c07.ac0a)."
+    },
+    {
+      "id": 10,
+      "domain": "4.0",
+      "question": "¿Qué comando es obligatorio configurar en la interfaz LAN de un router para que los broadcasts DHCPDISCOVER de los clientes sean reenviados como paquetes unicast hacia un servidor DHCP ubicado en otra subred?",
+      "options": [
+        "ip forward-protocol dhcp",
+        "ip dhcp relay enable",
+        "ip helper-address <IP-Servidor>",
+        "ip dhcp-server remote <IP>"
+      ],
+      "answer": 2,
+      "explanation": "El comando 'ip helper-address' colocado en la interfaz de cara a los clientes convierte los broadcasts DHCP (UDP 67) en paquetes unicast dirigidos a la IP del servidor DHCP especificado."
+    },
+    {
+      "id": 11,
+      "domain": "4.0",
+      "question": "¿Cuál es la severidad del mensaje Syslog %SYS-5-CONFIG_I: Configured from console by admin on vty0?",
+      "options": [
+        "Nivel 1 (Alert)",
+        "Nivel 6 (Informational)",
+        "Nivel 5 (Notice)",
+        "Nivel 3 (Error)"
+      ],
+      "answer": 2,
+      "explanation": "En la estructura de logs de Cisco '%FACILITY-SEVERITY-MNEMONIC', el dígito entre guiones indica el nivel de severidad. Un 5 corresponde a 'Notice' (evento normal pero significativo)."
+    },
+    {
+      "id": 12,
+      "domain": "5.0",
+      "question": "¿Qué modo de violación de Port Security descarta el tráfico no autorizado, incrementa el contador de violaciones, envía un mensaje Syslog, pero NO apaga el puerto del switch?",
+      "options": [
+        "Shutdown",
+        "Disable",
+        "Restrict",
+        "Protect"
+      ],
+      "answer": 2,
+      "explanation": "El modo 'Restrict' descarta el tráfico no autorizado y genera registros de alerta (Syslog/SNMP) sin colocar el puerto en estado err-disabled. 'Protect' descarta silenciosamente sin avisar, y 'Shutdown' apaga el puerto."
+    },
+    {
+      "id": 13,
+      "domain": "5.0",
+      "question": "Al aplicar una Lista de Control de Acceso (ACL) extendida para proteger un servidor de base de datos SQL (TCP 1433), ¿en qué lugar de la red debe aplicarse según las recomendaciones de mejores prácticas de Cisco?",
+      "options": [
+        "En el switch de distribución central en modo puente.",
+        "Lo más cerca posible del destino en dirección OUT.",
+        "En el gateway de Internet exclusivamente.",
+        "Lo más cerca posible del origen del tráfico en dirección IN."
+      ],
+      "answer": 3,
+      "explanation": "Las ACLs extendidas filtran por IP origen, destino y puerto específico. Deben ubicarse lo más cerca posible del origen para eliminar el tráfico no deseado antes de que consuma ancho de banda en los enlaces troncales y WAN."
+    },
+    {
+      "id": 14,
+      "domain": "6.0",
+      "question": "En una arquitectura SDN moderna con Cisco DNA Center, ¿cómo se clasifica la API utilizada por un script de Python para consultar el inventario de dispositivos mediante peticiones HTTPS GET?",
+      "options": [
+        "Eastbound API",
+        "Southbound API",
+        "Underlay API",
+        "Northbound API"
+      ],
+      "answer": 3,
+      "explanation": "Las Northbound APIs (hacia el norte) conectan al controlador SDN con aplicaciones externas, scripts y orquestadores. Las Southbound APIs conectan al controlador con los switches y routers físicos subordinados."
+    },
+    {
+      "id": 15,
+      "domain": "6.0",
+      "question": "¿Cuál es la característica principal de Ansible que lo diferencia de Puppet y Chef en la automatización de infraestructura de redes?",
+      "options": [
+        "Solo es compatible con sistemas operativos Microsoft Windows.",
+        "Utiliza el modelo Pull donde el switch descarga su configuración cada 30 minutos.",
+        "Requiere compilar los playbooks en binarios antes de ejecutarlos.",
+        "Es Agentless (no requiere instalar ningún software en los routers o switches gestionados)."
+      ],
+      "answer": 3,
+      "explanation": "Ansible es 'Agentless': opera conectándose directamente a través de SSH o APIs nativas (NETCONF/RESTCONF) sin necesidad de instalar software o agentes residentes en los dispositivos de red."
+    },
+    {
+      "id": 16,
+      "domain": "1.0",
+      "question": "¿Cuál es la distancia máxima estándar recomendada para un enlace Ethernet 1000BASE-T sobre cableado UTP Categoría 5e/6?",
+      "options": [
+        "55 metros",
+        "300 metros",
+        "100 metros",
+        "500 metros"
+      ],
+      "answer": 2,
+      "explanation": "Los estándares IEEE 802.3 sobre par trenzado de cobre (100BASE-TX, 1000BASE-T, 10GBASE-T en Cat6a) especifican una longitud máxima de canal de 100 metros."
+    },
+    {
+      "id": 17,
+      "domain": "1.0",
+      "question": "¿Qué estándar IEEE Power over Ethernet (PoE+) entrega hasta 30 W por puerto en el PSE?",
+      "options": [
+        "IEEE 802.3af",
+        "IEEE 802.1Q",
+        "IEEE 802.3bt Tipo 4",
+        "IEEE 802.3at"
+      ],
+      "answer": 3,
+      "explanation": "802.3af (PoE) entrega 15.4 W, 802.3at (PoE+) entrega 30 W, y 802.3bt (PoE++/UPoE) alcanza 60 W a 90 W."
+    },
+    {
+      "id": 18,
+      "domain": "1.0",
+      "question": "¿Cuál es la dirección de red y último host utilizable para el bloque 192.168.45.130/27?",
+      "options": [
+        "Red 192.168.45.128, último host 192.168.45.159",
+        "Red 192.168.45.128, último host 192.168.45.142",
+        "Red 192.168.45.0, último host 192.168.45.254",
+        "Red 192.168.45.128, último host 192.168.45.158"
+      ],
+      "answer": 3,
+      "explanation": "/27 tiene salto de 32. 128 a 159 es la subred; .159 es broadcast y .158 es el último host utilizable."
+    },
+    {
+      "id": 19,
+      "domain": "1.0",
+      "question": "¿Qué campo de la cabecera TCP permite al receptor controlar cuánta información puede enviar el emisor antes de esperar un ACK (control de flujo)?",
+      "options": [
+        "TTL",
+        "Sequence Number",
+        "Urgent Pointer",
+        "Window Size"
+      ],
+      "answer": 3,
+      "explanation": "El campo Window Size anuncia el tamaño disponible del buffer receptor para control de flujo (Flow Control)."
+    },
+    {
+      "id": 20,
+      "domain": "1.0",
+      "question": "¿Qué tipo de cable de fibra óptica utiliza diodos láser, núcleo estrecho (~9 micrómetros) y alcanza decenas de kilómetros?",
+      "options": [
+        "Cable Coaxial RG-6",
+        "Twinax DAC",
+        "Fibra Multimodo (MMF)",
+        "Fibra Monomodo (SMF)"
+      ],
+      "answer": 3,
+      "explanation": "Single-Mode Fiber (SMF) usa núcleo de 9 µm y fuente láser para largas distancias con mínima dispersión modal."
+    },
+    {
+      "id": 21,
+      "domain": "1.0",
+      "question": "En IPv6, ¿cuál es el alcance y uso de una dirección que comienza con FF02::1?",
+      "options": [
+        "Dirección Loopback IPv6",
+        "Anycast exclusivo de routers BGP",
+        "Unicast global hacia servidores DNS",
+        "Multicast de enlace local hacia todos los nodos"
+      ],
+      "answer": 3,
+      "explanation": "FF02::1 identifica a todos los nodos (All-Nodes) en el segmento local; FF02::2 identifica a todos los routers."
+    },
+    {
+      "id": 22,
+      "domain": "1.0",
+      "question": "¿Cuál es la compresión válida RFC 5952 de la dirección IPv6 2001:0db8:0000:0000:0042:0000:0000:0001?",
+      "options": [
+        "2001:0db8::42:0:0:1",
+        "2001:db8:0:0:42::1",
+        "2001:db8::42::1",
+        "2001:db8::42:0:0:1"
+      ],
+      "answer": 3,
+      "explanation": "Solo se puede usar '::' una vez en el bloque más largo (o primero en empate); los ceros a la izquierda de cada hexteto se eliminan."
+    },
+    {
+      "id": 23,
+      "domain": "1.0",
+      "question": "¿Qué mecanismo stateless IPv6 permite a un host generar su propia IP a partir del prefijo anunciado en un Router Advertisement (RA)?",
+      "options": [
+        "ARP Proxy",
+        "DHCPv6 Stateful",
+        "NAT64",
+        "SLAAC (Stateless Address Autoconfiguration)"
+      ],
+      "answer": 3,
+      "explanation": "Mediante ICMPv6 RA (Router Advertisement), el host combina el prefijo /64 con un Interface ID (EUI-64 o aleatorio)."
+    },
+    {
+      "id": 24,
+      "domain": "1.0",
+      "question": "¿Cuántas direcciones IP utilizables para hosts ofrece una subred /29 en IPv4?",
+      "options": [
+        "6",
+        "2",
+        "8",
+        "14"
+      ],
+      "answer": 0,
+      "explanation": "3 bits de host (32 - 29 = 3) dan 2^3 - 2 = 6 direcciones utilizables."
+    },
+    {
+      "id": 25,
+      "domain": "1.0",
+      "question": "¿Qué arquitectura de plano en un dispositivo Cisco IOS separa el reenvío de paquetes ASIC del procesamiento de protocolos de enrutamiento?",
+      "options": [
+        "Northbound y Eastbound",
+        "Data Plane (CEF) y Control Plane",
+        "Management Plane y Storage Plane",
+        "Application Layer y Physical Layer"
+      ],
+      "answer": 1,
+      "explanation": "El Control Plane construye las tablas (OSPF/ARP) y el Data Plane reenvía paquetes en hardware mediante CEF/FIB."
+    },
+    {
+      "id": 26,
+      "domain": "1.0",
+      "question": "¿Qué puerto TCP o UDP utiliza el protocolo SNMP para enviar Traps asíncronos hacia el gestor NMS?",
+      "options": [
+        "TCP 22",
+        "UDP 514",
+        "UDP 162",
+        "UDP 161"
+      ],
+      "answer": 2,
+      "explanation": "Las consultas SNMP Get/Set usan UDP 161 en el agente; las notificaciones Trap/Inform llegan al puerto UDP 162 del NMS."
+    },
+    {
+      "id": 27,
+      "domain": "1.0",
+      "question": "En el modelo OSI, ¿en qué capa encapsula una trama agregando direcciones MAC de origen/destino y código FCS?",
+      "options": [
+        "Capa 1 (Física)",
+        "Capa 2 (Enlace de Datos)",
+        "Capa 3 (Red)",
+        "Capa 4 (Transporte)"
+      ],
+      "answer": 1,
+      "explanation": "La Capa 2 (Data Link) construye la trama Ethernet con MAC origen/destino y trailer FCS CRC-32."
+    },
+    {
+      "id": 28,
+      "domain": "1.0",
+      "question": "¿Qué función cumple el campo Time-To-Live (TTL) en una cabecera IPv4?",
+      "options": [
+        "Cifrar el payload de capa superior",
+        "Medir el jitter de paquetes VoIP",
+        "Definir la prioridad DSCP",
+        "Evitar que los paquetes circulen indefinidamente en bucles de Capa 3"
+      ],
+      "answer": 3,
+      "explanation": "Cada router decrementa el TTL en 1; al llegar a 0 descarta el paquete y devuelve ICMP Time Exceeded."
+    },
+    {
+      "id": 29,
+      "domain": "2.0",
+      "question": "Si un puerto de switch recibe tramas sin etiqueta 802.1Q a través de un enlace troncal, ¿a qué VLAN las asignará?",
+      "options": [
+        "Las descartará siempre sin excepción",
+        "A la VLAN 4095 automáticamente",
+        "A la Native VLAN configurada en el troncal",
+        "A la VLAN de voz únicamente"
+      ],
+      "answer": 2,
+      "explanation": "Todo tráfico sin tag Ethernet 802.1Q sobre un troncal pertenece por definición a la Native VLAN (VLAN 1 por defecto)."
+    },
+    {
+      "id": 30,
+      "domain": "2.0",
+      "question": "¿Cuál protocolo estándar IEEE negocia dinámicamente un EtherChannel entre switches de distintos fabricantes?",
+      "options": [
+        "VTPv3",
+        "LACP (IEEE 802.3ad / 802.1AX)",
+        "DTP",
+        "PAgP"
+      ],
+      "answer": 1,
+      "explanation": "LACP (Link Aggregation Control Protocol) es el estándar abierto IEEE usando modos 'active' y 'passive'."
+    },
+    {
+      "id": 31,
+      "domain": "2.0",
+      "question": "En Rapid STP (RSTP / 802.1w), ¿qué estado combina los antiguos estados Disabled, Blocking y Listening de 802.1D?",
+      "options": [
+        "Standby",
+        "Discarding",
+        "Learning",
+        "Forwarding"
+      ],
+      "answer": 1,
+      "explanation": "RSTP reduce los estados a 3: Discarding, Learning y Forwarding, acelerando la convergencia por debajo de pocos segundos."
+    },
+    {
+      "id": 32,
+      "domain": "2.0",
+      "question": "¿Qué rol de puerto en RSTP proporciona una ruta de respaldo lista para reemplazar inmediatamente al Root Port si este falla?",
+      "options": [
+        "Backup Port",
+        "Designated Port",
+        "Alternate Port",
+        "Edge Port"
+      ],
+      "answer": 2,
+      "explanation": "En RSTP, Alternate Port es una ruta alterna hacia el Root Bridge recibiendo BPDUs superiores de otro switch."
+    },
+    {
+      "id": 33,
+      "domain": "2.0",
+      "question": "Un enlace conectado entre dos switches tiene un extremo en modo 'switchport mode dynamic auto' y el otro en 'switchport mode dynamic auto'. ¿Cuál será el resultado operativo?",
+      "options": [
+        "Se formará un enlace Trunk 802.1Q",
+        "El puerto entrará en err-disabled",
+        "Se negociará EtherChannel",
+        "El enlace permanecerá en modo Access"
+      ],
+      "answer": 3,
+      "explanation": "Con DTP, 'auto' + 'auto' espera pasivamente que el otro inicie negociación; ninguno lo hace, quedando en modo Access."
+    },
+    {
+      "id": 34,
+      "domain": "2.0",
+      "question": "¿Qué tabla inspecciona un switch de Capa 2 al recibir una trama Ethernet con dirección MAC de destino desconocida (Unknown Unicast)?",
+      "options": [
+        "RIB de OSPF",
+        "Base de datos DHCP Snooping",
+        "MAC Address Table (CAM) e inunda la trama por todos los demás puertos de la misma VLAN",
+        "Tabla ARP del router de núcleo"
+      ],
+      "answer": 2,
+      "explanation": "Si la MAC destino no figura en la CAM Table dentro de esa VLAN, el switch realiza Flooding por todos los puertos de esa VLAN excepto por el de ingreso."
+    },
+    {
+      "id": 35,
+      "domain": "2.0",
+      "question": "En redes inalámbricas IEEE 802.11, ¿qué arquitectura usa túneles CAPWAP entre Access Points ligeros (LAP) y un Wireless LAN Controller (WLC)?",
+      "options": [
+        "Autonomous AP Mesh",
+        "Repeater WDS",
+        "Split-MAC Architecture",
+        "Ad-Hoc IBSS"
+      ],
+      "answer": 2,
+      "explanation": "En Split-MAC, las funciones en tiempo real (beacons/RF) quedan en el AP y la autenticación, roaming y QoS se centralizan vía CAPWAP en el WLC."
+    },
+    {
+      "id": 36,
+      "domain": "2.0",
+      "question": "¿Qué estándar de seguridad Wi-Fi sustituyó a WPA2-PSK incorporando Simultaneous Authentication of Equals (SAE) resistente a ataques offline?",
+      "options": [
+        "WPA3-Personal",
+        "WEP-128",
+        "Open Auth",
+        "WPA-TKIP"
+      ],
+      "answer": 0,
+      "explanation": "WPA3 usa SAE (Dragonfly handshake) para garantizar Forward Secrecy e inmunidad frente a ataques de diccionario offline."
+    },
+    {
+      "id": 37,
+      "domain": "2.0",
+      "question": "¿Qué canales en la banda de 2.4 GHz no se traslapan entre sí en Norteamérica y la mayoría de regiones para diseñar celdas Wi-Fi?",
+      "options": [
+        "36, 40 y 44",
+        "1, 4 y 9",
+        "1, 6 y 11",
+        "2, 7 y 12"
+      ],
+      "answer": 2,
+      "explanation": "Los canales 1, 6 y 11 están separados por 25 MHz, evitando interferencia cocanal/adyacente en 2.4 GHz."
+    },
+    {
+      "id": 38,
+      "domain": "2.0",
+      "question": "¿Qué protocolo estándar abierto permite descubrir vecinos directamente conectados y sus capacidades (IP de gestión, puerto, nombre)?",
+      "options": [
+        "STP",
+        "HSRP",
+        "LLDP (IEEE 802.1AB)",
+        "VTP"
+      ],
+      "answer": 2,
+      "explanation": "LLDP es el protocolo estándar multi-vendor equivalente a Cisco Discovery Protocol (CDP)."
+    },
+    {
+      "id": 39,
+      "domain": "2.0",
+      "question": "¿Qué comando en un switch Cisco crea una subinterfaz SVI para gestionar remotamente el equipo en la VLAN 99?",
+      "options": [
+        "interface vlan 99",
+        "interface Gi0/0.99",
+        "ip management-vlan 99",
+        "vlan 99 remote-mgmt"
+      ],
+      "answer": 0,
+      "explanation": "Una SVI (Switched Virtual Interface) se configura con 'interface vlan <id>' y se le asigna dirección IP más 'ip default-gateway' en switches L2."
+    },
+    {
+      "id": 40,
+      "domain": "2.0",
+      "question": "¿Cuál es el tamaño fijo mínimo de una trama Ethernet válida antes de ser descartada como Runt?",
+      "options": [
+        "64 bytes",
+        "1500 bytes",
+        "46 bytes",
+        "1518 bytes"
+      ],
+      "answer": 0,
+      "explanation": "Toda trama Ethernet menor a 64 bytes se considera un fragmento de colisión o 'Runt' y es descartada en recepción."
+    },
+    {
+      "id": 41,
+      "domain": "3.0",
+      "question": "Un router tiene dos rutas hacia 192.168.50.0/24: una por OSPF [110/20] y otra estática con Distancia Administrativa configurada en 150. ¿Cuál instalará en la RIB?",
+      "options": [
+        "Ambas haciendo balanceo ECMP",
+        "La ruta OSPF (AD 110 < 150)",
+        "Ninguna por conflicto de AD",
+        "La ruta estática flotante (AD 150)"
+      ],
+      "answer": 1,
+      "explanation": "Cuando un prefijo es idéntico, el router elige siempre la ruta con menor Distancia Administrativa (110 < 150). La estática con AD 150 funciona como Floating Static Route de respaldo."
+    },
+    {
+      "id": 42,
+      "domain": "3.0",
+      "question": "¿En qué orden selecciona OSPFv2 su Router ID si NO se configuró explícitamente con el comando 'router-id'?",
+      "options": [
+        "Dirección IP más alta de interfaces Loopback activas; si no hay, IP más alta de interfaces físicas activas",
+        "Dirección MAC menor de Gi0/0",
+        "Primera IP configurada en FastEthernet0/0",
+        "IP más baja de cualquier VLAN"
+      ],
+      "answer": 0,
+      "explanation": "Orden de selección de Router ID OSPF: 1) Manual (router-id), 2) IP más alta de Loopback up/up, 3) IP más alta de interfaz física up/up."
+    },
+    {
+      "id": 43,
+      "domain": "3.0",
+      "question": "¿Cuál es la métrica por defecto usada por OSPFv2 para calcular el costo de una interfaz Ethernet?",
+      "options": [
+        "Saltos máximos (hop count)",
+        "Retraso ICMP en milisegundos",
+        "Delay acumulado + Min Bandwidth",
+        "Reference Bandwidth (100 Mbps) dividido entre el ancho de banda de la interfaz"
+      ],
+      "answer": 3,
+      "explanation": "Costo OSPF = Ancho de Banda de Referencia / Ancho de Banda de Interfaz. Por defecto 100 Mbps hace que tanto FastEthernet como GigabitEthernet tengan costo 1 salvo ajuste 'auto-cost reference-bandwidth'."
+    },
+    {
+      "id": 44,
+      "domain": "3.0",
+      "question": "En una interfaz multiacceso OSPF, ¿qué prioridad debes asignar a un router para asegurar que NUNCA participe en la elección de DR/BDR?",
+      "options": [
+        "ip ospf priority 0",
+        "passive-interface",
+        "ip ospf priority 255",
+        "ip ospf cost 65535"
+      ],
+      "answer": 0,
+      "explanation": "La prioridad 0 excluye al router de la elección, manteniéndolo siempre en rol DROther."
+    },
+    {
+      "id": 45,
+      "domain": "3.0",
+      "question": "¿Qué indica el código 'O IA' en la salida de 'show ip route'?",
+      "options": [
+        "Ruta estática resumida",
+        "Ruta OSPF Inter-Area aprendida desde otra área a través de un ABR (LSA Tipo 3)",
+        "Ruta externa redistribuida ASBR",
+        "Ruta IPv6 encapsulada"
+      ],
+      "answer": 1,
+      "explanation": "'O' indica intra-área, mientras que 'O IA' indica rutas Inter-Area originadas por un Area Border Router (ABR)."
+    },
+    {
+      "id": 46,
+      "domain": "3.0",
+      "question": "¿Qué comando configura una ruta estática flotante IPv6 de respaldo con Distancia Administrativa 200?",
+      "options": [
+        "ipv6 route 0.0.0.0/0 2001:db8:1::1 200",
+        "ip route 0.0.0.0 0.0.0.0 ::1 200",
+        "ipv6 floating-route ::/0 2001:db8:1::1",
+        "ipv6 route ::/0 2001:db8:1::1 200"
+      ],
+      "answer": 3,
+      "explanation": "En IPv6, la ruta por defecto se expresa '::/0' y la AD se coloca al final del comando."
+    },
+    {
+      "id": 47,
+      "domain": "3.0",
+      "question": "¿Qué comando habilita OSPFv3 en una interfaz en la configuración clásica por interfaz?",
+      "options": [
+        "ip ospf 1 area 0",
+        "ipv6 router ospf enable",
+        "ipv6 ospf 1 area 0",
+        "router ospfv3 1 network ::/0"
+      ],
+      "answer": 2,
+      "explanation": "En OSPFv3 clásico se declara 'ipv6 router ospf <pid>' y las interfaces se asocian directamente con 'ipv6 ospf <pid> area <id>'."
+    },
+    {
+      "id": 48,
+      "domain": "3.0",
+      "question": "¿Qué hace el comando 'passive-interface GigabitEthernet0/1' bajo 'router ospf 1'?",
+      "options": [
+        "Convierte Gi0/1 en área Stub",
+        "Apaga administrativamente la interfaz Gi0/1",
+        "Impide que la subred de Gi0/1 aparezca en LSAs",
+        "Publica la red de Gi0/1 en OSPF pero detiene envío y recepción de paquetes Hello en esa interfaz"
+      ],
+      "answer": 3,
+      "explanation": "Se usa en interfaces hacia LANs de usuarios para anunciar la red sin permitir adyacencias OSPF no autorizadas."
+    },
+    {
+      "id": 49,
+      "domain": "3.0",
+      "question": "¿Qué parámetro de FHRP HSRP permite que un router recupere el rol Active automáticamente cuando regresa tras una caída?",
+      "options": [
+        "standby <grupo> preempt",
+        "standby <grupo> takeover",
+        "standby <grupo> priority 10",
+        "standby <grupo> track"
+      ],
+      "answer": 0,
+      "explanation": "Sin 'preempt', un router con mayor prioridad espera pasivamente aunque vuelva a estar en línea."
+    },
+    {
+      "id": 50,
+      "domain": "3.0",
+      "question": "¿Qué valor de Next-Hop usa una interfaz Ethernet cuando recibe un paquete hacia una subred remota vía OSPF?",
+      "options": [
+        "La dirección broadcast 255.255.255.255",
+        "La MAC de destino final del servidor web",
+        "La IP de la interfaz saliente del router vecino que anunció mejor ruta",
+        "Su propia IP de Loopback0"
+      ],
+      "answer": 2,
+      "explanation": "El Next-Hop en L3 siempre es la IP del siguiente router en la trayectoria hacia el destino."
+    },
+    {
+      "id": 51,
+      "domain": "3.0",
+      "question": "¿Qué dos atributos utiliza BGP por defecto para anunciar prefijos entre diferentes Sistemas Autónomos (eBGP)?",
+      "options": [
+        "Cost y Delay",
+        "AS-Path y Next-Hop",
+        "Load y MTU",
+        "Bridge ID y Root Cost"
+      ],
+      "answer": 1,
+      "explanation": "eBGP es un protocolo Path-Vector que previene bucles mediante el atributo AS-Path."
+    },
+    {
+      "id": 52,
+      "domain": "4.0",
+      "question": "¿Qué tipo de NAT traduce múltiples IPs privadas internas hacia una única IP pública diferenciando sesiones por puerto TCP/UDP origen?",
+      "options": [
+        "NAT Pool sin overload",
+        "NAT64",
+        "NAT Estático (1-to-1)",
+        "PAT / NAT Overload (Many-to-One)"
+      ],
+      "answer": 3,
+      "explanation": "PAT (Port Address Translation / Overload) usa 'ip nat inside source list <ACL> interface <ext> overload' para compartir una sola IP pública."
+    },
+    {
+      "id": 53,
+      "domain": "4.0",
+      "question": "En la configuración de NAT en un router Cisco, ¿qué palabras clave identifican la dirección traducida en la red privada vs la vista desde Internet?",
+      "options": [
+        "Outside Local y Outside Global",
+        "Private Target y Public Mask",
+        "Ingress VIP y Egress SNAT",
+        "Inside Local (privada) e Inside Global (pública traducida)"
+      ],
+      "answer": 3,
+      "explanation": "Inside Local es la IP real privada del host interno; Inside Global es la IP pública tras la traducción NAT vista desde afuera."
+    },
+    {
+      "id": 54,
+      "domain": "4.0",
+      "question": "¿Cómo opera el proceso DORA en la asignación dinámica de direcciones IPv4 por DHCP?",
+      "options": [
+        "Discover -> Offer -> Request -> Acknowledge",
+        "Detect -> Open -> Release -> Ack",
+        "Dial -> Offer -> Route -> Assign",
+        "Discover -> Ack -> Request -> Offer"
+      ],
+      "answer": 0,
+      "explanation": "El cliente envía DHCPDISCOVER (broadcast), recibe DHCPOFFER, solicita con DHCPREQUEST y confirma con DHCPACK."
+    },
+    {
+      "id": 55,
+      "domain": "4.0",
+      "question": "¿Qué comando en un router Cisco evita que el servidor DHCP interno asigne las IPs 192.168.10.1 a 192.168.10.10?",
+      "options": [
+        "no lease 192.168.10.1",
+        "network 192.168.10.11 255.255.255.0",
+        "ip dhcp excluded-address 192.168.10.1 192.168.10.10",
+        "ip dhcp pool deny 192.168.10.1"
+      ],
+      "answer": 2,
+      "explanation": "'ip dhcp excluded-address <inicio> <fin>' en configuración global reserva IPs estáticas de servidores, impresoras y gateways."
+    },
+    {
+      "id": 56,
+      "domain": "4.0",
+      "question": "¿En qué estrato (Stratum) opera un reloj NTP sincronizado directamente desde una fuente atómica o GPS (Stratum 0)?",
+      "options": [
+        "Stratum 16",
+        "Stratum 0",
+        "Stratum 1",
+        "Stratum 15"
+      ],
+      "answer": 2,
+      "explanation": "Stratum 0 es el reloj de referencia físico (GPS/atómico). Los servidores NTP conectados directamente a él operan en Stratum 1; Stratum 16 significa no sincronizado."
+    },
+    {
+      "id": 57,
+      "domain": "4.0",
+      "question": "¿Qué algoritmo o mecanismo PHB (Per-Hop Behavior) de QoS garantiza baja latencia estricta para paquetes de voz (DSCP EF) frente a colas de datos?",
+      "options": [
+        "FIFO simple sin colas",
+        "Best-Effort WRED",
+        "Tail Drop global",
+        "Low Latency Queueing (LLQ) con prioridad estricta"
+      ],
+      "answer": 3,
+      "explanation": "LLQ combina CBWFQ con una cola de prioridad estricta para tráfico en tiempo real como VoIP marcado con EF (DSCP 46)."
+    },
+    {
+      "id": 58,
+      "domain": "4.0",
+      "question": "¿Qué nivel de seguridad en SNMPv3 proporciona autenticación de mensajes Y cifrado de carga útil (AES/DES)?",
+      "options": [
+        "authPriv",
+        "communityRO",
+        "noAuthNoPriv",
+        "authNoPriv"
+      ],
+      "answer": 0,
+      "explanation": "SNMPv3 define 3 modos: noAuthNoPriv, authNoPriv (hash MD5/SHA sin cifrado) y authPriv (SHA + AES cifrado)."
+    },
+    {
+      "id": 59,
+      "domain": "4.0",
+      "question": "¿Qué comando envía automáticamente el timestamp exacto en los logs de consola y Syslog en Cisco IOS?",
+      "options": [
+        "ntp timestamp syslog",
+        "clock syslog enable",
+        "service timestamps log datetime msec",
+        "logging console timestamps"
+      ],
+      "answer": 2,
+      "explanation": "'service timestamps log datetime msec' agrega fecha, hora y milisegundos a cada mensaje de evento Syslog."
+    },
+    {
+      "id": 60,
+      "domain": "4.0",
+      "question": "¿Qué protocolo y puerto utiliza TFTP para transferir imágenes IOS o backups de configuración?",
+      "options": [
+        "TCP puerto 22",
+        "UDP puerto 69",
+        "UDP puerto 123",
+        "TCP puerto 21"
+      ],
+      "answer": 1,
+      "explanation": "TFTP opera sobre UDP/69 sin autenticación ni cifrado, ideal solo dentro de VLANs de gestión seguras."
+    },
+    {
+      "id": 61,
+      "domain": "4.0",
+      "question": "¿Qué comando configura un router Cisco como cliente DHCP en su interfaz WAN Gi0/0?",
+      "options": [
+        "ip dhcp client request",
+        "ip address dhcp",
+        "dhcp enable",
+        "ip helper-address dhcp"
+      ],
+      "answer": 1,
+      "explanation": "En la interfaz conectada al módem/ISP se usa 'ip address dhcp'."
+    },
+    {
+      "id": 62,
+      "domain": "4.0",
+      "question": "¿Qué valor numérico de severidad Syslog corresponde al nivel crítico 'Errors' (Errores)?",
+      "options": [
+        "3",
+        "7",
+        "0",
+        "5"
+      ],
+      "answer": 0,
+      "explanation": "Niveles Syslog: 0=Emergency, 1=Alert, 2=Critical, 3=Error, 4=Warning, 5=Notice, 6=Informational, 7=Debugging."
+    },
+    {
+      "id": 63,
+      "domain": "4.0",
+      "question": "En IPv6 DHCPv6 Stateless (SLAAC + DHCPv6 para DNS), ¿qué bit debe activar el router en sus paquetes RA?",
+      "options": [
+        "Flag O (Other Configuration)",
+        "Flag SYN",
+        "Flag L (On-link)",
+        "Flag M (Managed)"
+      ],
+      "answer": 0,
+      "explanation": "Flag M=0 y Flag O=1 indican al host que obtenga la IP vía SLAAC pero consulte a DHCPv6 por parámetros adicionales como servidores DNS."
+    },
+    {
+      "id": 64,
+      "domain": "4.0",
+      "question": "¿Qué comando verifica las traducciones activas actuales en la tabla NAT de un router Cisco?",
+      "options": [
+        "show ip nat statistics",
+        "show nat sessions brief",
+        "debug ip nat detail",
+        "show ip nat translations"
+      ],
+      "answer": 3,
+      "explanation": "'show ip nat translations' muestra el mapeo exacto Inside Local <-> Inside Global <-> Outside."
+    },
+    {
+      "id": 65,
+      "domain": "5.0",
+      "question": "¿Cuál es la diferencia fundamental entre TACACS+ y RADIUS en el protocolo AAA?",
+      "options": [
+        "TACACS+ no soporta autorización de comandos CLI",
+        "Ambos son idénticos en capa de transporte UDP",
+        "TACACS+ usa TCP 49 cifrando todo el paquete y separa Autenticación/Autorización/Accounting; RADIUS usa UDP 1812/1813 cifrando solo la contraseña",
+        "RADIUS cifra todo el cuerpo del paquete usando TCP 49"
+      ],
+      "answer": 2,
+      "explanation": "Cisco recomienda TACACS+ para administración de dispositivos por su cifrado completo sobre TCP 49 y control por comando."
+    },
+    {
+      "id": 66,
+      "domain": "5.0",
+      "question": "En DHCP Snooping, ¿qué puerto del switch se debe marcar obligatoriamente como 'ip dhcp snooping trust'?",
+      "options": [
+        "El puerto troncal o de enlace ascendente conectado hacia el servidor DHCP legítimo",
+        "Únicamente el puerto de consola física",
+        "Todos los puertos de acceso hacia PCs de usuarios",
+        "Ninguno, todos deben ser untrusted"
+      ],
+      "answer": 0,
+      "explanation": "Solo los puertos por donde llegan respuestas DHCPOFFER/DHCPACK válidas del servidor real deben configurarse como trusted."
+    },
+    {
+      "id": 67,
+      "domain": "5.0",
+      "question": "¿Qué ataque de Capa 2 mitiga Dynamic ARP Inspection (DAI)?",
+      "options": [
+        "MAC Flooding hacia switches troncales",
+        "SYN Flood en puerto TCP 80",
+        "Amplificación DNS UDP",
+        "ARP Spoofing / ARP Cache Poisoning (Man-in-the-Middle)"
+      ],
+      "answer": 3,
+      "explanation": "DAI intercepta paquetes ARP en puertos untrusted y valida que la pareja IP-MAC coincida con la base de datos de DHCP Snooping."
+    },
+    {
+      "id": 68,
+      "domain": "5.0",
+      "question": "¿Cómo recuperas manualmente un puerto que entró en estado 'err-disabled' por una violación de Port Security (Shutdown)?",
+      "options": [
+        "Cambiar el puerto a modo trunk",
+        "Ejecutar 'clear mac address-table'",
+        "Solo esperar 5 segundos automáticamente",
+        "Ejecutar 'shutdown' seguido de 'no shutdown' en la interfaz tras corregir la causa"
+      ],
+      "answer": 3,
+      "explanation": "A menos que se configure 'errdisable recovery cause psecure-violation', un puerto err-disabled exige ciclo shutdown / no shutdown."
+    },
+    {
+      "id": 69,
+      "domain": "5.0",
+      "question": "¿Qué instrucción implícita existe siempre al final de toda Access Control List (ACL) en Cisco IOS?",
+      "options": [
+        "permit ip any any",
+        "deny ip any any (o deny any)",
+        "drop icmp only",
+        "log all traffic"
+      ],
+      "answer": 1,
+      "explanation": "Toda ACL termina con un 'deny any' implícito invisible; si no agregas al menos un 'permit', bloquearás todo el tráfico."
+    },
+    {
+      "id": 70,
+      "domain": "5.0",
+      "question": "¿Qué rango numérico identifica una ACL IPv4 Extendida en Cisco IOS?",
+      "options": [
+        "100-199 y 2000-2699",
+        "1-50 únicamente",
+        "1-99 y 1300-1999",
+        "300-399 exclusivamente"
+      ],
+      "answer": 0,
+      "explanation": "Las ACLs estándar usan 1-99 y 1300-1999; las extendidas usan 100-199 y 2000-2699 (o nombres alfanuméricos)."
+    },
+    {
+      "id": 71,
+      "domain": "5.0",
+      "question": "¿Qué par de máscara wildcard selecciona únicamente la dirección exacta 192.168.10.25?",
+      "options": [
+        "host 192.168.10.25 (equivalente a wildcard 0.0.0.0)",
+        "192.168.10.25 0.0.0.3",
+        "192.168.10.25 0.0.0.255",
+        "192.168.10.25 255.255.255.255"
+      ],
+      "answer": 0,
+      "explanation": "Wildcard 0.0.0.0 exige coincidencia exacta en los 32 bits, abreviado en IOS con 'host <IP>'."
+    },
+    {
+      "id": 72,
+      "domain": "5.0",
+      "question": "¿Qué dos comandos previenen ataques de VLAN Hopping (Switch Spoofing) en puertos de usuario?",
+      "options": [
+        "switchport mode dynamic desirable",
+        "switchport mode access y switchport nonegotiate",
+        "ip routing",
+        "spanning-tree bpdufilter enable"
+      ],
+      "answer": 1,
+      "explanation": "Fijar puertos en Access Mode y desactivar DTP impide que un atacante negocie un enlace trunk falso."
+    },
+    {
+      "id": 73,
+      "domain": "5.0",
+      "question": "¿Qué característica hace de 'enable secret' superior frente al antiguo comando 'enable password'?",
+      "options": [
+        "Desactiva acceso por consola",
+        "Almacena la clave usando un hash criptográfico irreversible (tipo 5/8/9) en running-config",
+        "Permite contraseñas sin longitud mínima",
+        "Envía la contraseña cifrada por Telnet en texto claro"
+      ],
+      "answer": 1,
+      "explanation": "'enable secret' usa hashing fuerte (MD5 tipo 5, SHA-256 tipo 8 o scrypt tipo 9) en lugar de ofuscación reversible tipo 7."
+    },
+    {
+      "id": 74,
+      "domain": "5.0",
+      "question": "¿Qué tamaño mínimo de clave RSA se exige comúnmente para habilitar SSH versión 2 en Cisco IOS moderno?",
+      "options": [
+        "512 bits solamente",
+        "256 bits",
+        "1024 bits (recomendado 2048 bits)",
+        "64 bits"
+      ],
+      "answer": 2,
+      "explanation": "IOS requiere al menos 768-1024 bits para 'ip ssh version 2'; 2048 bits es la recomendación de seguridad actual."
+    },
+    {
+      "id": 75,
+      "domain": "5.0",
+      "question": "¿Qué diferencia a una VPN Site-to-Site IPsec frente a una VPN Remote-Access?",
+      "options": [
+        "Site-to-Site interconecta redes completas mediante gateways/routers de forma transparente al usuario final",
+        "Remote-Access solo funciona sobre Frame Relay",
+        "Site-to-Site no cifra los paquetes",
+        "Site-to-Site requiere instalar Cisco AnyConnect en cada PC"
+      ],
+      "answer": 0,
+      "explanation": "En Site-to-Site, el túnel termina en los routers o firewalls de borde; en Remote-Access un cliente software inicia el túnel desde su laptop."
+    },
+    {
+      "id": 76,
+      "domain": "5.0",
+      "question": "¿Qué tipo de ataque se basa en engañar al usuario para revelar credenciales mediante correos o sitios falsificados?",
+      "options": [
+        "Phishing / Ingeniería Social",
+        "MAC Address Overflow",
+        "Teardrop",
+        "SYN Flood"
+      ],
+      "answer": 0,
+      "explanation": "Phishing utiliza suplantación de identidad y urgencia psicológica para robar credenciales o distribuir malware."
+    },
+    {
+      "id": 77,
+      "domain": "5.0",
+      "question": "¿Qué comando asigna la VLAN 999 a puertos de switch no utilizados para aislar tráfico residual?",
+      "options": [
+        "no switchport",
+        "vlan isolation enable",
+        "switchport access vlan 999 seguido de shutdown",
+        "switchport mode trunk vlan 999"
+      ],
+      "answer": 2,
+      "explanation": "Las mejores prácticas de hardening L2 recomiendan apagar todos los puertos libres y moverlos a una VLAN dedicada sin salida (Blackhole)."
+    },
+    {
+      "id": 78,
+      "domain": "6.0",
+      "question": "En una API RESTful sobre HTTPS, ¿qué verbo HTTP se utiliza típicamente para recuperar datos sin modificar el estado del recurso?",
+      "options": [
+        "PUT",
+        "GET",
+        "POST",
+        "DELETE"
+      ],
+      "answer": 1,
+      "explanation": "GET lee recursos de forma segura e idempotente; POST crea, PUT/PATCH actualizan y DELETE elimina."
+    },
+    {
+      "id": 79,
+      "domain": "6.0",
+      "question": "¿Qué estructura sintáctica en formato JSON representa una lista ordenada de elementos?",
+      "options": [
+        "Llaves { \"key\": \"value\" }",
+        "Corchetes [ \"eth0\", \"eth1\" ]",
+        "Paréntesis ( 1, 2 )",
+        "Etiquetas XML <list>"
+      ],
+      "answer": 1,
+      "explanation": "En JSON, los arreglos/listas se delimitan con corchetes [], mientras que los objetos clave-valor usan llaves {}."
+    },
+    {
+      "id": 80,
+      "domain": "6.0",
+      "question": "¿Cuál es la diferencia arquitectónica entre la gestión tradicional con CLI y la gestión basada en SDN con Cisco Catalyst Center (DNA Center)?",
+      "options": [
+        "CLI tradicional es más rápido para cientos de sedes con políticas dinámicas",
+        "SDN solo funciona mediante Telnet sin cifrado",
+        "SDN elimina la necesidad de switches físicos",
+        "SDN separa el Control Plane de los dispositivos hacia un controlador central programable por APIs"
+      ],
+      "answer": 3,
+      "explanation": "SDN abstrae la infraestructura y centraliza políticas, aprovisionamiento intent-based y telemetría desde un controlador."
+    },
+    {
+      "id": 81,
+      "domain": "6.0",
+      "question": "¿Qué idioma/formato de serialización legible por humanos usa indentación de espacios (sin llaves ni etiquetas) y es el estándar de Playbooks en Ansible?",
+      "options": [
+        "CSV",
+        "XML",
+        "Protobuf",
+        "YAML"
+      ],
+      "answer": 3,
+      "explanation": "YAML (YAML Ain't Markup Language) usa indentación estricta con espacios para describir inventarios y playbooks Ansible."
+    },
+    {
+      "id": 82,
+      "domain": "6.0",
+      "question": "¿En qué puerto TCP opera el protocolo NETCONF por defecto sobre SSH para configurar dispositivos mediante modelos YANG?",
+      "options": [
+        "TCP 23",
+        "UDP 161",
+        "TCP 830",
+        "TCP 443"
+      ],
+      "answer": 2,
+      "explanation": "NETCONF usa XML codificado bajo SSH en el puerto dedicado TCP 830."
+    },
+    {
+      "id": 83,
+      "domain": "6.0",
+      "question": "¿Qué formato de datos y transporte web utiliza RESTCONF para interactuar con modelos de datos YANG?",
+      "options": [
+        "SNMP UDP 161 con MIBs",
+        "HTTPS (TCP 443) con JSON o XML",
+        "Telnet puerto 23",
+        "SSH puerto 22 con texto plano"
+      ],
+      "answer": 1,
+      "explanation": "RESTCONF adapta operaciones CRUD HTTP (GET, POST, PUT, PATCH, DELETE) sobre modelos YANG en formato JSON o XML vía HTTPS."
+    },
+    {
+      "id": 84,
+      "domain": "6.0",
+      "question": "¿Qué código de estado HTTP devuelve una API REST cuando un nuevo objeto o interfaz se creó con éxito?",
+      "options": [
+        "404 Not Found",
+        "500 Internal Server Error",
+        "401 Unauthorized",
+        "201 Created"
+      ],
+      "answer": 3,
+      "explanation": "200 OK confirma consulta/actualización; 201 Created indica creación exitosa tras un POST; 4xx errores del cliente y 5xx del servidor."
+    },
+    {
+      "id": 85,
+      "domain": "6.0",
+      "question": "En Cisco DNA Center / Catalyst Center, ¿qué tecnología Southbound utiliza para configurar dispositivos Cisco tradicionales sin soporte OpenFlow?",
+      "options": [
+        "BGP EVPN",
+        "SSH / Telnet / SNMP / NETCONF",
+        "Únicamente JSON over WebSocket",
+        "Bluetooth Low Energy"
+      ],
+      "answer": 1,
+      "explanation": "El controlador usa adaptadores Southbound (SSH, SNMP, NETCONF) para gestionar switches y routers heredados y modernos."
+    },
+    {
+      "id": 86,
+      "domain": "6.0",
+      "question": "¿Qué modelo de operación usa Puppet por defecto en redes y servidores?",
+      "options": [
+        "Modelo basado en archivos PCAP",
+        "Modelo Push puro sin agente",
+        "Configuración manual por consola RS-232",
+        "Modelo Pull mediante agente instalado que consulta periódicamente al Puppet Master (TCP 8140)"
+      ],
+      "answer": 3,
+      "explanation": "Tanto Puppet como Chef usan tradicionalmente agentes y modelo Pull (a diferencia de Ansible que es Push y Agentless)."
+    },
+    {
+      "id": 87,
+      "domain": "6.0",
+      "question": "Al integrar un asistente de IA generativa en operaciones de red (AIOps / NetOps), ¿qué caso de uso es seguro y recomendado antes de aplicar cambios en producción?",
+      "options": [
+        "Eliminar todas las ACLs de firewall",
+        "Aplicar cambios automáticos no revisados directamente en el Core BGP",
+        "Generación asistida de configuraciones, correlación de logs y validación en Sandbox antes de despliegue",
+        "Compartir claves privadas RSA y enable secret con APIs públicas externas"
+      ],
+      "answer": 2,
+      "explanation": "El principio de IA segura en NetOps exige revisión humana/automática en entorno de pruebas y nunca exponer secretos en prompts externos."
+    },
+    {
+      "id": 88,
+      "domain": "6.0",
+      "question": "¿Qué significa que una operación de automatización (como un Playbook Ansible o petición PUT) sea 'Idempotente'?",
+      "options": [
+        "Requiere reiniciar el router tras cada línea",
+        "Ejecutarla múltiples veces produce exactamente el mismo estado final deseado sin duplicar ni romper la configuración",
+        "Borra siempre la startup-config antes de iniciar",
+        "Solo puede ejecutarse una sola vez en la historia del dispositivo"
+      ],
+      "answer": 1,
+      "explanation": "La idempotencia garantiza resultados consistentes sin importar cuántas veces corras el script de automatización."
+    },
+    {
+      "id": 89,
+      "domain": "6.0",
+      "question": "¿Qué ventaja ofrece usar modelos de datos YANG frente al screen-scraping de CLI tradicional?",
+      "options": [
+        "Estructura fuertemente tipada, uniforme multi-vendor y respuestas predecibles sin depender de formatos visuales de texto",
+        "Elimina la necesidad de direcciones IP",
+        "Permite configurar dispositivos sin contraseña",
+        "Funciona exclusivamente sin conectividad TCP/IP"
+      ],
+      "answer": 0,
+      "explanation": "YANG define esquemas exactos de configuración y estado operativo evitando errores al cambiar textos entre versiones IOS."
+    },
+    {
+      "id": 90,
+      "domain": "6.0",
+      "question": "¿Qué representa el término 'Overlay Network' dentro de una fábrica automatizada SD-Access?",
+      "options": [
+        "La tabla CAM física del switch de acceso",
+        "La fuente de poder redundante PoE",
+        "El cableado UTP físico entre racks",
+        "Red lógica virtual (túneles VXLAN) construida por encima de la infraestructura física IP enrutada (Underlay)"
+      ],
+      "answer": 3,
+      "explanation": "El Underlay aporta alcanzabilidad IP base (ej. IS-IS) y el Overlay transporta segmentos virtuales L2/L3 aislados (VXLAN/LISP)."
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "slug": "fg-07-sdwan",
+  "order": 7,
+  "module": "fg-m2-servicios-avanzado",
+  "title": "FortiGate: SD-WAN con dos proveedores",
+  "level": "avanzado",
+  "duration": 45,
+  "summary": "Agrupa port1 (ISP-A) y port2 (ISP-B) en una zona SD-WAN con Health-Check SLA (latencia/pérdida) y conmutación automática.",
+  "examTopics": [
+    "SD-WAN Zone",
+    "Performance SLA",
+    "ECMP Failover"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "admin",
+    "pass": ""
+  },
+  "devices": [
+    {
+      "name": "FGT1",
+      "template": "fortigate",
+      "x": 0,
+      "y": -60
+    },
+    {
+      "name": "ISP-A",
+      "template": "vios-l3",
+      "x": -160,
+      "y": -140
+    },
+    {
+      "name": "ISP-B",
+      "template": "vios-l3",
+      "x": 160,
+      "y": -140
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": 0,
+      "y": 110
+    }
+  ],
+  "links": [
+    {
+      "a": "FGT1",
+      "aPort": 0,
+      "b": "ISP-A",
+      "bPort": 0
+    },
+    {
+      "a": "FGT1",
+      "aPort": 1,
+      "b": "ISP-B",
+      "bPort": 0
+    },
+    {
+      "a": "FGT1",
+      "aPort": 2,
+      "b": "PC1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FGT1",
+      "interface": "port1 (ISP-A)",
+      "ip": "100.64.1.2/30"
+    },
+    {
+      "device": "FGT1",
+      "interface": "port2 (ISP-B)",
+      "ip": "100.64.2.2/30"
+    },
+    {
+      "device": "FGT1",
+      "interface": "port3 (LAN)",
+      "ip": "192.168.70.1/24"
+    }
+  ],
+  "tasks": [
+    "Habilita config system sdwan y agrega port1 (gw 100.64.1.1) y port2 (gw 100.64.2.1) como miembros.",
+    "Configura un health-check ICMP apuntando a 8.8.8.8 (o Lo0 en ISPs) con umbral de pérdida y latencia.",
+    "Define una regla SD-WAN priorizando calidad (lowest-cost / sla) y ruta estática por defecto hacia 'virtual-wan-link'.",
+    "Crea política de port3 hacia virtual-wan-link con NAT habilitado."
+  ],
+  "checks": [
+    {
+      "device": "FGT1",
+      "command": "show system sdwan",
+      "contains": [
+        "set status enable",
+        "health-check"
+      ],
+      "points": 60
+    },
+    {
+      "device": "FGT1",
+      "command": "show firewall policy",
+      "contains": [
+        "virtual-wan-link",
+        "nat enable"
+      ],
+      "points": 40
+    }
+  ]
+}

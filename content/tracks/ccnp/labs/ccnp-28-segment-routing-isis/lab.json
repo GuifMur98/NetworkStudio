@@ -1,0 +1,117 @@
+{
+  "slug": "ccnp-28-segment-routing-isis",
+  "order": 28,
+  "module": "ccnp-m4-spcor",
+  "title": "Segment Routing (SR-MPLS) con IS-IS y Prefix-SID",
+  "level": "avanzado",
+  "duration": 50,
+  "summary": "Laboratorio práctico nivel CCNP sobre Segment Routing (SR-MPLS) con IS-IS y Prefix-SID desplegado en topología multi-nodo GNS3.",
+  "examTopics": [
+    "Segment Routing",
+    "IS-IS Level-2",
+    "Prefix-SID"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "PE1",
+      "template": "vios-l3",
+      "x": -180,
+      "y": 0
+    },
+    {
+      "name": "P1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -110
+    },
+    {
+      "name": "P2",
+      "template": "vios-l3",
+      "x": 0,
+      "y": 110
+    },
+    {
+      "name": "PE2",
+      "template": "vios-l3",
+      "x": 180,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "PE1",
+      "aPort": 0,
+      "b": "P1",
+      "bPort": 0
+    },
+    {
+      "a": "PE1",
+      "aPort": 1,
+      "b": "P2",
+      "bPort": 0
+    },
+    {
+      "a": "P1",
+      "aPort": 1,
+      "b": "PE2",
+      "bPort": 0
+    },
+    {
+      "a": "P2",
+      "aPort": 1,
+      "b": "PE2",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "PE1",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.28.1.1/30"
+    },
+    {
+      "device": "P1",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.28.2.1/30"
+    },
+    {
+      "device": "P2",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.28.3.1/30"
+    },
+    {
+      "device": "PE2",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.28.4.1/30"
+    }
+  ],
+  "tasks": [
+    "Configura direccionamiento IP de núcleo y Loopbacks para Segment Routing (SR-MPLS) con IS-IS y Prefix-SID.",
+    "Implementa la configuración principal de Segment Routing, IS-IS Level-2, Prefix-SID.",
+    "Valida las tablas de enrutamiento, sesiones y políticas con comandos show en el Evaluador."
+  ],
+  "checks": [
+    {
+      "device": "P1",
+      "command": "show isis neighbors",
+      "contains": [
+        "L2"
+      ],
+      "points": 50
+    },
+    {
+      "device": "P1",
+      "command": "show segment-routing mpls state",
+      "contains": [
+        "SRGB"
+      ],
+      "points": 50
+    }
+  ]
+}

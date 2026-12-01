@@ -1,0 +1,63 @@
+{
+  "slug": "lnx-18-firewalld",
+  "order": 18,
+  "module": "lnx-m2-rhcsa",
+  "title": "Seguridad de red local con firewalld y rich rules",
+  "level": "intermedio",
+  "duration": 35,
+  "summary": "Permite tráfico HTTP/HTTPS/SSH selectivo en zonas de firewalld y bloquea escaneos por rich rule.",
+  "examTopics": [
+    "firewall-cmd",
+    "Zones",
+    "Rich Rules"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "SRV1",
+      "template": "noble-linux",
+      "x": -110,
+      "y": 0
+    },
+    {
+      "name": "GW1",
+      "template": "vios-l3",
+      "x": 120,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SRV1",
+      "aPort": 0,
+      "b": "GW1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SRV1",
+      "interface": "ens3",
+      "ip": "192.168.100.10/24"
+    }
+  ],
+  "tasks": [
+    "Habilita http y ssh en zona public de firewalld de forma permanente."
+  ],
+  "checks": [
+    {
+      "device": "SRV1",
+      "command": "sudo firewall-cmd --list-services",
+      "contains": [
+        "http",
+        "ssh"
+      ],
+      "points": 100
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "slug": "ccnp",
+  "order": 6,
+  "title": "Cisco CCNP Enterprise & Service Provider",
+  "subtitle": "23 Laboratorios ENCOR (350-401) + 11 Laboratorios SPCOR (350-501)",
+  "badge": "34 Laboratorios • 23 ENCOR + 11 SPCOR",
+  "color": "#60a5fa",
+  "description": "Laboratorios de ingeniería avanzada de redes: eBGP multi-ISP, Route Reflectors, OSPF multiárea/Stub/NSSA, EIGRP Named Mode, MSTP/BPDU Guard, QoS MQC, VRF-lite, GRE sobre IPsec, DMVPN, Flexible NetFlow, Python/NETCONF/RESTCONF YANG, núcleo MPLS LDP, MP-BGP L3VPN y Segment Routing.",
+  "modules": [
+    {
+      "slug": "ccnp-m1-routing",
+      "order": 1,
+      "title": "ENCOR · Enrutamiento Avanzado (BGP, OSPF, EIGRP, PBR)",
+      "description": "eBGP dual-ISP, iBGP RR, selección de camino, áreas OSPF especiales y redistribución."
+    },
+    {
+      "slug": "ccnp-m2-infra",
+      "order": 2,
+      "title": "ENCOR · Infraestructura L2, Alta Disponibilidad, QoS y Túneles",
+      "description": "MSTP, LACP tuning, HSRP/VRRP, MQC QoS, VRF-lite, GRE/IPsec y DMVPN."
+    },
+    {
+      "slug": "ccnp-m3-auto",
+      "order": 3,
+      "title": "ENCOR · Seguridad, Telemetría y Automatización",
+      "description": "NetFlow, SPAN/RSPAN, CoPP, RBAC, SNMPv3, LISP/VXLAN, Netmiko y NETCONF/RESTCONF."
+    },
+    {
+      "slug": "ccnp-m4-spcor",
+      "order": 4,
+      "title": "Service Provider (350-501 SPCOR) · MPLS, L3VPN y Segment Routing",
+      "description": "11 laboratorios de núcleo de operador: LDP, VPNv4, PE-CE, SR-MPLS, TI-LFA, EVPN y HQoS."
+    }
+  ]
+}

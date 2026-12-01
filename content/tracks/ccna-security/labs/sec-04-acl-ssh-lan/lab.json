@@ -1,0 +1,96 @@
+{
+  "slug": "sec-04-acl-ssh-lan",
+  "order": 4,
+  "module": "sec-m2-acl",
+  "title": "ACL extendida para restringir SSH entre LAN",
+  "level": "intermedio",
+  "duration": 30,
+  "summary": "Limita el acceso administrativo SSH (puerto 22) en líneas VTY y entre subredes de gestión únicamente desde la estación de administración.",
+  "examTopics": [
+    "Access-Class VTY",
+    "Management Plane ACL"
+  ],
+  "free": false,
+  "credentials": {
+    "enable": "class",
+    "user": "admin",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -130,
+      "y": -40
+    },
+    {
+      "name": "R2",
+      "template": "vios-l3",
+      "x": 130,
+      "y": -40
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -130,
+      "y": 110
+    },
+    {
+      "name": "PC2",
+      "template": "vpcs",
+      "x": 130,
+      "y": 110
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "R2",
+      "bPort": 0
+    },
+    {
+      "a": "R1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    },
+    {
+      "a": "R2",
+      "aPort": 1,
+      "b": "PC2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/1",
+      "ip": "10.10.99.1/24"
+    }
+  ],
+  "tasks": [
+    "Crea ACL estándar o extendida 'ADMIN-SSH' que permita únicamente el host 10.10.99.50.",
+    "Aplica la ACL en line vty 0 4 usando el comando access-class ADMIN-SSH in.",
+    "Restringe SSH en tráfico de tránsito hacia 192.168.20.0/24 excepto desde 10.10.99.50."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show running-config | section line vty",
+      "contains": [
+        "access-class ADMIN-SSH in",
+        "transport input ssh"
+      ],
+      "points": 60
+    },
+    {
+      "device": "R1",
+      "command": "show access-lists ADMIN-SSH",
+      "contains": [
+        "10.10.99.50"
+      ],
+      "points": 40
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+{
+  "slug": "sec-20-desafio-integrador-seguridad",
+  "order": 20,
+  "module": "sec-m7-integrador",
+  "title": "Desafío integrador de seguridad multi-tecnología",
+  "level": "avanzado",
+  "duration": 60,
+  "summary": "Escenario final: asegura R1 (ZPF + OSPF MD5 + SSH), SW1 (Port Security + DHCP Snooping), ASA1 (DMZ + PAT) y un servidor Linux endurecido.",
+  "examTopics": [
+    "Security Capstone",
+    "ZPF + ASA + L2 + IPsec"
+  ],
+  "free": false,
+  "credentials": {
+    "enable": "class",
+    "user": "admin",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1-EDGE",
+      "template": "vios-l3",
+      "x": -180,
+      "y": -80
+    },
+    {
+      "name": "ASA1",
+      "template": "asav",
+      "x": 0,
+      "y": -80
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 180,
+      "y": -80
+    },
+    {
+      "name": "SRV-DMZ",
+      "template": "noble-linux",
+      "x": 0,
+      "y": 100
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": 180,
+      "y": 100
+    }
+  ],
+  "links": [
+    {
+      "a": "R1-EDGE",
+      "aPort": 0,
+      "b": "ASA1",
+      "bPort": 0
+    },
+    {
+      "a": "ASA1",
+      "aPort": 1,
+      "b": "SW1",
+      "bPort": 0
+    },
+    {
+      "a": "ASA1",
+      "aPort": 2,
+      "b": "SRV-DMZ",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1-EDGE",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.1/30"
+    },
+    {
+      "device": "ASA1",
+      "interface": "Gi0/0 (outside)",
+      "ip": "203.0.113.2/30"
+    },
+    {
+      "device": "ASA1",
+      "interface": "Gi0/1 (inside)",
+      "ip": "10.10.10.1/24"
+    },
+    {
+      "device": "ASA1",
+      "interface": "Gi0/2 (dmz)",
+      "ip": "172.16.10.1/24"
+    }
+  ],
+  "tasks": [
+    "Asegura R1-EDGE con SSHv2 + ACL Anti-Spoofing en su interfaz externa.",
+    "Configura ASA1 con zonas outside(0), dmz(50) e inside(100) + PAT dinámico.",
+    "Habilita DHCP Snooping, PortFast, BPDU Guard y Port Security en SW1.",
+    "Verifica los controles en los 3 equipos clave de red."
+  ],
+  "checks": [
+    {
+      "device": "R1-EDGE",
+      "command": "show ip ssh",
+      "contains": [
+        "SSH Enabled",
+        "2.0"
+      ],
+      "points": 30
+    },
+    {
+      "device": "ASA1",
+      "command": "show nameif",
+      "contains": [
+        "outside",
+        "inside",
+        "dmz"
+      ],
+      "points": 40
+    },
+    {
+      "device": "SW1",
+      "command": "show ip dhcp snooping",
+      "contains": [
+        "enabled"
+      ],
+      "points": 30
+    }
+  ]
+}

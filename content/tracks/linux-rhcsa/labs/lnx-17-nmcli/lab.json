@@ -1,0 +1,71 @@
+{
+  "slug": "lnx-17-nmcli",
+  "order": 17,
+  "module": "lnx-m2-rhcsa",
+  "title": "Configuración persistente de red con nmcli / iproute2",
+  "level": "intermedio",
+  "duration": 35,
+  "summary": "Configura IPs estáticas, puerta de enlace, DNS y hostname persistente desde CLI.",
+  "examTopics": [
+    "nmcli",
+    "hostnamectl",
+    "ip route"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "SRV1",
+      "template": "noble-linux",
+      "x": -110,
+      "y": 0
+    },
+    {
+      "name": "GW1",
+      "template": "vios-l3",
+      "x": 120,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SRV1",
+      "aPort": 0,
+      "b": "GW1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SRV1",
+      "interface": "ens3",
+      "ip": "192.168.100.10/24"
+    }
+  ],
+  "tasks": [
+    "Configura el hostname persistente a 'srv-rhcsa.lab.local' usando hostnamectl.",
+    "Configura IP estática 192.168.100.10/24 en ens3 (vía nmcli o netplan/ip)."
+  ],
+  "checks": [
+    {
+      "device": "SRV1",
+      "command": "hostnamectl --static",
+      "contains": [
+        "srv-rhcsa"
+      ],
+      "points": 50
+    },
+    {
+      "device": "SRV1",
+      "command": "ip -4 addr show",
+      "contains": [
+        "192.168.100.10"
+      ],
+      "points": 50
+    }
+  ]
+}

@@ -1,0 +1,155 @@
+{
+  "slug": "lab-28-ebgp-multihoming-isp",
+  "order": 28,
+  "module": "m03-conectividad-ip",
+  "title": "eBGP: Peering con ISP y Multihoming empresarial",
+  "level": "Avanzado",
+  "duration": 60,
+  "summary": "Configura sesiones de peering eBGP entre un router de borde empresarial (AS 65001) y dos Proveedores de Internet (ISP-A AS 65100 e ISP-B AS 65200). Publica prefijos de la empresa, analiza la máquina de estados BGP, comprueba la prevención de bucles mediante AS-Path y optimiza los caminos de tránsito.",
+  "examTopics": [
+    "3.5",
+    "3.5.a"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1-EDGE",
+      "template": "vios-l3",
+      "x": 0,
+      "y": 120
+    },
+    {
+      "name": "ISP-A",
+      "template": "vios-l3",
+      "x": -160,
+      "y": -80
+    },
+    {
+      "name": "ISP-B",
+      "template": "vios-l3",
+      "x": 160,
+      "y": -80
+    }
+  ],
+  "links": [
+    {
+      "a": "R1-EDGE",
+      "aPort": 0,
+      "b": "ISP-A",
+      "bPort": 0
+    },
+    {
+      "a": "R1-EDGE",
+      "aPort": 1,
+      "b": "ISP-B",
+      "bPort": 0
+    },
+    {
+      "a": "ISP-A",
+      "aPort": 1,
+      "b": "ISP-B",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1-EDGE",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.2/30"
+    },
+    {
+      "device": "R1-EDGE",
+      "interface": "Gi0/1",
+      "ip": "198.51.100.2/30"
+    },
+    {
+      "device": "R1-EDGE",
+      "interface": "Loopback0",
+      "ip": "198.18.1.1/24"
+    },
+    {
+      "device": "ISP-A",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.1/30"
+    },
+    {
+      "device": "ISP-A",
+      "interface": "Gi0/1",
+      "ip": "209.165.200.1/30"
+    },
+    {
+      "device": "ISP-A",
+      "interface": "Loopback0",
+      "ip": "8.8.8.8/32"
+    },
+    {
+      "device": "ISP-B",
+      "interface": "Gi0/0",
+      "ip": "198.51.100.1/30"
+    },
+    {
+      "device": "ISP-B",
+      "interface": "Gi0/1",
+      "ip": "209.165.200.2/30"
+    },
+    {
+      "device": "ISP-B",
+      "interface": "Loopback0",
+      "ip": "1.1.1.1/32"
+    }
+  ],
+  "tasks": [
+    "Configurar el direccionamiento IP en interfaces físicas y Loopback de R1-EDGE, ISP-A e ISP-B.",
+    "Habilitar el proceso BGP en R1-EDGE bajo el Sistema Autónomo privado 65001 con bgp router-id 198.18.1.1.",
+    "Establecer adyacencias eBGP en R1-EDGE con ISP-A (neighbor 203.0.113.1 remote-as 65100) e ISP-B (neighbor 198.51.100.1 remote-as 65200).",
+    "Configurar las sesiones eBGP en ISP-A (AS 65100) e ISP-B (AS 65200) hacia R1-EDGE y el enlace de tránsito inter-proveedor entre ambos.",
+    "Anunciar la red pública empresarial 198.18.1.0/24 desde R1-EDGE utilizando la sentencia network con máscara exacta.",
+    "Publicar los servicios de Internet desde ISP-A (8.8.8.8/32) e ISP-B (1.1.1.1/32).",
+    "Verificar que las sesiones BGP alcancen el estado Established mediante show ip bgp summary.",
+    "Analizar la tabla de rutas BGP con show ip bgp, comprobando la selección de mejor camino (indicador >) y la lista de AS-Path recibida."
+  ],
+  "checks": [
+    {
+      "device": "R1-EDGE",
+      "command": "show ip bgp summary",
+      "contains": [
+        "203.0.113.1",
+        "198.51.100.1"
+      ],
+      "points": 25
+    },
+    {
+      "device": "R1-EDGE",
+      "command": "show ip bgp",
+      "contains": [
+        "198.18.1.0/24",
+        "8.8.8.8",
+        "1.1.1.1"
+      ],
+      "points": 25
+    },
+    {
+      "device": "ISP-A",
+      "command": "show ip bgp",
+      "contains": [
+        "198.18.1.0/24",
+        "65001"
+      ],
+      "points": 25
+    },
+    {
+      "device": "ISP-B",
+      "command": "show ip bgp",
+      "contains": [
+        "198.18.1.0/24",
+        "65001"
+      ],
+      "points": 25
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

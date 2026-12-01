@@ -1,0 +1,44 @@
+{
+  "slug": "lab-29-nat-estatico-y-dinamico",
+  "order": 29,
+  "module": "m04-servicios-ip",
+  "title": "NAT Estático 1:1 (DMZ) y NAT Dinámico con Pool",
+  "level": "Intermedio",
+  "duration": 45,
+  "summary": "Publica un servidor web interno hacia Internet mediante NAT estático 1:1 y configura un pool de direcciones públicas con NAT dinámico para usuarios corporativos.",
+  "examTopics": ["4.1"],
+  "credentials": { "enable": "class", "line": "cisco" },
+  "devices": [
+    { "name": "R1-NAT", "template": "vios-l3", "x": 0, "y": 0 },
+    { "name": "ISP", "template": "vios-l3", "x": 200, "y": 0 },
+    { "name": "SRV-DMZ", "template": "vpcs", "x": -180, "y": -90 },
+    { "name": "PC1", "template": "vpcs", "x": -180, "y": 90 }
+  ],
+  "links": [
+    { "a": "R1-NAT", "aPort": 0, "b": "ISP", "bPort": 0 },
+    { "a": "R1-NAT", "aPort": 1, "b": "SRV-DMZ", "bPort": 0 },
+    { "a": "R1-NAT", "aPort": 2, "b": "PC1", "bPort": 0 }
+  ],
+  "addressing": [
+    { "device": "R1-NAT", "interface": "Gi0/0", "ip": "203.0.113.2/29" },
+    { "device": "R1-NAT", "interface": "Gi0/1", "ip": "172.16.50.1/24" },
+    { "device": "R1-NAT", "interface": "Gi0/2", "ip": "192.168.10.1/24" },
+    { "device": "ISP", "interface": "Gi0/0", "ip": "203.0.113.1/29" },
+    { "device": "ISP", "interface": "Loopback0", "ip": "8.8.8.8/32" },
+    { "device": "SRV-DMZ", "interface": "Eth0", "ip": "172.16.50.10/24", "gateway": "172.16.50.1" },
+    { "device": "PC1", "interface": "Eth0", "ip": "192.168.10.10/24", "gateway": "192.168.10.1" }
+  ],
+  "tasks": [
+    "Configurar direccionamiento IP en R1-NAT, ISP y los hosts VPCS.",
+    "Declarar Gi0/1 y Gi0/2 de R1-NAT como 'ip nat inside' y Gi0/0 como 'ip nat outside'.",
+    "Configurar NAT estático 1:1 mapeando 172.16.50.10 hacia la IP pública 203.0.113.5.",
+    "Crear un pool NAT llamado POOL-CORP (203.0.113.3 a 203.0.113.4) y una ACL 1 para 192.168.10.0/24.",
+    "Asociar la regla de NAT dinámico y verificar traducciones con 'show ip nat translations'."
+  ],
+  "checks": [
+    { "device": "R1-NAT", "command": "show running-config", "contains": ["ip nat inside source static 172.16.50.10 203.0.113.5", "ip nat pool POOL-CORP"], "points": 25 },
+    { "device": "R1-NAT", "command": "show ip nat translations", "contains": ["203.0.113.5", "172.16.50.10"], "points": 25 }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

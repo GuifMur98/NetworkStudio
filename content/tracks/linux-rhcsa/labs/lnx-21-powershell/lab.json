@@ -1,0 +1,63 @@
+{
+  "slug": "lnx-21-powershell",
+  "order": 21,
+  "module": "lnx-m3-powershell",
+  "title": "Práctica en consola PowerShell 7 (Cross-Platform)",
+  "level": "intermedio",
+  "duration": 30,
+  "summary": "Domina cmdlets orientados a objetos (Get-Process, Get-ChildItem, Where-Object, Select-Object, Test-Connection, Export-Csv).",
+  "examTopics": [
+    "PowerShell 7",
+    "Object Pipeline",
+    "Test-Connection"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "SRV1",
+      "template": "noble-linux",
+      "x": -110,
+      "y": 0
+    },
+    {
+      "name": "GW1",
+      "template": "vios-l3",
+      "x": 120,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SRV1",
+      "aPort": 0,
+      "b": "GW1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SRV1",
+      "interface": "ens3",
+      "ip": "192.168.100.10/24"
+    }
+  ],
+  "tasks": [
+    "Abre pwsh en SRV1 y consulta procesos ordenados por CPU con Sort-Object.",
+    "Filtra puertos/archivos con Where-Object y exporta resultados a /tmp/ps_report.csv."
+  ],
+  "checks": [
+    {
+      "device": "SRV1",
+      "command": "test -f /tmp/ps_report.csv && echo PWSH_OK",
+      "contains": [
+        "PWSH_OK"
+      ],
+      "points": 100
+    }
+  ]
+}

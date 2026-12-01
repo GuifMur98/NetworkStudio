@@ -1,0 +1,80 @@
+{
+  "slug": "lab-17-dhcpv6-stateful",
+  "order": 17,
+  "module": "m04-servicios-ip",
+  "title": "DHCPv6 con estado (Stateful DHCPv6)",
+  "level": "Avanzado",
+  "duration": 50,
+  "summary": "Configura un servidor DHCPv6 Stateful en un router Cisco, ajusta el flag M (Managed Address Configuration) en los Router Advertisements y verifica la asignación dinámica.",
+  "examTopics": [
+    "4.3"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -140,
+      "y": 0
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": 140,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "PC1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "2001:db8:acad:1::1/64"
+    },
+    {
+      "device": "PC1",
+      "interface": "Ethernet0",
+      "ip": "DHCPv6 Stateful",
+      "gateway": "fe80::1"
+    }
+  ],
+  "tasks": [
+    "Habilitar ipv6 unicast-routing en R1 y configurar Gi0/0 con IP GUA y fe80::1 link-local.",
+    "Crear el pool DHCPv6 'IPV6_STATEFUL' con el prefijo address prefix 2001:db8:acad:1::/64 y dns-server.",
+    "Vincular el pool DHCPv6 a la interfaz Gi0/0 con ipv6 dhcp server IPV6_STATEFUL.",
+    "Configurar el envío del flag M en los Router Advertisements con ipv6 nd managed-config-flag.",
+    "En PC1 ejecutar 'ip dhcp' para solicitar dirección IPv6 por DHCPv6.",
+    "Verificar la tabla de concesiones en R1 con show ipv6 dhcp binding."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show ipv6 dhcp pool",
+      "contains": [
+        "2001:DB8:ACAD:1::/64",
+        "Active clients"
+      ],
+      "points": 25
+    },
+    {
+      "device": "R1",
+      "command": "show ipv6 dhcp binding",
+      "contains": [
+        "2001:DB8:ACAD:1:"
+      ],
+      "points": 25
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

@@ -1,0 +1,93 @@
+{
+  "slug": "lab-19-gestion-ntp-snmp-syslog",
+  "order": 19,
+  "module": "m04-servicios-ip",
+  "title": "Servicios de gestión: NTP, SNMP y Syslog",
+  "level": "Inicial",
+  "duration": 45,
+  "summary": "Configura sincronización de tiempo con NTP, registro centralizado de eventos con Syslog y monitoreo de red con SNMPv2c/v3 en routers Cisco.",
+  "examTopics": [
+    "4.5",
+    "4.6",
+    "4.7"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -140,
+      "y": 0
+    },
+    {
+      "name": "R2-MGMT",
+      "template": "vios-l3",
+      "x": 140,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "R2-MGMT",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "192.168.1.1/24"
+    },
+    {
+      "device": "R2-MGMT",
+      "interface": "Gi0/0",
+      "ip": "192.168.1.100/24"
+    },
+    {
+      "device": "R2-MGMT",
+      "interface": "Loopback0",
+      "ip": "10.10.10.10/32"
+    }
+  ],
+  "tasks": [
+    "Configurar a R2-MGMT como servidor NTP maestro con ntp master 2.",
+    "Configurar a R1 como cliente NTP apuntando a R2-MGMT con ntp server 192.168.1.100.",
+    "Configurar marcas de tiempo detalladas en R1 con service timestamps log datetime msec.",
+    "Configurar registro Syslog remoto en R1 apuntando al servidor con logging host 192.168.1.100 y nivel trap warnings.",
+    "Configurar comunidad SNMPv2c de solo lectura 'publicRO' y de lectura/escritura 'adminRW'.",
+    "Verificar la sincronización con show ntp status y el registro de eventos con show logging."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show ntp associations",
+      "contains": [
+        "192.168.1.100"
+      ],
+      "points": 20
+    },
+    {
+      "device": "R1",
+      "command": "show running-config | include logging",
+      "contains": [
+        "logging host 192.168.1.100"
+      ],
+      "points": 15
+    },
+    {
+      "device": "R1",
+      "command": "show snmp community",
+      "contains": [
+        "publicRO"
+      ],
+      "points": 15
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

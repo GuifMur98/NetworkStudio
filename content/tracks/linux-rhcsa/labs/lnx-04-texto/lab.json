@@ -1,0 +1,71 @@
+{
+  "slug": "lnx-04-texto",
+  "order": 4,
+  "module": "lnx-m1-fundamentos",
+  "title": "Procesado de texto: grep, sed, awk y pipelines",
+  "level": "básico",
+  "duration": 30,
+  "summary": "Extrae métricas de logs con grep extendido, reemplaza cadenas con sed y formatea columnas con awk.",
+  "examTopics": [
+    "grep -E",
+    "sed",
+    "awk"
+  ],
+  "free": true,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "SRV1",
+      "template": "noble-linux",
+      "x": -110,
+      "y": 0
+    },
+    {
+      "name": "GW1",
+      "template": "vios-l3",
+      "x": 120,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SRV1",
+      "aPort": 0,
+      "b": "GW1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SRV1",
+      "interface": "ens3",
+      "ip": "192.168.100.10/24"
+    }
+  ],
+  "tasks": [
+    "Filtra líneas FAILED de /var/log/auth.log o archivo muestra /tmp/access.log hacia /tmp/errores.txt.",
+    "Extrae con awk la columna IP y guárdala ordenada sin duplicados en /tmp/ips_unicas.txt."
+  ],
+  "checks": [
+    {
+      "device": "SRV1",
+      "command": "test -f /tmp/errores.txt && echo FOUND",
+      "contains": [
+        "FOUND"
+      ],
+      "points": 50
+    },
+    {
+      "device": "SRV1",
+      "command": "test -f /tmp/ips_unicas.txt && echo FOUND",
+      "contains": [
+        "FOUND"
+      ],
+      "points": 50
+    }
+  ]
+}

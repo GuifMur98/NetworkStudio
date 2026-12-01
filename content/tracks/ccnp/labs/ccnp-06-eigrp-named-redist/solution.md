@@ -1,0 +1,9 @@
+```cisco
+conf t
+router eigrp CORP
+ address-family ipv4 unicast autonomous-system 100
+  network 10.0.0.0 0.255.255.255
+  topology base
+   redistribute ospf 1 metric 10000 100 255 1 1500
+end
+```

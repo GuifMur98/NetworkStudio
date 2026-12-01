@@ -1,0 +1,159 @@
+{
+  "slug": "lab-27-eigrp-enrutamiento-avanzado",
+  "order": 27,
+  "module": "m03-conectividad-ip",
+  "title": "EIGRP: Algoritmo DUAL, métrica y balanceo de carga desigual",
+  "level": "Intermedio",
+  "duration": 55,
+  "summary": "Implementa EIGRP AS 100 en una topología triangular con tres routers Cisco. Analiza el algoritmo DUAL, calcula métricas compuestas, verifica la Condición de Factibilidad (RD < FD), activa balanceo desigual con variance y realiza sumarización manual.",
+  "examTopics": [
+    "3.3",
+    "3.4"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -180,
+      "y": 0
+    },
+    {
+      "name": "R2",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -140
+    },
+    {
+      "name": "R3",
+      "template": "vios-l3",
+      "x": 180,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "R2",
+      "bPort": 0
+    },
+    {
+      "a": "R2",
+      "aPort": 1,
+      "b": "R3",
+      "bPort": 0
+    },
+    {
+      "a": "R1",
+      "aPort": 1,
+      "b": "R3",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "10.12.0.1/30"
+    },
+    {
+      "device": "R1",
+      "interface": "Gi0/1",
+      "ip": "10.13.0.1/30"
+    },
+    {
+      "device": "R1",
+      "interface": "Loopback0",
+      "ip": "192.168.10.1/24"
+    },
+    {
+      "device": "R1",
+      "interface": "Loopback1",
+      "ip": "192.168.11.1/24"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/0",
+      "ip": "10.12.0.2/30"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/1",
+      "ip": "10.23.0.1/30"
+    },
+    {
+      "device": "R2",
+      "interface": "Loopback0",
+      "ip": "192.168.20.1/24"
+    },
+    {
+      "device": "R3",
+      "interface": "Gi0/0",
+      "ip": "10.23.0.2/30"
+    },
+    {
+      "device": "R3",
+      "interface": "Gi0/1",
+      "ip": "10.13.0.2/30"
+    },
+    {
+      "device": "R3",
+      "interface": "Loopback0",
+      "ip": "192.168.30.1/24"
+    }
+  ],
+  "tasks": [
+    "Configurar el direccionamiento IP en interfaces físicas y Loopback de R1, R2 y R3.",
+    "Habilitar el proceso EIGRP en el Sistema Autónomo 100 con no auto-summary en los tres routers.",
+    "Publicar las redes correspondientes mediante sentencias network con wildcard masks.",
+    "Configurar las interfaces Loopback como interfaces pasivas (passive-interface).",
+    "Ajustar el retardo de la interfaz Gi0/1 en R1 (delay 2000) para modelar un enlace con métrica diferenciada que cumpla la Condición de Factibilidad.",
+    "Configurar variance 2 en R1 para permitir balanceo de tráfico con costo desigual (Unequal-Cost Load Balancing).",
+    "Configurar sumarización manual en R1 hacia R2 mediante ip summary-address eigrp 100 192.168.0.0 255.255.0.0 en Gi0/0.",
+    "Verificar la tabla de vecinos con show ip eigrp neighbors, la topología DUAL con show ip eigrp topology y la tabla de rutas con show ip route eigrp."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show ip eigrp neighbors",
+      "contains": [
+        "10.12.0.2",
+        "10.13.0.2"
+      ],
+      "points": 25
+    },
+    {
+      "device": "R1",
+      "command": "show ip route eigrp",
+      "contains": [
+        "192.168.20.0/24",
+        "192.168.30.0/24"
+      ],
+      "points": 25
+    },
+    {
+      "device": "R1",
+      "command": "show ip eigrp topology",
+      "contains": [
+        "FD is",
+        "via 10.12.0.2",
+        "via 10.13.0.2"
+      ],
+      "points": 25
+    },
+    {
+      "device": "R2",
+      "command": "show ip route eigrp",
+      "contains": [
+        "192.168.0.0/16"
+      ],
+      "points": 25
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

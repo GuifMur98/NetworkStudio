@@ -1,0 +1,70 @@
+{
+  "slug": "lnx-07-permisos-acl",
+  "order": 7,
+  "module": "lnx-m2-rhcsa",
+  "title": "Permisos, bits especiales (SUID/SGID/Sticky) y ACL",
+  "level": "intermedio",
+  "duration": 35,
+  "summary": "Configura carpetas colaborativas con bit SGID (2770), Sticky Bit (1777) y ACLs POSIX con setfacl.",
+  "examTopics": [
+    "SGID/Sticky",
+    "setfacl/getfacl"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "SRV1",
+      "template": "noble-linux",
+      "x": -110,
+      "y": 0
+    },
+    {
+      "name": "GW1",
+      "template": "vios-l3",
+      "x": 120,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SRV1",
+      "aPort": 0,
+      "b": "GW1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SRV1",
+      "interface": "ens3",
+      "ip": "192.168.100.10/24"
+    }
+  ],
+  "tasks": [
+    "Crea /srv/proyecto con permisos 2770 (SGID) para herencia de grupo.",
+    "Asigna permiso específico rwx al usuario 'ubuntu' usando setfacl -m."
+  ],
+  "checks": [
+    {
+      "device": "SRV1",
+      "command": "stat -c '%a' /srv/proyecto",
+      "contains": [
+        "2770"
+      ],
+      "points": 50
+    },
+    {
+      "device": "SRV1",
+      "command": "getfacl /srv/proyecto",
+      "contains": [
+        "user:ubuntu:rwx"
+      ],
+      "points": 50
+    }
+  ]
+}

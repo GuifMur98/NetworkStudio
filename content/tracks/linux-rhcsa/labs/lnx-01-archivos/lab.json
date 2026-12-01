@@ -1,0 +1,72 @@
+{
+  "slug": "lnx-01-archivos",
+  "order": 1,
+  "module": "lnx-m1-fundamentos",
+  "title": "Archivos, directorios y enlaces en Linux",
+  "level": "básico",
+  "duration": 25,
+  "summary": "Manipula jerarquías de directorios, enlaces simbólicos/duros y empaquetado tar/gzip.",
+  "examTopics": [
+    "Filesystem Hierarchy",
+    "ln -s",
+    "tar"
+  ],
+  "free": true,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "SRV1",
+      "template": "noble-linux",
+      "x": -110,
+      "y": 0
+    },
+    {
+      "name": "GW1",
+      "template": "vios-l3",
+      "x": 120,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SRV1",
+      "aPort": 0,
+      "b": "GW1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SRV1",
+      "interface": "ens3",
+      "ip": "192.168.100.10/24"
+    }
+  ],
+  "tasks": [
+    "Crea /opt/lab1/docs con subcarpetas logs y configs usando mkdir -p.",
+    "Crea archivo info.txt y un enlace simbólico /opt/lab1/info.link.",
+    "Empaqueta /opt/lab1 en /tmp/lab1.tar.gz."
+  ],
+  "checks": [
+    {
+      "device": "SRV1",
+      "command": "test -L /opt/lab1/info.link && echo OK_LINK",
+      "contains": [
+        "OK_LINK"
+      ],
+      "points": 50
+    },
+    {
+      "device": "SRV1",
+      "command": "ls -lh /tmp/lab1.tar.gz",
+      "contains": [
+        "lab1.tar.gz"
+      ],
+      "points": 50
+    }
+  ]
+}

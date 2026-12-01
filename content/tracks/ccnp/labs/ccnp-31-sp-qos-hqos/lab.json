@@ -1,0 +1,110 @@
+{
+  "slug": "ccnp-31-sp-qos-hqos",
+  "order": 31,
+  "module": "ccnp-m4-spcor",
+  "title": "QoS de Operador: Hierarchical QoS (HQoS) y MPLS EXP",
+  "level": "avanzado",
+  "duration": 45,
+  "summary": "Laboratorio práctico nivel CCNP sobre QoS de Operador: Hierarchical QoS (HQoS) y MPLS EXP desplegado en topología multi-nodo GNS3.",
+  "examTopics": [
+    "HQoS",
+    "MPLS EXP",
+    "Shaping/Policing"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "PE1",
+      "template": "vios-l3",
+      "x": -180,
+      "y": 0
+    },
+    {
+      "name": "P1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -110
+    },
+    {
+      "name": "P2",
+      "template": "vios-l3",
+      "x": 0,
+      "y": 110
+    },
+    {
+      "name": "PE2",
+      "template": "vios-l3",
+      "x": 180,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "PE1",
+      "aPort": 0,
+      "b": "P1",
+      "bPort": 0
+    },
+    {
+      "a": "PE1",
+      "aPort": 1,
+      "b": "P2",
+      "bPort": 0
+    },
+    {
+      "a": "P1",
+      "aPort": 1,
+      "b": "PE2",
+      "bPort": 0
+    },
+    {
+      "a": "P2",
+      "aPort": 1,
+      "b": "PE2",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "PE1",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.31.1.1/30"
+    },
+    {
+      "device": "P1",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.31.2.1/30"
+    },
+    {
+      "device": "P2",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.31.3.1/30"
+    },
+    {
+      "device": "PE2",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.31.4.1/30"
+    }
+  ],
+  "tasks": [
+    "Configura direccionamiento IP de núcleo y Loopbacks para QoS de Operador: Hierarchical QoS (HQoS) y MPLS EXP.",
+    "Implementa la configuración principal de HQoS, MPLS EXP, Shaping/Policing.",
+    "Valida las tablas de enrutamiento, sesiones y políticas con comandos show en el Evaluador."
+  ],
+  "checks": [
+    {
+      "device": "PE1",
+      "command": "show policy-map",
+      "contains": [
+        "PARENT-SHAPE",
+        "CHILD-LLQ"
+      ],
+      "points": 100
+    }
+  ]
+}

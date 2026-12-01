@@ -1,0 +1,63 @@
+{
+  "slug": "sec-19-linux-firewalld",
+  "order": 19,
+  "module": "sec-m6-linux",
+  "title": "Firewall basado en host con firewalld / ufw",
+  "level": "intermedio",
+  "duration": 30,
+  "summary": "Implementa firewall local de servidor abriendo únicamente SSH y HTTPS en la zona public y bloqueando servicios innecesarios.",
+  "examTopics": [
+    "Host Firewall",
+    "firewall-cmd"
+  ],
+  "free": false,
+  "credentials": {
+    "enable": "class",
+    "user": "admin",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "SRV1",
+      "template": "noble-linux",
+      "x": -100,
+      "y": 0
+    },
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": 120,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SRV1",
+      "aPort": 0,
+      "b": "R1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SRV1",
+      "interface": "ens3",
+      "ip": "192.168.60.10/24"
+    }
+  ],
+  "tasks": [
+    "Habilita firewalld en SRV1 y permite permanentemente los servicios ssh y https.",
+    "Agrega una rich-rule permitiendo ICMP solo desde 192.168.60.0/24."
+  ],
+  "checks": [
+    {
+      "device": "SRV1",
+      "command": "sudo firewall-cmd --list-services",
+      "contains": [
+        "ssh",
+        "https"
+      ],
+      "points": 100
+    }
+  ]
+}

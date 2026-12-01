@@ -1,0 +1,109 @@
+{
+  "slug": "lab-08-descubrimiento-cdp-lldp",
+  "order": 8,
+  "module": "m02-acceso-a-la-red",
+  "title": "Descubrimiento de vecinos: CDP y LLDP",
+  "level": "Inicial",
+  "duration": 40,
+  "summary": "Habilita, configura y verifica los protocolos de descubrimiento de vecinos Cisco Discovery Protocol (CDP) y Link Layer Discovery Protocol (LLDP) en routers y switches.",
+  "examTopics": [
+    "2.5"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -120
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": -140,
+      "y": 40
+    },
+    {
+      "name": "SW2",
+      "template": "vios-l2",
+      "x": 140,
+      "y": 40
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 0
+    },
+    {
+      "a": "R1",
+      "aPort": 1,
+      "b": "SW2",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 1,
+      "b": "SW2",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "10.0.1.1/24"
+    },
+    {
+      "device": "R1",
+      "interface": "Gi0/1",
+      "ip": "10.0.2.1/24"
+    },
+    {
+      "device": "SW1",
+      "interface": "VLAN1",
+      "ip": "10.0.1.2/24"
+    },
+    {
+      "device": "SW2",
+      "interface": "VLAN1",
+      "ip": "10.0.2.2/24"
+    }
+  ],
+  "tasks": [
+    "Verificar el estado global de CDP con show cdp neighbors en R1, SW1 y SW2.",
+    "Deshabilitar CDP en una interfaz específica no orientada a equipos Cisco confiables.",
+    "Habilitar el protocolo estándar LLDP de forma global con lldp run en los tres dispositivos.",
+    "Configurar lldp transmit y lldp receive en las interfaces conectadas.",
+    "Verificar la información de vecinos con show lldp neighbors y show lldp neighbors detail."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show cdp neighbors",
+      "contains": [
+        "SW1",
+        "SW2",
+        "Gi 0/0",
+        "Gi 0/1"
+      ],
+      "points": 25
+    },
+    {
+      "device": "R1",
+      "command": "show lldp neighbors",
+      "contains": [
+        "SW1",
+        "SW2"
+      ],
+      "points": 25
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

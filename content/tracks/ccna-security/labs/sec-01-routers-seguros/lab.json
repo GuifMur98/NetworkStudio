@@ -1,0 +1,87 @@
+{
+  "slug": "sec-01-routers-seguros",
+  "order": 1,
+  "module": "sec-m1-fundamentos",
+  "title": "Routers seguros: OSPF con MD5, NTP, Syslog y SSH",
+  "level": "básico",
+  "duration": 40,
+  "summary": "Asegura el plano de control y gestión entre R1 y R2 mediante SSHv2, cifrado de claves, Syslog centralizado, NTP autenticado y autenticación MD5 en OSPF.",
+  "examTopics": [
+    "OSPF MD5 Auth",
+    "SSHv2 Hardening",
+    "NTP & Syslog"
+  ],
+  "free": true,
+  "credentials": {
+    "enable": "class",
+    "user": "admin",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -130,
+      "y": 0
+    },
+    {
+      "name": "R2",
+      "template": "vios-l3",
+      "x": 130,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "R2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "10.1.12.1/30"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/0",
+      "ip": "10.1.12.2/30"
+    }
+  ],
+  "tasks": [
+    "Activa service password-encryption y security passwords min-length 10.",
+    "Configura dominio, claves RSA 2048 y SSH v2 exclusivo (transport input ssh) en VTY.",
+    "Configura OSPF Área 0 con autenticación MD5 (area 0 authentication message-digest).",
+    "Configura NTP master/peer y logging hacia un servidor Syslog."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show ip ospf interface Gi0/0",
+      "contains": [
+        "Message digest authentication enabled"
+      ],
+      "points": 35
+    },
+    {
+      "device": "R1",
+      "command": "show ip ssh",
+      "contains": [
+        "SSH Enabled",
+        "2.0"
+      ],
+      "points": 35
+    },
+    {
+      "device": "R2",
+      "command": "show ip ospf neighbor",
+      "contains": [
+        "FULL"
+      ],
+      "points": 30
+    }
+  ]
+}

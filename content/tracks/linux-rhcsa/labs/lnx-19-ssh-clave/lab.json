@@ -1,0 +1,83 @@
+{
+  "slug": "lnx-19-ssh-clave",
+  "order": 19,
+  "module": "lnx-m2-rhcsa",
+  "title": "Acceso remoto: SSH por clave pública y SSH Agent",
+  "level": "intermedio",
+  "duration": 30,
+  "summary": "Configura autenticación sin contraseña mediante llave Ed25519 en authorized_keys y hardening sshd.",
+  "examTopics": [
+    "ssh-keygen",
+    "authorized_keys",
+    "sshd"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "SRV1",
+      "template": "noble-linux",
+      "x": -140,
+      "y": 0
+    },
+    {
+      "name": "SRV2",
+      "template": "noble-linux",
+      "x": 140,
+      "y": 0
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 0,
+      "y": -110
+    }
+  ],
+  "links": [
+    {
+      "a": "SRV1",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 0
+    },
+    {
+      "a": "SRV2",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SRV1",
+      "interface": "ens3",
+      "ip": "192.168.100.10/24"
+    }
+  ],
+  "tasks": [
+    "Genera clave ~/.ssh/id_ed25519 en SRV1 y agrégala a ~/.ssh/authorized_keys.",
+    "Asegura permisos 700 en ~/.ssh y 600 en authorized_keys."
+  ],
+  "checks": [
+    {
+      "device": "SRV1",
+      "command": "stat -c '%a' ~/.ssh/authorized_keys",
+      "contains": [
+        "600"
+      ],
+      "points": 50
+    },
+    {
+      "device": "SRV1",
+      "command": "test -f ~/.ssh/id_ed25519.pub && echo KEY_OK",
+      "contains": [
+        "KEY_OK"
+      ],
+      "points": 50
+    }
+  ]
+}

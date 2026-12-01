@@ -1,0 +1,75 @@
+{
+  "slug": "sec-05-acl-borde",
+  "order": 5,
+  "module": "sec-m2-acl",
+  "title": "ACL para mitigar ataques en routers de borde",
+  "level": "intermedio",
+  "duration": 35,
+  "summary": "Implementa filtros Anti-Spoofing (RFC 1918, Bogon y dirección propia) en la interfaz WAN del router de borde hacia Internet.",
+  "examTopics": [
+    "Anti-Spoofing ACL",
+    "RFC 1918 Ingress Filter",
+    "BGP/ISP Edge"
+  ],
+  "free": false,
+  "credentials": {
+    "enable": "class",
+    "user": "admin",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -130,
+      "y": 0
+    },
+    {
+      "name": "R2",
+      "template": "vios-l3",
+      "x": 130,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "R2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0 (WAN)",
+      "ip": "203.0.113.2/30"
+    }
+  ],
+  "tasks": [
+    "Crea ACL 'BORDE-INGRESS' en R1 bloqueando paquetes entrantes desde Internet con IP origen RFC1918 (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) y loopback 127.0.0.0/8.",
+    "Bloquea suplantación de tu propio rango LAN corporativo entrando desde la WAN.",
+    "Aplica 'BORDE-INGRESS' in en la interfaz WAN Gi0/0 permitiendo ICMP echo-reply y tráfico autorizado."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show access-lists BORDE-INGRESS",
+      "contains": [
+        "10.0.0.0",
+        "172.16.0.0",
+        "192.168.0.0",
+        "127.0.0.0"
+      ],
+      "points": 65
+    },
+    {
+      "device": "R1",
+      "command": "show ip interface Gi0/0",
+      "contains": [
+        "BORDE-INGRESS"
+      ],
+      "points": 35
+    }
+  ]
+}

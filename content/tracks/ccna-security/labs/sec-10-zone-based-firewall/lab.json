@@ -1,0 +1,104 @@
+{
+  "slug": "sec-10-zone-based-firewall",
+  "order": 10,
+  "module": "sec-m4-firewalls",
+  "title": "Firewall por zonas (ZPF) en un router Cisco IOS",
+  "level": "avanzado",
+  "duration": 45,
+  "summary": "Convierte un router IOSv-L3 en firewall stateful definiendo zonas INSIDE y OUTSIDE, class-maps C3PL, policy-maps inspect y zone-pairs.",
+  "examTopics": [
+    "Zone-Based Policy Firewall",
+    "C3PL",
+    "Inspect Policy"
+  ],
+  "free": false,
+  "credentials": {
+    "enable": "class",
+    "user": "admin",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -130,
+      "y": -40
+    },
+    {
+      "name": "R2",
+      "template": "vios-l3",
+      "x": 130,
+      "y": -40
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -130,
+      "y": 110
+    },
+    {
+      "name": "PC2",
+      "template": "vpcs",
+      "x": 130,
+      "y": 110
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "R2",
+      "bPort": 0
+    },
+    {
+      "a": "R1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    },
+    {
+      "a": "R2",
+      "aPort": 1,
+      "b": "PC2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/1 (INSIDE)",
+      "ip": "192.168.10.1/24"
+    },
+    {
+      "device": "R1",
+      "interface": "Gi0/0 (OUTSIDE)",
+      "ip": "203.0.113.1/30"
+    }
+  ],
+  "tasks": [
+    "Crea las zonas de seguridad 'INSIDE' y 'OUTSIDE'.",
+    "Define class-map type inspect match-any CM-INSPECT coincidiendo con ICMP, HTTP y TCP.",
+    "Crea policy-map type inspect PM-IN-OUT con acción 'inspect' y aplica un zone-pair INSIDE->OUTSIDE.",
+    "Asigna zone-member security a Gi0/1 y Gi0/0."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show zone security",
+      "contains": [
+        "INSIDE",
+        "OUTSIDE"
+      ],
+      "points": 40
+    },
+    {
+      "device": "R1",
+      "command": "show zone-pair security",
+      "contains": [
+        "IN-TO-OUT",
+        "PM-IN-OUT"
+      ],
+      "points": 60
+    }
+  ]
+}

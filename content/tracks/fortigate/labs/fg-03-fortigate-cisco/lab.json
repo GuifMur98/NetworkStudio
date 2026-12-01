@@ -1,0 +1,117 @@
+{
+  "slug": "fg-03-fortigate-cisco",
+  "order": 3,
+  "module": "fg-m1-fundamentos",
+  "title": "Fortinet FortiGate con Cisco IOS (OSPF Área 0)",
+  "level": "intermedio",
+  "duration": 40,
+  "summary": "Establece adyacencia OSPFv2 dinámica entre un firewall FortiGate y un router Cisco IOSv-L3, publicando subredes LAN sin NAT interno.",
+  "examTopics": [
+    "OSPF Multi-Vendor",
+    "Router ID",
+    "No-NAT Internal"
+  ],
+  "free": false,
+  "credentials": {
+    "enable": "class",
+    "user": "admin",
+    "pass": ""
+  },
+  "devices": [
+    {
+      "name": "FGT1",
+      "template": "fortigate",
+      "x": -120,
+      "y": 0
+    },
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": 120,
+      "y": 0
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -120,
+      "y": 140
+    }
+  ],
+  "links": [
+    {
+      "a": "FGT1",
+      "aPort": 0,
+      "b": "R1",
+      "bPort": 0
+    },
+    {
+      "a": "FGT1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FGT1",
+      "interface": "port1",
+      "ip": "10.10.10.1/30"
+    },
+    {
+      "device": "FGT1",
+      "interface": "port2",
+      "ip": "192.168.1.1/24"
+    },
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "10.10.10.2/30"
+    },
+    {
+      "device": "R1",
+      "interface": "Lo0",
+      "ip": "172.31.1.1/24"
+    },
+    {
+      "device": "PC1",
+      "interface": "eth0",
+      "ip": "192.168.1.10/24",
+      "gateway": "192.168.1.1"
+    }
+  ],
+  "tasks": [
+    "Configura las interfaces en FGT1 y R1 para la subred de tránsito 10.10.10.0/30.",
+    "Habilita OSPFv2 Área 0 en FGT1 con Router-ID 1.1.1.1 anunciando 10.10.10.0/30 y 192.168.1.0/24.",
+    "Habilita OSPF proceso 1 en R1 con Router-ID 2.2.2.2 anunciando 10.10.10.0/30 y Lo0.",
+    "Crea políticas bidireccionales en FGT1 entre port2 y port1 sin NAT (tráfico corporativo).",
+    "Verifica la adyacencia FULL en ambos equipos."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show ip ospf neighbor",
+      "contains": [
+        "1.1.1.1",
+        "FULL"
+      ],
+      "points": 35
+    },
+    {
+      "device": "R1",
+      "command": "show ip route ospf",
+      "contains": [
+        "192.168.1.0"
+      ],
+      "points": 35
+    },
+    {
+      "device": "FGT1",
+      "command": "get router info ospf neighbor",
+      "contains": [
+        "2.2.2.2",
+        "Full"
+      ],
+      "points": 30
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "slug": "lab-09-rutas-estaticas",
+  "order": 9,
+  "module": "m03-conectividad-ip",
+  "title": "Rutas estáticas, de siguiente salto y flotantes",
+  "level": "Inicial",
+  "duration": 45,
+  "summary": "Configura rutas estáticas directamente conectadas, de siguiente salto y una ruta flotante de respaldo con distancia administrativa personalizada.",
+  "examTopics": [
+    "3.1",
+    "3.2"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -160,
+      "y": 0
+    },
+    {
+      "name": "R2",
+      "template": "vios-l3",
+      "x": 160,
+      "y": 0
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -160,
+      "y": 160
+    },
+    {
+      "name": "PC2",
+      "template": "vpcs",
+      "x": 160,
+      "y": 160
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "R2",
+      "bPort": 0
+    },
+    {
+      "a": "R1",
+      "aPort": 1,
+      "b": "R2",
+      "bPort": 1
+    },
+    {
+      "a": "R1",
+      "aPort": 2,
+      "b": "PC1",
+      "bPort": 0
+    },
+    {
+      "a": "R2",
+      "aPort": 2,
+      "b": "PC2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "10.0.12.1/30"
+    },
+    {
+      "device": "R1",
+      "interface": "Gi0/1",
+      "ip": "10.0.21.1/30"
+    },
+    {
+      "device": "R1",
+      "interface": "Gi0/2",
+      "ip": "192.168.1.1/24"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/0",
+      "ip": "10.0.12.2/30"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/1",
+      "ip": "10.0.21.2/30"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/2",
+      "ip": "192.168.2.1/24"
+    },
+    {
+      "device": "PC1",
+      "interface": "Ethernet0",
+      "ip": "192.168.1.10/24",
+      "gateway": "192.168.1.1"
+    },
+    {
+      "device": "PC2",
+      "interface": "Ethernet0",
+      "ip": "192.168.2.10/24",
+      "gateway": "192.168.2.1"
+    }
+  ],
+  "tasks": [
+    "Configurar direccionamiento en R1 y R2 en los enlaces principal (Gi0/0) y secundario (Gi0/1).",
+    "Configurar ruta estática primaria en R1 hacia 192.168.2.0/24 a través de 10.0.12.2 (AD 1 por defecto).",
+    "Configurar ruta estática flotante de respaldo en R1 hacia 192.168.2.0/24 a través de 10.0.21.2 con AD 10.",
+    "Configurar las rutas estáticas correspondientes en R2 hacia la LAN de R1.",
+    "Verificar que la ruta flotante no aparezca en la tabla de enrutamiento mientras el enlace principal esté activo.",
+    "Apagar Gi0/0 en R1 y verificar que la ruta flotante (AD 10) se instale inmediatamente en la tabla."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show ip route static",
+      "contains": [
+        "192.168.2.0/24",
+        "10.0.12.2"
+      ],
+      "points": 25
+    },
+    {
+      "device": "R2",
+      "command": "show ip route static",
+      "contains": [
+        "192.168.1.0/24",
+        "10.0.12.1"
+      ],
+      "points": 25
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

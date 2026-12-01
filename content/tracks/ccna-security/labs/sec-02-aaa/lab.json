@@ -1,0 +1,80 @@
+{
+  "slug": "sec-02-aaa",
+  "order": 2,
+  "module": "sec-m1-fundamentos",
+  "title": "AAA: autenticación local, TACACS+ y RADIUS",
+  "level": "intermedio",
+  "duration": 35,
+  "summary": "Habilita aaa new-model con grupos de servidores TACACS+/RADIUS y respaldo obligatorio en base de datos local para consola y VTY.",
+  "examTopics": [
+    "AAA New-Model",
+    "TACACS+",
+    "RADIUS Fallback"
+  ],
+  "free": false,
+  "credentials": {
+    "enable": "class",
+    "user": "admin",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -130,
+      "y": 0
+    },
+    {
+      "name": "R2",
+      "template": "vios-l3",
+      "x": 130,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "R2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "10.0.0.1/24"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/0 (Server Sim)",
+      "ip": "10.0.0.10/24"
+    }
+  ],
+  "tasks": [
+    "Activa aaa new-model y crea usuario de respaldo local 'rescueadmin'.",
+    "Declara servidor TACACS+ 10.0.0.10 y servidor RADIUS 10.0.0.11.",
+    "Define lista aaa authentication login VTY_AUTH group tacacs+ local.",
+    "Configura aaa authorization exec default group tacacs+ local y accounting."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show running-config | include aaa",
+      "contains": [
+        "aaa new-model",
+        "aaa authentication login",
+        "local"
+      ],
+      "points": 60
+    },
+    {
+      "device": "R1",
+      "command": "show running-config | include tacacs",
+      "contains": [
+        "10.0.0.10"
+      ],
+      "points": 40
+    }
+  ]
+}

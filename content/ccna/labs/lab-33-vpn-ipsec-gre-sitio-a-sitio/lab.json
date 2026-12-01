@@ -1,0 +1,44 @@
+{
+  "slug": "lab-33-vpn-ipsec-gre-sitio-a-sitio",
+  "order": 33,
+  "module": "m05-seguridad",
+  "title": "VPN IPsec Sitio a Sitio con Túnel GRE Cifrado",
+  "level": "Avanzado",
+  "duration": 60,
+  "summary": "Construye un túnel VPN sitio a sitio entre dos sedes sobre Internet usando GRE protegido mediante un perfil IPsec (ISAKMP AES-256, Transform-Set ESP) y enrutamiento OSPF por el túnel.",
+  "examTopics": ["5.5"],
+  "credentials": { "enable": "class", "line": "cisco" },
+  "devices": [
+    { "name": "HQ-R1", "template": "vios-l3", "x": -200, "y": 40 },
+    { "name": "ISP-WAN", "template": "vios-l3", "x": 0, "y": -90 },
+    { "name": "BR-R2", "template": "vios-l3", "x": 200, "y": 40 }
+  ],
+  "links": [
+    { "a": "HQ-R1", "aPort": 0, "b": "ISP-WAN", "bPort": 0 },
+    { "a": "ISP-WAN", "aPort": 1, "b": "BR-R2", "bPort": 0 }
+  ],
+  "addressing": [
+    { "device": "HQ-R1", "interface": "Gi0/0", "ip": "203.0.113.2/30" },
+    { "device": "HQ-R1", "interface": "Loopback0", "ip": "10.10.1.1/24" },
+    { "device": "HQ-R1", "interface": "Tunnel0", "ip": "172.16.0.1/30" },
+    { "device": "ISP-WAN", "interface": "Gi0/0", "ip": "203.0.113.1/30" },
+    { "device": "ISP-WAN", "interface": "Gi0/1", "ip": "198.51.100.1/30" },
+    { "device": "BR-R2", "interface": "Gi0/0", "ip": "198.51.100.2/30" },
+    { "device": "BR-R2", "interface": "Loopback0", "ip": "10.20.1.1/24" },
+    { "device": "BR-R2", "interface": "Tunnel0", "ip": "172.16.0.2/30" }
+  ],
+  "tasks": [
+    "Configurar direccionamiento WAN y rutas estáticas hacia el ISP en HQ-R1 y BR-R2 verificando conectividad entre IPs públicas.",
+    "Configurar interfaz Tunnel0 (GRE) en HQ-R1 (172.16.0.1/30) y BR-R2 (172.16.0.2/30).",
+    "Configurar política ISAKMP Fase 1 (AES-256, SHA, DH grupo 14) y llave precompartida (PSK).",
+    "Crear Transform-Set ESP (esp-aes 256 esp-sha-hmac), perfil IPsec y aplicarlo en Tunnel0 con 'tunnel protection ipsec profile'.",
+    "Anunciar Loopback0 y Tunnel0 por OSPF y verificar asociaciones SA cifradas con 'show crypto isakmp sa' y 'show crypto ipsec sa'."
+  ],
+  "checks": [
+    { "device": "HQ-R1", "command": "show crypto isakmp sa", "contains": ["QM_IDLE", "ACTIVE"], "points": 25 },
+    { "device": "HQ-R1", "command": "show crypto ipsec sa", "contains": ["pkts encaps", "pkts decaps"], "points": 25 },
+    { "device": "HQ-R1", "command": "show ip route ospf", "contains": ["10.20.1.0"], "points": 20 }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

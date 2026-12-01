@@ -1,0 +1,92 @@
+{
+  "slug": "ccnp-20-lisp-vxlan-fundamentos",
+  "order": 20,
+  "module": "ccnp-m3-auto",
+  "title": "Arquitectura SD-Access / Overlay: conceptos LISP y VXLAN",
+  "level": "avanzado",
+  "duration": 35,
+  "summary": "Laboratorio práctico nivel CCNP sobre Arquitectura SD-Access / Overlay: conceptos LISP y VXLAN desplegado en topología multi-nodo GNS3.",
+  "examTopics": [
+    "LISP",
+    "VXLAN",
+    "SD-Access Fabric"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -180,
+      "y": 40
+    },
+    {
+      "name": "R2",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -110
+    },
+    {
+      "name": "R3",
+      "template": "vios-l3",
+      "x": 180,
+      "y": 40
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "R2",
+      "bPort": 0
+    },
+    {
+      "a": "R2",
+      "aPort": 1,
+      "b": "R3",
+      "bPort": 0
+    },
+    {
+      "a": "R1",
+      "aPort": 1,
+      "b": "R3",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.20.1.1/30"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.20.2.1/30"
+    },
+    {
+      "device": "R3",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.20.3.1/30"
+    }
+  ],
+  "tasks": [
+    "Configura direccionamiento IP de núcleo y Loopbacks para Arquitectura SD-Access / Overlay: conceptos LISP y VXLAN.",
+    "Implementa la configuración principal de LISP, VXLAN, SD-Access Fabric.",
+    "Valida las tablas de enrutamiento, sesiones y políticas con comandos show en el Evaluador."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show running-config | include domain|hostname",
+      "contains": [
+        "LISP-FABRIC"
+      ],
+      "points": 100
+    }
+  ]
+}

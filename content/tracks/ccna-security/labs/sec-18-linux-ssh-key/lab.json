@@ -1,0 +1,64 @@
+{
+  "slug": "sec-18-linux-ssh-key",
+  "order": 18,
+  "module": "sec-m6-linux",
+  "title": "Acceso remoto seguro: SSH por clave pública y hardening",
+  "level": "intermedio",
+  "duration": 30,
+  "summary": "Genera pares de llaves Ed25519, deshabilita PasswordAuthentication y PermitRootLogin en sshd_config.",
+  "examTopics": [
+    "SSH Key Auth",
+    "sshd_config Hardening"
+  ],
+  "free": false,
+  "credentials": {
+    "enable": "class",
+    "user": "admin",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "SRV1",
+      "template": "noble-linux",
+      "x": -100,
+      "y": 0
+    },
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": 120,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SRV1",
+      "aPort": 0,
+      "b": "R1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SRV1",
+      "interface": "ens3",
+      "ip": "192.168.60.10/24"
+    }
+  ],
+  "tasks": [
+    "Genera un par de llaves Ed25519 con ssh-keygen -t ed25519.",
+    "Configura PermitRootLogin no y PasswordAuthentication no en /etc/ssh/sshd_config.",
+    "Valida la sintaxis con sshd -t."
+  ],
+  "checks": [
+    {
+      "device": "SRV1",
+      "command": "grep -E 'PermitRootLogin|PasswordAuthentication' /etc/ssh/sshd_config",
+      "contains": [
+        "PermitRootLogin no",
+        "PasswordAuthentication no"
+      ],
+      "points": 100
+    }
+  ]
+}

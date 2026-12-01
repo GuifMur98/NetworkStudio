@@ -1,0 +1,112 @@
+{
+  "slug": "lab-15-dhcp-router",
+  "order": 15,
+  "module": "m04-servicios-ip",
+  "title": "Servidor DHCP en un router Cisco",
+  "level": "Inicial",
+  "duration": 45,
+  "summary": "Configura Cisco IOS como servidor DHCPv4 con exclusión de direcciones, pool de red, gateway predeterminado, servidor DNS y verifica las concesiones activas.",
+  "examTopics": [
+    "4.1",
+    "4.2"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -80
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 0,
+      "y": 40
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -140,
+      "y": 160
+    },
+    {
+      "name": "PC2",
+      "template": "vpcs",
+      "x": 140,
+      "y": 160
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 2,
+      "b": "PC2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "192.168.10.1/24"
+    },
+    {
+      "device": "PC1",
+      "interface": "Ethernet0",
+      "ip": "DHCP Dinámica",
+      "gateway": "192.168.10.1"
+    },
+    {
+      "device": "PC2",
+      "interface": "Ethernet0",
+      "ip": "DHCP Dinámica",
+      "gateway": "192.168.10.1"
+    }
+  ],
+  "tasks": [
+    "Configurar la dirección IP 192.168.10.1/24 en la interfaz Gi0/0 de R1.",
+    "Excluir las primeras 10 direcciones IP del pool con ip dhcp excluded-address 192.168.10.1 192.168.10.10.",
+    "Crear el pool DHCP 'LAN_VENTAS' con network 192.168.10.0 255.255.255.0.",
+    "Configurar default-router 192.168.10.1 y dns-server 8.8.8.8 en el pool.",
+    "En PC1 y PC2 ejecutar el comando 'ip dhcp' para solicitar dirección automáticamente por DORA.",
+    "Verificar las concesiones en R1 con show ip dhcp binding y estadísticas con show ip dhcp pool."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show ip dhcp pool LAN_VENTAS",
+      "contains": [
+        "192.168.10.0",
+        "255.255.255.0",
+        "Leased addresses"
+      ],
+      "points": 25
+    },
+    {
+      "device": "R1",
+      "command": "show ip dhcp binding",
+      "contains": [
+        "192.168.10."
+      ],
+      "points": 25
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

@@ -1,0 +1,75 @@
+{
+  "slug": "ccnp-08-mst-root-bpdu-guard",
+  "order": 8,
+  "module": "ccnp-m2-infra",
+  "title": "MST, Root Guard y BPDU Guard en Capa 2",
+  "level": "avanzado",
+  "duration": 40,
+  "summary": "Laboratorio práctico nivel CCNP sobre MST, Root Guard y BPDU Guard en Capa 2 desplegado en topología multi-nodo GNS3.",
+  "examTopics": [
+    "MST 802.1s",
+    "Root Guard",
+    "BPDU Guard"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": -140,
+      "y": 0
+    },
+    {
+      "name": "SW2",
+      "template": "vios-l2",
+      "x": 140,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SW1",
+      "aPort": 0,
+      "b": "SW2",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 1,
+      "b": "SW2",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SW1",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.8.1.1/30"
+    },
+    {
+      "device": "SW2",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.8.2.1/30"
+    }
+  ],
+  "tasks": [
+    "Configura direccionamiento IP de núcleo y Loopbacks para MST, Root Guard y BPDU Guard en Capa 2.",
+    "Implementa la configuración principal de MST 802.1s, Root Guard, BPDU Guard.",
+    "Valida las tablas de enrutamiento, sesiones y políticas con comandos show en el Evaluador."
+  ],
+  "checks": [
+    {
+      "device": "SW1",
+      "command": "show spanning-tree mst configuration",
+      "contains": [
+        "CORP-MST"
+      ],
+      "points": 100
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "slug": "lab-34-qos-clasificacion-y-colas",
+  "order": 34,
+  "module": "m04-servicios-ip",
+  "title": "Calidad de Servicio (QoS) con MQC: Clasificación, Marcado DSCP y LLQ",
+  "level": "Intermedio",
+  "duration": 45,
+  "summary": "Implementa Modular QoS CLI (MQC) en un router de borde para clasificar tráfico VoIP e HTTP/HTTPS, marcar paquetes con DSCP EF/AF21 y garantizar ancho de banda prioritario mediante Low Latency Queuing.",
+  "examTopics": ["4.7"],
+  "credentials": { "enable": "class", "line": "cisco" },
+  "devices": [
+    { "name": "R1-QOS", "template": "vios-l3", "x": -140, "y": 0 },
+    { "name": "R2-WAN", "template": "vios-l3", "x": 140, "y": 0 }
+  ],
+  "links": [
+    { "a": "R1-QOS", "aPort": 0, "b": "R2-WAN", "bPort": 0 }
+  ],
+  "addressing": [
+    { "device": "R1-QOS", "interface": "Gi0/0", "ip": "10.0.12.1/30" },
+    { "device": "R1-QOS", "interface": "Loopback0", "ip": "192.168.10.1/24" },
+    { "device": "R2-WAN", "interface": "Gi0/0", "ip": "10.0.12.2/30" },
+    { "device": "R2-WAN", "interface": "Loopback0", "ip": "192.168.20.1/24" }
+  ],
+  "tasks": [
+    "Configurar direccionamiento IP y OSPF básico entre R1-QOS y R2-WAN.",
+    "Definir ACLs extendidas para identificar tráfico de Voz (UDP 16384-32767) y tráfico Web (TCP 80/443).",
+    "Crear class-maps CM-VOZ y CM-WEB mediante MQC.",
+    "Crear policy-map PM-WAN-OUT asignando 'priority percent 20' y 'set dscp ef' a CM-VOZ, y 'bandwidth percent 30' y 'set dscp af21' a CM-WEB.",
+    "Aplicar la política de salida en Gi0/0 de R1-QOS y verificar contadores con 'show policy-map interface Gi0/0'."
+  ],
+  "checks": [
+    { "device": "R1-QOS", "command": "show policy-map interface GigabitEthernet0/0", "contains": ["PM-WAN-OUT", "CM-VOZ", "CM-WEB"], "points": 25 },
+    { "device": "R1-QOS", "command": "show running-config", "contains": ["set dscp ef", "priority percent 20"], "points": 25 }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

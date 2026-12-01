@@ -1,0 +1,170 @@
+{
+  "slug": "lab-02-subnetting-y-vlsm",
+  "order": 2,
+  "module": "m01-fundamentos",
+  "title": "Subnetting con VLSM e implementación en routers",
+  "level": "Inicial",
+  "duration": 50,
+  "summary": "Calcula e implementa un esquema VLSM a partir de 192.168.1.0/24 para dos LANs y un enlace WAN entre dos routers.",
+  "examTopics": [
+    "1.4",
+    "1.6",
+    "3.1"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -160,
+      "y": 0
+    },
+    {
+      "name": "R2",
+      "template": "vios-l3",
+      "x": 160,
+      "y": 0
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": -160,
+      "y": 140
+    },
+    {
+      "name": "SW2",
+      "template": "vios-l2",
+      "x": 160,
+      "y": 140
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -160,
+      "y": 260
+    },
+    {
+      "name": "PC2",
+      "template": "vpcs",
+      "x": 160,
+      "y": 260
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "R2",
+      "bPort": 0
+    },
+    {
+      "a": "R1",
+      "aPort": 1,
+      "b": "SW1",
+      "bPort": 0
+    },
+    {
+      "a": "R2",
+      "aPort": 1,
+      "b": "SW2",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    },
+    {
+      "a": "SW2",
+      "aPort": 1,
+      "b": "PC2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "192.168.1.193/30"
+    },
+    {
+      "device": "R1",
+      "interface": "Gi0/1",
+      "ip": "192.168.1.1/25"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/0",
+      "ip": "192.168.1.194/30"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/1",
+      "ip": "192.168.1.129/26"
+    },
+    {
+      "device": "PC1",
+      "interface": "Ethernet0",
+      "ip": "192.168.1.10/25",
+      "gateway": "192.168.1.1"
+    },
+    {
+      "device": "PC2",
+      "interface": "Ethernet0",
+      "ip": "192.168.1.140/26",
+      "gateway": "192.168.1.129"
+    }
+  ],
+  "tasks": [
+    "Calcular el esquema VLSM dividiendo 192.168.1.0/24: LAN1 (100 hosts -> /25), LAN2 (50 hosts -> /26) y enlace WAN (2 hosts -> /30).",
+    "Configurar hostname y contraseñas básicas en R1 y R2.",
+    "Asignar las IPs y máscaras correspondientes a las interfaces GigabitEthernet de R1 y R2 y levantarlas con no shutdown.",
+    "Configurar direccionamiento estático en PC1 y PC2 con sus respectivos default gateways.",
+    "Configurar una ruta estática en R1 hacia la LAN2 y en R2 hacia la LAN1 para lograr conectividad extremo a extremo.",
+    "Verificar conectividad con ping entre PC1 y PC2 y validar tablas de enrutamiento."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show ip interface brief",
+      "contains": [
+        "192.168.1.1",
+        "192.168.1.193",
+        "up"
+      ],
+      "points": 15
+    },
+    {
+      "device": "R2",
+      "command": "show ip interface brief",
+      "contains": [
+        "192.168.1.129",
+        "192.168.1.194",
+        "up"
+      ],
+      "points": 15
+    },
+    {
+      "device": "R1",
+      "command": "show ip route static",
+      "contains": [
+        "192.168.1.128/26"
+      ],
+      "points": 10
+    },
+    {
+      "device": "R2",
+      "command": "show ip route static",
+      "contains": [
+        "192.168.1.0/25"
+      ],
+      "points": 10
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

@@ -1,0 +1,71 @@
+{
+  "slug": "sec-16-linux-permisos",
+  "order": 16,
+  "module": "sec-m6-linux",
+  "title": "Servidores Linux: Permisos de archivos y ACLs",
+  "level": "básico",
+  "duration": 25,
+  "summary": "Aplica principios de mínimo privilegio en Ubuntu/Linux usando chmod octal, chown y aislamiento de archivos confidenciales.",
+  "examTopics": [
+    "Linux chmod/chown",
+    "Least Privilege"
+  ],
+  "free": true,
+  "credentials": {
+    "enable": "class",
+    "user": "admin",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "SRV1",
+      "template": "noble-linux",
+      "x": -100,
+      "y": 0
+    },
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": 120,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SRV1",
+      "aPort": 0,
+      "b": "R1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SRV1",
+      "interface": "ens3",
+      "ip": "192.168.60.10/24"
+    }
+  ],
+  "tasks": [
+    "Crea el directorio /opt/sec_vault y un archivo secreto llaves.conf.",
+    "Asigna permisos 600 (solo lectura/escritura propietario) con chmod 600 /opt/sec_vault/llaves.conf.",
+    "Aplica permisos 750 al directorio /opt/sec_vault."
+  ],
+  "checks": [
+    {
+      "device": "SRV1",
+      "command": "stat -c '%a' /opt/sec_vault/llaves.conf",
+      "contains": [
+        "600"
+      ],
+      "points": 50
+    },
+    {
+      "device": "SRV1",
+      "command": "stat -c '%a' /opt/sec_vault",
+      "contains": [
+        "750"
+      ],
+      "points": 50
+    }
+  ]
+}

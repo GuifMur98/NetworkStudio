@@ -1,0 +1,61 @@
+{
+  "slug": "lnx-09-scripts-rhcsa",
+  "order": 9,
+  "module": "lnx-m2-rhcsa",
+  "title": "Scripts de shell para automatización RHCSA",
+  "level": "intermedio",
+  "duration": 35,
+  "summary": "Implementa scripts idempotentes con validación de parámetros ($#), exit codes y logging logger.",
+  "examTopics": [
+    "Shell Automation",
+    "logger"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "SRV1",
+      "template": "noble-linux",
+      "x": -110,
+      "y": 0
+    },
+    {
+      "name": "GW1",
+      "template": "vios-l3",
+      "x": 120,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SRV1",
+      "aPort": 0,
+      "b": "GW1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SRV1",
+      "interface": "ens3",
+      "ip": "192.168.100.10/24"
+    }
+  ],
+  "tasks": [
+    "Crea /usr/local/bin/audit_rhcsa.sh aceptando $1 como patrón y registrando en syslog con logger."
+  ],
+  "checks": [
+    {
+      "device": "SRV1",
+      "command": "test -x /usr/local/bin/audit_rhcsa.sh && grep -q logger /usr/local/bin/audit_rhcsa.sh && echo PASS",
+      "contains": [
+        "PASS"
+      ],
+      "points": 100
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "slug": "fg-04-firewall-perfiles",
+  "order": 4,
+  "module": "fg-m1-fundamentos",
+  "title": "FortiGate 7.x: firewall, logging y perfiles de seguridad",
+  "level": "intermedio",
+  "duration": 40,
+  "summary": "Aplica inspección UTM / NGFW (Web Filter, DNS Filter, Application Control e IPS) junto con registro de logs en políticas salientes.",
+  "examTopics": [
+    "NGFW Security Profiles",
+    "UTM Inspection",
+    "Traffic Logging"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "admin",
+    "pass": ""
+  },
+  "devices": [
+    {
+      "name": "FGT1",
+      "template": "fortigate",
+      "x": 0,
+      "y": -60
+    },
+    {
+      "name": "ISP-R1",
+      "template": "vios-l3",
+      "x": -180,
+      "y": 90
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": 180,
+      "y": 90
+    }
+  ],
+  "links": [
+    {
+      "a": "FGT1",
+      "aPort": 0,
+      "b": "ISP-R1",
+      "bPort": 0
+    },
+    {
+      "a": "FGT1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FGT1",
+      "interface": "port1",
+      "ip": "198.51.100.2/30"
+    },
+    {
+      "device": "FGT1",
+      "interface": "port2",
+      "ip": "10.20.20.1/24"
+    }
+  ],
+  "tasks": [
+    "Configura port1 (WAN) y port2 (LAN) en FGT1.",
+    "Habilita utm-status en la política saliente aplicando perfil 'default' de av-profile, webfilter-profile y ips-sensor.",
+    "Activa el logging de todas las sesiones (set logtraffic all).",
+    "Crea una política explícita previa para denegar tráfico Telnet (servicio TELNET) desde LAN."
+  ],
+  "checks": [
+    {
+      "device": "FGT1",
+      "command": "show firewall policy",
+      "contains": [
+        "utm-status enable",
+        "logtraffic all",
+        "TELNET"
+      ],
+      "points": 60
+    },
+    {
+      "device": "FGT1",
+      "command": "show system interface port1",
+      "contains": [
+        "198.51.100.2"
+      ],
+      "points": 40
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "slug": "lab-06-spanning-tree-root-bridge",
+  "order": 6,
+  "module": "m02-acceso-a-la-red",
+  "title": "Spanning Tree Protocol: Elección del Root Bridge",
+  "level": "Intermedio",
+  "duration": 50,
+  "summary": "Analiza la operación de STP en un triángulo de switches, manipula las prioridades del Bridge ID y asegura la elección del Root Bridge primario y secundario.",
+  "examTopics": [
+    "2.4"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "devices": [
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 0,
+      "y": -100
+    },
+    {
+      "name": "SW2",
+      "template": "vios-l2",
+      "x": -160,
+      "y": 100
+    },
+    {
+      "name": "SW3",
+      "template": "vios-l2",
+      "x": 160,
+      "y": 100
+    }
+  ],
+  "links": [
+    {
+      "a": "SW1",
+      "aPort": 0,
+      "b": "SW2",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 1,
+      "b": "SW3",
+      "bPort": 0
+    },
+    {
+      "a": "SW2",
+      "aPort": 1,
+      "b": "SW3",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SW1",
+      "interface": "VLAN1",
+      "ip": "192.168.1.1/24"
+    },
+    {
+      "device": "SW2",
+      "interface": "VLAN1",
+      "ip": "192.168.1.2/24"
+    },
+    {
+      "device": "SW3",
+      "interface": "VLAN1",
+      "ip": "192.168.1.3/24"
+    }
+  ],
+  "tasks": [
+    "Configurar los enlaces entre los switches como trunks 802.1Q en Gi0/0 y Gi0/1.",
+    "Observar el estado inicial de STP con show spanning-tree y verificar qué switch fue elegido Root Bridge por MAC address.",
+    "Configurar SW1 como Root Bridge primario para la VLAN 1 (prioridad 4096 o spanning-tree vlan 1 root primary).",
+    "Configurar SW2 como Root Bridge secundario para la VLAN 1 (prioridad 8192 o spanning-tree vlan 1 root secondary).",
+    "Verificar que SW1 tenga todos sus puertos en estado Designated (FWD) y que SW3 tenga un puerto en estado Alternate (BLK)."
+  ],
+  "checks": [
+    {
+      "device": "SW1",
+      "command": "show spanning-tree vlan 1",
+      "contains": [
+        "This bridge is the root",
+        "4096",
+        "Desg"
+      ],
+      "points": 25
+    },
+    {
+      "device": "SW2",
+      "command": "show spanning-tree vlan 1",
+      "contains": [
+        "8192",
+        "Root",
+        "Desg"
+      ],
+      "points": 15
+    },
+    {
+      "device": "SW3",
+      "command": "show spanning-tree vlan 1",
+      "contains": [
+        "Altn",
+        "BLK"
+      ],
+      "points": 10
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

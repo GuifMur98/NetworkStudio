@@ -1,0 +1,109 @@
+{
+  "slug": "ccnp-30-evpn-vpls",
+  "order": 30,
+  "module": "ccnp-m4-spcor",
+  "title": "Servicios L2VPN de Operador: VPLS y EVPN",
+  "level": "avanzado",
+  "duration": 45,
+  "summary": "Laboratorio práctico nivel CCNP sobre Servicios L2VPN de Operador: VPLS y EVPN desplegado en topología multi-nodo GNS3.",
+  "examTopics": [
+    "L2VPN",
+    "EVPN",
+    "Pseudowire"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "PE1",
+      "template": "vios-l3",
+      "x": -180,
+      "y": 0
+    },
+    {
+      "name": "P1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -110
+    },
+    {
+      "name": "P2",
+      "template": "vios-l3",
+      "x": 0,
+      "y": 110
+    },
+    {
+      "name": "PE2",
+      "template": "vios-l3",
+      "x": 180,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "PE1",
+      "aPort": 0,
+      "b": "P1",
+      "bPort": 0
+    },
+    {
+      "a": "PE1",
+      "aPort": 1,
+      "b": "P2",
+      "bPort": 0
+    },
+    {
+      "a": "P1",
+      "aPort": 1,
+      "b": "PE2",
+      "bPort": 0
+    },
+    {
+      "a": "P2",
+      "aPort": 1,
+      "b": "PE2",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "PE1",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.30.1.1/30"
+    },
+    {
+      "device": "P1",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.30.2.1/30"
+    },
+    {
+      "device": "P2",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.30.3.1/30"
+    },
+    {
+      "device": "PE2",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.30.4.1/30"
+    }
+  ],
+  "tasks": [
+    "Configura direccionamiento IP de núcleo y Loopbacks para Servicios L2VPN de Operador: VPLS y EVPN.",
+    "Implementa la configuración principal de L2VPN, EVPN, Pseudowire.",
+    "Valida las tablas de enrutamiento, sesiones y políticas con comandos show en el Evaluador."
+  ],
+  "checks": [
+    {
+      "device": "PE1",
+      "command": "show running-config | include l2vpn|vfi",
+      "contains": [
+        "PE1"
+      ],
+      "points": 100
+    }
+  ]
+}

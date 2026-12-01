@@ -1,0 +1,64 @@
+{
+  "slug": "lnx-10-procesos-nice",
+  "order": 10,
+  "module": "lnx-m2-rhcsa",
+  "title": "Procesos, señales kill y prioridades nice/renice",
+  "level": "intermedio",
+  "duration": 30,
+  "summary": "Inspecciona carga CPU con ps/top, lanza procesos en segundo plano con baja prioridad y ajusta nice.",
+  "examTopics": [
+    "ps aux",
+    "nice/renice",
+    "kill"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "SRV1",
+      "template": "noble-linux",
+      "x": -110,
+      "y": 0
+    },
+    {
+      "name": "GW1",
+      "template": "vios-l3",
+      "x": 120,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SRV1",
+      "aPort": 0,
+      "b": "GW1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SRV1",
+      "interface": "ens3",
+      "ip": "192.168.100.10/24"
+    }
+  ],
+  "tasks": [
+    "Lanza un proceso sleep en background con prioridad nice +15.",
+    "Verifica su valor NI en ps -eo pid,ni,comm."
+  ],
+  "checks": [
+    {
+      "device": "SRV1",
+      "command": "ps -eo ni,comm | grep sleep",
+      "contains": [
+        "15",
+        "sleep"
+      ],
+      "points": 100
+    }
+  ]
+}

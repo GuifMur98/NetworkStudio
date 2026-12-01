@@ -1,0 +1,99 @@
+{
+  "slug": "fg-08-usuarios-identidad",
+  "order": 8,
+  "module": "fg-m2-servicios-avanzado",
+  "title": "FortiGate: usuarios locales y políticas por identidad",
+  "level": "intermedio",
+  "duration": 35,
+  "summary": "Crea usuarios locales y grupos de identidad en FortiOS y restringe el acceso saliente mediante autenticación activa basada en políticas.",
+  "examTopics": [
+    "User Authentication",
+    "Firewall Groups",
+    "Identity Policies"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "admin",
+    "pass": ""
+  },
+  "devices": [
+    {
+      "name": "FGT1",
+      "template": "fortigate",
+      "x": 0,
+      "y": -60
+    },
+    {
+      "name": "ISP-R1",
+      "template": "vios-l3",
+      "x": -180,
+      "y": 90
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": 180,
+      "y": 90
+    }
+  ],
+  "links": [
+    {
+      "a": "FGT1",
+      "aPort": 0,
+      "b": "ISP-R1",
+      "bPort": 0
+    },
+    {
+      "a": "FGT1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FGT1",
+      "interface": "port1",
+      "ip": "10.80.1.1/30"
+    },
+    {
+      "device": "FGT1",
+      "interface": "port2",
+      "ip": "192.168.80.1/24"
+    }
+  ],
+  "tasks": [
+    "Crea los usuarios locales 'ing_redes' y 'auditor' bajo config user local.",
+    "Agrupa ambos usuarios dentro del grupo 'GRP-TI' mediante config user group.",
+    "Aplica el grupo 'GRP-TI' en la política de firewall saliente (set groups \"GRP-TI\").",
+    "Verifica la configuración de usuarios y políticas mediante CLI."
+  ],
+  "checks": [
+    {
+      "device": "FGT1",
+      "command": "show user local",
+      "contains": [
+        "ing_redes",
+        "auditor"
+      ],
+      "points": 35
+    },
+    {
+      "device": "FGT1",
+      "command": "show user group",
+      "contains": [
+        "GRP-TI",
+        "ing_redes"
+      ],
+      "points": 35
+    },
+    {
+      "device": "FGT1",
+      "command": "show firewall policy",
+      "contains": [
+        "GRP-TI"
+      ],
+      "points": 30
+    }
+  ]
+}

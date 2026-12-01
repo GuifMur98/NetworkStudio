@@ -1,0 +1,88 @@
+{
+  "slug": "sec-09-dhcp-snooping-dai",
+  "order": 9,
+  "module": "sec-m3-capa2",
+  "title": "Seguridad de DHCP y ARP (Snooping + DAI)",
+  "level": "avanzado",
+  "duration": 40,
+  "summary": "Defiende la LAN frente a servidores DHCP falsos (Rogue DHCP) y ataques ARP Spoofing / MITM habilitando DHCP Snooping + Dynamic ARP Inspection.",
+  "examTopics": [
+    "DHCP Snooping",
+    "Dynamic ARP Inspection",
+    "Trusted Ports"
+  ],
+  "free": false,
+  "credentials": {
+    "enable": "class",
+    "user": "admin",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 0,
+      "y": -80
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -140,
+      "y": 90
+    },
+    {
+      "name": "PC2",
+      "template": "vpcs",
+      "x": 140,
+      "y": 90
+    }
+  ],
+  "links": [
+    {
+      "a": "SW1",
+      "aPort": 0,
+      "b": "PC1",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 1,
+      "b": "PC2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SW1",
+      "interface": "Gi0/2 (Uplink DHCP)",
+      "ip": "Trusted"
+    }
+  ],
+  "tasks": [
+    "Habilita ip dhcp snooping globalmente y para VLAN 1 (o VLAN 10).",
+    "Desactiva la inserción de Option 82 (no ip dhcp snooping information option) en entornos sin relay.",
+    "Configura el enlace hacia el servidor DHCP como ip dhcp snooping trust y los puertos de acceso con rate-limit.",
+    "Activa ip arp inspection vlan 1,10 y marca el uplink como ip arp inspection trust."
+  ],
+  "checks": [
+    {
+      "device": "SW1",
+      "command": "show ip dhcp snooping",
+      "contains": [
+        "Switch DHCP snooping is enabled",
+        "Trusted"
+      ],
+      "points": 50
+    },
+    {
+      "device": "SW1",
+      "command": "show ip arp inspection",
+      "contains": [
+        "Vlan",
+        "Enabled",
+        "Trusted"
+      ],
+      "points": 50
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "slug": "lab-26-integrador-sumarizacion-eigrp-nat",
+  "order": 26,
+  "module": "m06-automatizacion",
+  "title": "Integrador 3: Sumarización de rutas y NAT Estático",
+  "level": "Avanzado",
+  "duration": 65,
+  "summary": "Desafío integral de diseño de red WAN: sumarización manual de subredes contiguas, enrutamiento dinámico y publicación de servidores públicos con NAT Estático y PAT.",
+  "examTopics": [
+    "1.4",
+    "3.1",
+    "4.4"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "devices": [
+    {
+      "name": "HQ-EDGE",
+      "template": "vios-l3",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "ISP",
+      "template": "vios-l3",
+      "x": 160,
+      "y": 0
+    },
+    {
+      "name": "INTERNAL-R2",
+      "template": "vios-l3",
+      "x": -160,
+      "y": 0
+    },
+    {
+      "name": "WEB-SERVER",
+      "template": "vpcs",
+      "x": 0,
+      "y": 140
+    }
+  ],
+  "links": [
+    {
+      "a": "HQ-EDGE",
+      "aPort": 0,
+      "b": "ISP",
+      "bPort": 0
+    },
+    {
+      "a": "HQ-EDGE",
+      "aPort": 1,
+      "b": "INTERNAL-R2",
+      "bPort": 0
+    },
+    {
+      "a": "HQ-EDGE",
+      "aPort": 2,
+      "b": "WEB-SERVER",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "HQ-EDGE",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.2/30"
+    },
+    {
+      "device": "HQ-EDGE",
+      "interface": "Gi0/1",
+      "ip": "10.0.12.1/30"
+    },
+    {
+      "device": "HQ-EDGE",
+      "interface": "Gi0/2",
+      "ip": "192.168.100.1/24"
+    },
+    {
+      "device": "ISP",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.1/30"
+    },
+    {
+      "device": "WEB-SERVER",
+      "interface": "Ethernet0",
+      "ip": "192.168.100.50/24",
+      "gateway": "192.168.100.1"
+    },
+    {
+      "device": "INTERNAL-R2",
+      "interface": "Loopback0",
+      "ip": "172.16.0.1/24"
+    },
+    {
+      "device": "INTERNAL-R2",
+      "interface": "Loopback1",
+      "ip": "172.16.1.1/24"
+    },
+    {
+      "device": "INTERNAL-R2",
+      "interface": "Loopback2",
+      "ip": "172.16.2.1/24"
+    },
+    {
+      "device": "INTERNAL-R2",
+      "interface": "Loopback3",
+      "ip": "172.16.3.1/24"
+    }
+  ],
+  "tasks": [
+    "Configurar las 4 interfaces Loopback en INTERNAL-R2 (172.16.0.0/24 a 172.16.3.0/24).",
+    "Calcular la ruta sumarizada óptima que engloba las 4 subredes (172.16.0.0/22).",
+    "Configurar una ruta estática sumarizada en HQ-EDGE hacia 172.16.0.0 255.255.252.0 vía 10.0.12.2.",
+    "Configurar ruta por defecto hacia el ISP en HQ-EDGE (0.0.0.0/0 vía 203.0.113.1).",
+    "Configurar NAT Estático para publicar el servidor WEB-SERVER: ip nat inside source static 192.168.100.50 203.0.113.3.",
+    "Configurar PAT para que los clientes internos salgan a Internet con sobrecarga en Gi0/0.",
+    "Verificar traducciones con show ip nat translations y tablas de rutas con show ip route."
+  ],
+  "checks": [
+    {
+      "device": "HQ-EDGE",
+      "command": "show ip route static",
+      "contains": [
+        "172.16.0.0/22",
+        "0.0.0.0/0"
+      ],
+      "points": 30
+    },
+    {
+      "device": "HQ-EDGE",
+      "command": "show ip nat translations",
+      "contains": [
+        "203.0.113.3",
+        "192.168.100.50"
+      ],
+      "points": 20
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

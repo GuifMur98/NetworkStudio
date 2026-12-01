@@ -1,0 +1,71 @@
+{
+  "slug": "lnx-03-usuarios",
+  "order": 3,
+  "module": "lnx-m1-fundamentos",
+  "title": "Usuarios, grupos y cuentas locales",
+  "level": "básico",
+  "duration": 25,
+  "summary": "Administra cuentas de usuario, grupos suplementarios y expiración de contraseñas.",
+  "examTopics": [
+    "useradd",
+    "groupadd",
+    "usermod"
+  ],
+  "free": true,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "SRV1",
+      "template": "noble-linux",
+      "x": -110,
+      "y": 0
+    },
+    {
+      "name": "GW1",
+      "template": "vios-l3",
+      "x": 120,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SRV1",
+      "aPort": 0,
+      "b": "GW1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SRV1",
+      "interface": "ens3",
+      "ip": "192.168.100.10/24"
+    }
+  ],
+  "tasks": [
+    "Crea el grupo 'redes'.",
+    "Crea el usuario 'ana' miembro suplementario del grupo 'redes' con shell /bin/bash."
+  ],
+  "checks": [
+    {
+      "device": "SRV1",
+      "command": "getent group redes",
+      "contains": [
+        "ana"
+      ],
+      "points": 50
+    },
+    {
+      "device": "SRV1",
+      "command": "id ana",
+      "contains": [
+        "redes"
+      ],
+      "points": 50
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+{
+  "slug": "lab-05-enrutamiento-inter-vlan",
+  "order": 5,
+  "module": "m02-acceso-a-la-red",
+  "title": "Enrutamiento entre VLANs (Router-on-a-Stick)",
+  "level": "Intermedio",
+  "duration": 55,
+  "summary": "Configura subinterfaces 802.1Q en un router Cisco y un enlace troncal en el switch para permitir el enrutamiento inter-VLAN.",
+  "examTopics": [
+    "2.1",
+    "2.2",
+    "3.1"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -120
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 0,
+      "y": 20
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -160,
+      "y": 160
+    },
+    {
+      "name": "PC2",
+      "template": "vpcs",
+      "x": 160,
+      "y": 160
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 2,
+      "b": "PC2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0.10",
+      "ip": "192.168.10.1/24"
+    },
+    {
+      "device": "R1",
+      "interface": "Gi0/0.20",
+      "ip": "192.168.20.1/24"
+    },
+    {
+      "device": "R1",
+      "interface": "Gi0/0.99",
+      "ip": "192.168.99.1/24"
+    },
+    {
+      "device": "PC1",
+      "interface": "Ethernet0",
+      "ip": "192.168.10.10/24",
+      "gateway": "192.168.10.1"
+    },
+    {
+      "device": "PC2",
+      "interface": "Ethernet0",
+      "ip": "192.168.20.10/24",
+      "gateway": "192.168.20.1"
+    }
+  ],
+  "tasks": [
+    "Crear las VLANs 10 y 20 en SW1 y asignar los puertos Gi0/1 (VLAN 10) y Gi0/2 (VLAN 20).",
+    "Configurar Gi0/0 de SW1 como enlace troncal 802.1Q hacia el router R1.",
+    "En R1, activar la interfaz física Gi0/0 sin dirección IP (no shutdown).",
+    "Crear subinterfaces Gi0/0.10 y Gi0/0.20 con encapsulación dot1q y asignar sus respectivas IPs de gateway.",
+    "Configurar PC1 y PC2 con sus direcciones y gateways y verificar conectividad inter-VLAN con ping."
+  ],
+  "checks": [
+    {
+      "device": "SW1",
+      "command": "show interfaces trunk",
+      "contains": [
+        "Gi0/0",
+        "802.1q"
+      ],
+      "points": 15
+    },
+    {
+      "device": "R1",
+      "command": "show ip interface brief",
+      "contains": [
+        "Gi0/0.10",
+        "192.168.10.1",
+        "Gi0/0.20",
+        "192.168.20.1",
+        "up"
+      ],
+      "points": 25
+    },
+    {
+      "device": "R1",
+      "command": "show ip route connected",
+      "contains": [
+        "192.168.10.0/24",
+        "192.168.20.0/24"
+      ],
+      "points": 10
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

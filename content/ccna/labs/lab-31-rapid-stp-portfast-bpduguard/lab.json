@@ -1,0 +1,43 @@
+{
+  "slug": "lab-31-rapid-stp-portfast-bpduguard",
+  "order": 31,
+  "module": "m02-acceso-a-la-red",
+  "title": "Rapid PVST+, PortFast, BPDU Guard y Root Guard",
+  "level": "Intermedio",
+  "duration": 45,
+  "summary": "Migra una topología redundante de tres switches a Rapid PVST+ (802.1w), protege los puertos de acceso con PortFast y BPDU Guard, y blinda el enlace troncal con Root Guard.",
+  "examTopics": ["2.5"],
+  "credentials": { "enable": "class", "line": "cisco" },
+  "devices": [
+    { "name": "SW-CORE", "template": "vios-l2", "x": 0, "y": -110 },
+    { "name": "SW-ACC1", "template": "vios-l2", "x": -160, "y": 60 },
+    { "name": "SW-ACC2", "template": "vios-l2", "x": 160, "y": 60 },
+    { "name": "PC1", "template": "vpcs", "x": -160, "y": 190 }
+  ],
+  "links": [
+    { "a": "SW-CORE", "aPort": 0, "b": "SW-ACC1", "bPort": 0 },
+    { "a": "SW-CORE", "aPort": 1, "b": "SW-ACC2", "bPort": 0 },
+    { "a": "SW-ACC1", "aPort": 1, "b": "SW-ACC2", "bPort": 1 },
+    { "a": "SW-ACC1", "aPort": 2, "b": "PC1", "bPort": 0 }
+  ],
+  "addressing": [
+    { "device": "SW-CORE", "interface": "Vlan10", "ip": "10.10.10.2/24" },
+    { "device": "SW-ACC1", "interface": "Vlan10", "ip": "10.10.10.3/24" },
+    { "device": "SW-ACC2", "interface": "Vlan10", "ip": "10.10.10.4/24" },
+    { "device": "PC1", "interface": "Eth0", "ip": "10.10.10.10/24", "gateway": "10.10.10.2" }
+  ],
+  "tasks": [
+    "Crear VLAN 10 y configurar enlaces troncales 802.1Q entre SW-CORE, SW-ACC1 y SW-ACC2.",
+    "Habilitar 'spanning-tree mode rapid-pvst' en los tres switches.",
+    "Designar a SW-CORE como Root Bridge primario de VLAN 1 y VLAN 10.",
+    "En SW-ACC1, configurar Gi0/2 en modo acceso VLAN 10 con 'spanning-tree portfast' y 'spanning-tree bpduguard enable'.",
+    "En SW-CORE, activar 'spanning-tree guard root' en Gi0/0 y Gi0/1 para evitar secuestros del Root Bridge."
+  ],
+  "checks": [
+    { "device": "SW-CORE", "command": "show spanning-tree summary", "contains": ["rapid-pvst"], "points": 20 },
+    { "device": "SW-CORE", "command": "show spanning-tree vlan 10", "contains": ["This bridge is the root"], "points": 15 },
+    { "device": "SW-ACC1", "command": "show running-config", "contains": ["spanning-tree portfast", "spanning-tree bpduguard enable"], "points": 15 }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

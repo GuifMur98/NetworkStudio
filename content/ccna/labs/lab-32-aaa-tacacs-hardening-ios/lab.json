@@ -1,0 +1,35 @@
+{
+  "slug": "lab-32-aaa-tacacs-hardening-ios",
+  "order": 32,
+  "module": "m05-seguridad",
+  "title": "Hardening Cisco IOS, AAA (TACACS+) y Protección SSH",
+  "level": "Intermedio",
+  "duration": 45,
+  "summary": "Aplica endurecimiento de plano de control en Cisco IOS: modelo AAA con TACACS+ y respaldo local, cifrado de secretos, login block-for anti fuerza bruta y SSHv2 exclusivo.",
+  "examTopics": ["5.2", "5.3", "5.8"],
+  "credentials": { "enable": "class", "line": "cisco" },
+  "devices": [
+    { "name": "R1-SEC", "template": "vios-l3", "x": -130, "y": 0 },
+    { "name": "SW-MGMT", "template": "vios-l2", "x": 130, "y": 0 }
+  ],
+  "links": [
+    { "a": "R1-SEC", "aPort": 0, "b": "SW-MGMT", "bPort": 0 }
+  ],
+  "addressing": [
+    { "device": "R1-SEC", "interface": "Gi0/0", "ip": "10.99.0.1/24" },
+    { "device": "SW-MGMT", "interface": "Vlan99", "ip": "10.99.0.2/24" }
+  ],
+  "tasks": [
+    "Configurar direccionamiento IP en la red de gestión 10.99.0.0/24 entre R1-SEC y SW-MGMT.",
+    "Habilitar 'aaa new-model', definir un servidor TACACS+ (10.99.0.50) y configurar lista de autenticación con respaldo 'local'.",
+    "Configurar 'service password-encryption', longitud mínima de 8 caracteres y usuario administrativo local con 'secret'.",
+    "Configurar SSHv2 con llave RSA de 2048 bits y 'login block-for 120 attempts 3 within 60'.",
+    "Restringir las líneas VTY a 'transport input ssh' y desactivar 'ip http server' y 'cdp run'."
+  ],
+  "checks": [
+    { "device": "R1-SEC", "command": "show running-config", "contains": ["aaa new-model", "service password-encryption", "login block-for 120 attempts 3 within 60", "ip ssh version 2"], "points": 25 },
+    { "device": "R1-SEC", "command": "show ip ssh", "contains": ["SSH Enabled - version 2.0"], "points": 25 }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

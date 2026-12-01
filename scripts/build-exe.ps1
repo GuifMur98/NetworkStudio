@@ -1,0 +1,55 @@
+$ErrorActionPreference = "Stop"
+
+$RootDir = Split-Path -Parent $PSScriptRoot
+Set-Location $RootDir
+
+Write-Host "=== [1/5] Validando contenido y TypeScript ===" -ForegroundColor Cyan
+cmd.exe /c "npm run validate && npx tsc --noEmit"
+if ($LASTEXITCODE -ne 0) { throw "Validacion previa fallo." }
+
+Write-Host "=== [2/5] Compilando Next.js en modo Standalone ===" -ForegroundColor Cyan
+if (Test-Path ".next") { Remove-Item -Recurse -Force ".next" }
+$env:NEXT_STANDALONE = "1"
+cmd.exe /c "npx next build"
+Remove-Item Env:NEXT_STANDALONE -ErrorAction SilentlyContinue
+if ($LASTEXITCODE -ne 0) { throw "next build standalone fallo." }
+
+Write-Host "=== [3/5] Preparando staging de Desktop + Node Runtime ===" -ForegroundColor Cyan
+$StagingDir = Join-Path $RootDir "desktop\staging"
+if (Test-Path $StagingDir) { Remove-Item -Recurse -Force $StagingDir }
+New-Item -ItemType Directory -Force -Path "$StagingDir\standalone" | Out-Null
+New-Item -ItemType Directory -Force -Path "$StagingDir\content" | Out-Null
+New-Item -ItemType Directory -Force -Path "$StagingDir\node-runtime" | Out-Null
+
+# Copiar standalone + static + public sin arrastrar .env* ni data/content duplicados
+$StandaloneSrc = Join-Path $RootDir ".next\standalone"
+robocopy $StandaloneSrc "$StagingDir\standalone" /E /XD "$StandaloneSrc\data" "$StandaloneSrc\content" "$StandaloneSrc\desktop" "$StandaloneSrc\dist" "$StandaloneSrc\tools" "$StandaloneSrc\.git" "$StandaloneSrc\.next-dev" /XF ".env" ".env.local" ".env.*.local" | Out-Null
+Remove-Item -Path "$StagingDir\standalone\.env*" -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force -Path "$StagingDir\standalone\.next\static" | Out-Null
+robocopy "$RootDir\.next\static" "$StagingDir\standalone\.next\static" /E | Out-Null
+if (Test-Path "$RootDir\public") {
+  New-Item -ItemType Directory -Force -Path "$StagingDir\standalone\public" | Out-Null
+  robocopy "$RootDir\public" "$StagingDir\standalone\public" /E | Out-Null
+}
+robocopy "$RootDir\content" "$StagingDir\content" /E | Out-Null
+
+$NodeExe = (Get-Command node).Source
+Copy-Item -Force $NodeExe "$StagingDir\node-runtime\node.exe"
+Write-Host "Node runtime copiado: $NodeExe"
+
+Write-Host "=== [4/5] Instalando dependencias Electron (desktop/) ===" -ForegroundColor Cyan
+Push-Location "$RootDir\desktop"
+if (-not (Test-Path "node_modules")) {
+  cmd.exe /c "npm install"
+  if ($LASTEXITCODE -ne 0) { Pop-Location; throw "npm install en desktop fallo." }
+}
+
+Write-Host "=== [5/5] Generando ejecutables Windows (.exe) ===" -ForegroundColor Cyan
+$env:NODE_OPTIONS = "--dns-result-order=ipv4first"
+cmd.exe /c "npx electron-builder --win"
+$buildExit = $LASTEXITCODE
+Pop-Location
+if ($buildExit -ne 0) { throw "electron-builder fallo con codigo $buildExit." }
+
+Write-Host "`n[EXITO] Ejecutables generados en $RootDir\dist\" -ForegroundColor Green
+Get-ChildItem "$RootDir\dist" -Filter "*.exe" | Select-Object Name,@{N="SizeMB";E={[math]::Round($_.Length/1MB,1)}}

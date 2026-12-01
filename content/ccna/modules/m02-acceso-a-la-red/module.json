@@ -1,0 +1,9 @@
+{
+  "slug": "m02-acceso-a-la-red",
+  "order": 2,
+  "title": "Acceso a la red",
+  "domain": "2.0 Network Access",
+  "weight": "20%",
+  "description": "VLANs, trunking 802.1Q, STP, EtherChannel, descubrimiento de vecinos y redes inalámbricas.",
+  "accent": "#7dd3fc"
+}

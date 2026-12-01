@@ -1,0 +1,138 @@
+{
+  "slug": "lab-18-nat-overload-pat",
+  "order": 18,
+  "module": "m04-servicios-ip",
+  "title": "NAT Overload (Port Address Translation - PAT)",
+  "level": "Intermedio",
+  "duration": 50,
+  "summary": "Configura Network Address Translation con sobrecarga (PAT) en el router de frontera para compartir una única IP pública hacia Internet.",
+  "examTopics": [
+    "4.4"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -140,
+      "y": 0
+    },
+    {
+      "name": "ISP",
+      "template": "vios-l3",
+      "x": 140,
+      "y": 0
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": -140,
+      "y": 120
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -220,
+      "y": 220
+    },
+    {
+      "name": "PC2",
+      "template": "vpcs",
+      "x": -60,
+      "y": 220
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "ISP",
+      "bPort": 0
+    },
+    {
+      "a": "R1",
+      "aPort": 1,
+      "b": "SW1",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 2,
+      "b": "PC2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.2/30"
+    },
+    {
+      "device": "R1",
+      "interface": "Gi0/1",
+      "ip": "192.168.1.1/24"
+    },
+    {
+      "device": "ISP",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.1/30"
+    },
+    {
+      "device": "ISP",
+      "interface": "Loopback0",
+      "ip": "8.8.8.8/32"
+    },
+    {
+      "device": "PC1",
+      "interface": "Ethernet0",
+      "ip": "192.168.1.10/24",
+      "gateway": "192.168.1.1"
+    },
+    {
+      "device": "PC2",
+      "interface": "Ethernet0",
+      "ip": "192.168.1.20/24",
+      "gateway": "192.168.1.1"
+    }
+  ],
+  "tasks": [
+    "Configurar direccionamiento IP en R1 e ISP según la topología.",
+    "Configurar una ruta por defecto en R1 hacia el ISP (0.0.0.0/0 vía 203.0.113.1).",
+    "Definir las interfaces NAT: 'ip nat inside' en Gi0/1 y 'ip nat outside' en Gi0/0 de R1.",
+    "Crear la ACL estándar 1 permitiendo la subred interna 192.168.1.0/24.",
+    "Configurar la regla de traducción PAT con sobrecarga: ip nat inside source list 1 interface Gi0/0 overload.",
+    "Hacer ping desde PC1 y PC2 hacia 8.8.8.8 y verificar las traducciones activas con show ip nat translations."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show ip nat statistics",
+      "contains": [
+        "Total active translations",
+        "GigabitEthernet0/1",
+        "GigabitEthernet0/0"
+      ],
+      "points": 25
+    },
+    {
+      "device": "R1",
+      "command": "show running-config | include ip nat inside source",
+      "contains": [
+        "list 1 interface GigabitEthernet0/0 overload"
+      ],
+      "points": 25
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

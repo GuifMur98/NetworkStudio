@@ -1,0 +1,88 @@
+{
+  "slug": "sec-07-capa2-stp-portsec",
+  "order": 7,
+  "module": "sec-m3-capa2",
+  "title": "Seguridad de capa 2: STP protegido y port security",
+  "level": "intermedio",
+  "duration": 35,
+  "summary": "Mitiga secuestro del Root Bridge y MAC Flooding aplicando Root Guard, BPDU Guard, PortFast y Port Security con límite de MAC.",
+  "examTopics": [
+    "BPDU Guard",
+    "Root Guard",
+    "Port Security"
+  ],
+  "free": false,
+  "credentials": {
+    "enable": "class",
+    "user": "admin",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 0,
+      "y": -80
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -140,
+      "y": 90
+    },
+    {
+      "name": "PC2",
+      "template": "vpcs",
+      "x": 140,
+      "y": 90
+    }
+  ],
+  "links": [
+    {
+      "a": "SW1",
+      "aPort": 0,
+      "b": "PC1",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 1,
+      "b": "PC2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SW1",
+      "interface": "Gi0/0, Gi0/1",
+      "ip": "L2 Access Ports"
+    }
+  ],
+  "tasks": [
+    "Configura Gi0/0 y Gi0/1 como puertos de acceso con PortFast y BPDU Guard habilitados.",
+    "Habilita switchport port-security maximum 2, mac-address sticky y violation restrict.",
+    "Aplica spanning-tree guard root en el puerto troncal de bajada hacia switches externos."
+  ],
+  "checks": [
+    {
+      "device": "SW1",
+      "command": "show port-security interface Gi0/0",
+      "contains": [
+        "Enabled",
+        "Restrict",
+        "Maximum MAC Addresses",
+        "2"
+      ],
+      "points": 55
+    },
+    {
+      "device": "SW1",
+      "command": "show spanning-tree summary",
+      "contains": [
+        "PortFast",
+        "BPDU Guard"
+      ],
+      "points": 45
+    }
+  ]
+}

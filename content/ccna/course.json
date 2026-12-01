@@ -1,0 +1,17 @@
+{
+  "slug": "ccna-200-301",
+  "title": "CCNA 200-301",
+  "subtitle": "Redes, seguridad y automatización",
+  "description": "Curso completo alineado al temario oficial Cisco CCNA 200-301 v1.1. 32 lecciones, 24 laboratorios en GNS3, quizzes por lección y examen final.",
+  "exam": "200-301",
+  "version": "1.1",
+  "language": "es",
+  "modules": [
+    "m01-fundamentos",
+    "m02-acceso-a-la-red",
+    "m03-conectividad-ip",
+    "m04-servicios-ip",
+    "m05-seguridad",
+    "m06-automatizacion"
+  ]
+}

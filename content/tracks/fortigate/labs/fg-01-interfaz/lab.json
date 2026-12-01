@@ -1,0 +1,110 @@
+{
+  "slug": "fg-01-interfaz",
+  "order": 1,
+  "module": "fg-m1-fundamentos",
+  "title": "FortiGate: conoce la interfaz y acceso CLI/GUI",
+  "level": "básico",
+  "duration": 25,
+  "summary": "Inicia sesión en FortiOS KVM por consola serial/Telnet, asigna hostname, configura IP administrativa en port1 y verifica el estado del sistema.",
+  "examTopics": [
+    "FortiOS CLI",
+    "System Status",
+    "Allowaccess"
+  ],
+  "free": true,
+  "credentials": {
+    "user": "admin",
+    "pass": ""
+  },
+  "devices": [
+    {
+      "name": "FGT1",
+      "template": "fortigate",
+      "x": 0,
+      "y": -60
+    },
+    {
+      "name": "ISP-R1",
+      "template": "vios-l3",
+      "x": -180,
+      "y": 90
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": 180,
+      "y": 90
+    }
+  ],
+  "links": [
+    {
+      "a": "FGT1",
+      "aPort": 0,
+      "b": "ISP-R1",
+      "bPort": 0
+    },
+    {
+      "a": "FGT1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FGT1",
+      "interface": "port1 (WAN)",
+      "ip": "10.0.12.1/30"
+    },
+    {
+      "device": "FGT1",
+      "interface": "port2 (LAN)",
+      "ip": "192.168.10.1/24"
+    },
+    {
+      "device": "ISP-R1",
+      "interface": "Gi0/0",
+      "ip": "10.0.12.2/30"
+    },
+    {
+      "device": "PC1",
+      "interface": "eth0",
+      "ip": "192.168.10.10/24",
+      "gateway": "192.168.10.1"
+    }
+  ],
+  "tasks": [
+    "Inicia sesión en FGT1 con usuario admin (si pide cambiar contraseña, establece 'cisco' o vacía).",
+    "Configura hostname 'FGT1-CORE' bajo config system global.",
+    "Asigna IP 10.0.12.1/30 en port1 con allowaccess ping https ssh http.",
+    "Asigna IP 192.168.10.1/24 en port2 con allowaccess ping.",
+    "Verifica el estado del firmware, licencia y puertos mediante get system status."
+  ],
+  "checks": [
+    {
+      "device": "FGT1",
+      "command": "get system global",
+      "contains": [
+        "FGT1-CORE"
+      ],
+      "points": 30
+    },
+    {
+      "device": "FGT1",
+      "command": "show system interface port1",
+      "contains": [
+        "10.0.12.1",
+        "allowaccess"
+      ],
+      "points": 35
+    },
+    {
+      "device": "FGT1",
+      "command": "show system interface port2",
+      "contains": [
+        "192.168.10.1"
+      ],
+      "points": 35
+    }
+  ]
+}

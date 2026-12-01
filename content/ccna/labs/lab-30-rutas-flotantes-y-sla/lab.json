@@ -1,0 +1,42 @@
+{
+  "slug": "lab-30-rutas-flotantes-y-sla",
+  "order": 30,
+  "module": "m03-conectividad-ip",
+  "title": "Rutas Estáticas Flotantes y Conmutación con IP SLA",
+  "level": "Intermedio",
+  "duration": 45,
+  "summary": "Implementa redundancia WAN con dos ISPs mediante una ruta por defecto primaria monitoreada por IP SLA Track y una ruta estática flotante con Distancia Administrativa 250.",
+  "examTopics": ["3.2"],
+  "credentials": { "enable": "class", "line": "cisco" },
+  "devices": [
+    { "name": "R1-BRANCH", "template": "vios-l3", "x": 0, "y": 100 },
+    { "name": "ISP-PRIMARIO", "template": "vios-l3", "x": -160, "y": -90 },
+    { "name": "ISP-BACKUP", "template": "vios-l3", "x": 160, "y": -90 }
+  ],
+  "links": [
+    { "a": "R1-BRANCH", "aPort": 0, "b": "ISP-PRIMARIO", "bPort": 0 },
+    { "a": "R1-BRANCH", "aPort": 1, "b": "ISP-BACKUP", "bPort": 0 }
+  ],
+  "addressing": [
+    { "device": "R1-BRANCH", "interface": "Gi0/0", "ip": "10.1.0.2/30" },
+    { "device": "R1-BRANCH", "interface": "Gi0/1", "ip": "10.2.0.2/30" },
+    { "device": "R1-BRANCH", "interface": "Loopback0", "ip": "192.168.10.1/24" },
+    { "device": "ISP-PRIMARIO", "interface": "Gi0/0", "ip": "10.1.0.1/30" },
+    { "device": "ISP-PRIMARIO", "interface": "Loopback0", "ip": "8.8.8.8/32" },
+    { "device": "ISP-BACKUP", "interface": "Gi0/0", "ip": "10.2.0.1/30" },
+    { "device": "ISP-BACKUP", "interface": "Loopback0", "ip": "1.1.1.1/32" }
+  ],
+  "tasks": [
+    "Configurar direccionamiento IP y rutas de retorno en R1-BRANCH, ISP-PRIMARIO e ISP-BACKUP.",
+    "Crear una sonda IP SLA 1 haciendo ping ICMP cada 5 segundos a 8.8.8.8 vía Gi0/0.",
+    "Crear un objeto 'track 1 ip sla 1 reachability'.",
+    "Configurar la ruta por defecto primaria hacia 10.1.0.1 con 'track 1' y la ruta flotante hacia 10.2.0.1 con AD 250.",
+    "Probar el failover apagando Loopback0 en ISP-PRIMARIO y verificando que 'show ip route' instale la ruta por 10.2.0.1."
+  ],
+  "checks": [
+    { "device": "R1-BRANCH", "command": "show running-config", "contains": ["ip sla 1", "track 1", "0.0.0.0 0.0.0.0 10.2.0.1 250"], "points": 25 },
+    { "device": "R1-BRANCH", "command": "show track", "contains": ["Track 1", "Reachability"], "points": 25 }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

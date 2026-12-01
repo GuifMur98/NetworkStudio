@@ -1,0 +1,99 @@
+{
+  "slug": "fg-05-dhcp-dns-objetos",
+  "order": 5,
+  "module": "fg-m2-servicios-avanzado",
+  "title": "FortiGate: DHCP, DNS y objetos de dirección",
+  "level": "intermedio",
+  "duration": 35,
+  "summary": "Implementa un servidor DHCP en la interfaz LAN del FortiGate, DNS forwarding local y Address Objects granulares para políticas.",
+  "examTopics": [
+    "DHCP Server",
+    "Address Objects",
+    "DNS Database"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "admin",
+    "pass": ""
+  },
+  "devices": [
+    {
+      "name": "FGT1",
+      "template": "fortigate",
+      "x": 0,
+      "y": -60
+    },
+    {
+      "name": "ISP-R1",
+      "template": "vios-l3",
+      "x": -180,
+      "y": 90
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": 180,
+      "y": 90
+    }
+  ],
+  "links": [
+    {
+      "a": "FGT1",
+      "aPort": 0,
+      "b": "ISP-R1",
+      "bPort": 0
+    },
+    {
+      "a": "FGT1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FGT1",
+      "interface": "port2",
+      "ip": "192.168.50.1/24"
+    },
+    {
+      "device": "PC1",
+      "interface": "eth0",
+      "ip": "DHCP (192.168.50.100-150)"
+    }
+  ],
+  "tasks": [
+    "Configura port2 con IP 192.168.50.1/24.",
+    "Configura el servidor DHCP en port2 entregando el rango 192.168.50.100 - 192.168.50.150 con gateway 192.168.50.1 y DNS 1.1.1.1.",
+    "Crea un objeto de dirección 'RED_LAN_50' (192.168.50.0/24) y un grupo 'GRP_CORP'.",
+    "Referencia 'RED_LAN_50' como srcaddr en la política de salida hacia port1."
+  ],
+  "checks": [
+    {
+      "device": "FGT1",
+      "command": "show system dhcp server",
+      "contains": [
+        "192.168.50.100",
+        "192.168.50.150"
+      ],
+      "points": 45
+    },
+    {
+      "device": "FGT1",
+      "command": "show firewall address",
+      "contains": [
+        "RED_LAN_50",
+        "192.168.50.0"
+      ],
+      "points": 30
+    },
+    {
+      "device": "FGT1",
+      "command": "show firewall policy",
+      "contains": [
+        "RED_LAN_50"
+      ],
+      "points": 25
+    }
+  ]
+}

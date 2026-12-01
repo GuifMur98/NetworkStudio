@@ -1,0 +1,337 @@
+import { getRuntimeConfig } from "@/lib/settings";
+
+/**
+ * Cliente TypeScript para la API REST v2 de GNS3 con configuración dinámica en caliente.
+ */
+
+export interface GNS3Template {
+  template_id: string;
+  name: string;
+  template_type: string;
+  category: string;
+  default_name_format: string;
+}
+
+export interface GNS3Port {
+  adapter_number: number;
+  port_number: number;
+  name: string;
+  short_name?: string;
+}
+
+export interface GNS3Node {
+  node_id: string;
+  name: string;
+  status: "started" | "stopped" | "suspended";
+  node_type: string;
+  console?: number;
+  console_type?: string;
+  ports?: GNS3Port[];
+  properties?: Record<string, any>;
+  x: number;
+  y: number;
+}
+
+export interface GNS3Project {
+  project_id: string;
+  name: string;
+  status: "opened" | "closed";
+  path: string;
+}
+
+export class GNS3Client {
+  private baseUrl: string;
+  private authHeader: string;
+
+  constructor(host?: string, user?: string, pass?: string) {
+    const cfg = getRuntimeConfig();
+    const resolvedHost = host ?? cfg.gns3Host;
+    const resolvedUser = user ?? cfg.gns3User;
+    const resolvedPass = pass ?? cfg.gns3Pass;
+    this.baseUrl = resolvedHost.replace(/\/+$/, "");
+    const creds = Buffer.from(`${resolvedUser}:${resolvedPass}`).toString("base64");
+    this.authHeader = `Basic ${creds}`;
+  }
+
+  private async request<T>(path: string, options: RequestInit = {}): Promise<T> {
+    const url = `${this.baseUrl}/v2${path.startsWith("/") ? path : `/${path}`}`;
+    const headers = {
+      Authorization: this.authHeader,
+      "Content-Type": "application/json",
+      ...(options.headers || {}),
+    };
+
+    const res = await fetch(url, {
+      ...options,
+      headers,
+      signal: options.signal || AbortSignal.timeout(12000),
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error(`GNS3 API error [${res.status} ${res.statusText}] on ${path}: ${text}`);
+    }
+
+    if (res.status === 204) {
+      return {} as T;
+    }
+
+    return (await res.json()) as T;
+  }
+
+  async checkStatus(): Promise<{ online: boolean; version: string; error?: string }> {
+    try {
+      const data = await this.request<{ version: string }>("/version", {
+        signal: AbortSignal.timeout(3500),
+      });
+      return { online: true, version: data.version };
+    } catch (e: any) {
+      return { online: false, version: "", error: e.message };
+    }
+  }
+
+  async getTemplates(): Promise<GNS3Template[]> {
+    return this.request<GNS3Template[]>("/templates");
+  }
+
+  async getProjects(): Promise<GNS3Project[]> {
+    return this.request<GNS3Project[]>("/projects");
+  }
+
+  async createProject(name: string): Promise<GNS3Project> {
+    // Si ya existe un proyecto con ese nombre, reutilizarlo o abrirlo
+    const projects = await this.getProjects();
+    const existing = projects.find((p) => p.name === name);
+    if (existing) {
+      if (existing.status !== "opened") {
+        await this.request(`/projects/${existing.project_id}/open`, { method: "POST" });
+      }
+      return existing;
+    }
+
+    return this.request<GNS3Project>("/projects", {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    });
+  }
+
+  async openProject(projectId: string): Promise<any> {
+    return this.request(`/projects/${projectId}/open`, { method: "POST" });
+  }
+
+  async getProjectNodes(projectId: string): Promise<GNS3Node[]> {
+    return this.request<GNS3Node[]>(`/projects/${projectId}/nodes`);
+  }
+
+  async getProjectLinks(projectId: string): Promise<any[]> {
+    return this.request<any[]>(`/projects/${projectId}/links`);
+  }
+
+  async createNode(
+    projectId: string,
+    name: string,
+    templateId: string,
+    x: number,
+    y: number
+  ): Promise<GNS3Node> {
+    return this.request<GNS3Node>(`/projects/${projectId}/templates/${templateId}`, {
+      method: "POST",
+      body: JSON.stringify({
+        name,
+        x,
+        y,
+        compute_id: "local",
+      }),
+    });
+  }
+
+  async createLink(
+    projectId: string,
+    nodeAId: string,
+    adapterA: number,
+    portA: number,
+    nodeBId: string,
+    adapterB: number,
+    portB: number
+  ): Promise<any> {
+    return this.request(`/projects/${projectId}/links`, {
+      method: "POST",
+      body: JSON.stringify({
+        nodes: [
+          { node_id: nodeAId, adapter_number: adapterA, port_number: portA },
+          { node_id: nodeBId, adapter_number: adapterB, port_number: portB },
+        ],
+      }),
+    });
+  }
+
+  async startProject(projectId: string): Promise<any> {
+    return this.request(`/projects/${projectId}/nodes/start`, { method: "POST" });
+  }
+
+  async stopProject(projectId: string): Promise<any> {
+    return this.request(`/projects/${projectId}/nodes/stop`, { method: "POST" });
+  }
+
+  async deleteProject(projectId: string): Promise<any> {
+    return this.request(`/projects/${projectId}`, { method: "DELETE" });
+  }
+
+  async getNode(projectId: string, nodeId: string): Promise<GNS3Node> {
+    return this.request<GNS3Node>(`/projects/${projectId}/nodes/${nodeId}`);
+  }
+
+  async updateNode(
+    projectId: string,
+    nodeId: string,
+    payload: Record<string, any>
+  ): Promise<GNS3Node> {
+    return this.request<GNS3Node>(`/projects/${projectId}/nodes/${nodeId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async startNode(projectId: string, nodeId: string): Promise<GNS3Node> {
+    return this.request<GNS3Node>(`/projects/${projectId}/nodes/${nodeId}/start`, {
+      method: "POST",
+    });
+  }
+
+  async stopNode(projectId: string, nodeId: string): Promise<GNS3Node> {
+    return this.request<GNS3Node>(`/projects/${projectId}/nodes/${nodeId}/stop`, {
+      method: "POST",
+    });
+  }
+
+  async reloadNode(projectId: string, nodeId: string): Promise<GNS3Node> {
+    return this.request<GNS3Node>(`/projects/${projectId}/nodes/${nodeId}/reload`, {
+      method: "POST",
+    });
+  }
+
+  async suspendNode(projectId: string, nodeId: string): Promise<GNS3Node> {
+    return this.request<GNS3Node>(`/projects/${projectId}/nodes/${nodeId}/suspend`, {
+      method: "POST",
+    });
+  }
+
+  async startLinkCapture(projectId: string, linkId: string, captureFileName?: string): Promise<any> {
+    return this.request(`/projects/${projectId}/links/${linkId}/start_capture`, {
+      method: "POST",
+      body: JSON.stringify({
+        capture_file_name: captureFileName || `capture_${linkId.slice(0, 8)}.pcap`,
+        data_link_type: "DLT_EN10MB",
+      }),
+    });
+  }
+
+  async stopLinkCapture(projectId: string, linkId: string): Promise<any> {
+    return this.request(`/projects/${projectId}/links/${linkId}/stop_capture`, {
+      method: "POST",
+    });
+  }
+
+  async downloadLinkPcap(
+    projectId: string,
+    linkId: string,
+    maxWaitMs = 1500,
+    maxBytes = 2 * 1024 * 1024
+  ): Promise<Buffer> {
+    const url = `${this.baseUrl}/v2/projects/${projectId}/links/${linkId}/pcap`;
+    const controller = new AbortController();
+    const overallTimer = setTimeout(() => controller.abort(), maxWaitMs);
+
+    try {
+      const res = await fetch(url, {
+        headers: { Authorization: this.authHeader },
+        signal: controller.signal,
+        cache: "no-store",
+      });
+      if (!res.ok) {
+        const txt = await res.text();
+        throw new Error(`No se pudo descargar PCAP (${res.status}): ${txt}`);
+      }
+      if (!res.body) {
+        return Buffer.alloc(0);
+      }
+
+      const reader = res.body.getReader();
+      const chunks: Buffer[] = [];
+      let total = 0;
+      let idleTimer: NodeJS.Timeout | null = null;
+
+      try {
+        while (total < maxBytes) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (value && value.byteLength > 0) {
+            chunks.push(Buffer.from(value));
+            total += value.byteLength;
+            if (idleTimer) clearTimeout(idleTimer);
+            // Once initial buffered packets arrive, snap-finish after brief idle gap
+            if (total >= 24) {
+              idleTimer = setTimeout(() => controller.abort(), 300);
+            }
+          }
+        }
+      } catch (readErr: any) {
+        if (readErr?.name !== "AbortError") {
+          throw readErr;
+        }
+      } finally {
+        if (idleTimer) clearTimeout(idleTimer);
+        try {
+          reader.releaseLock();
+        } catch {}
+      }
+
+      return Buffer.concat(chunks);
+    } catch (err: any) {
+      if (err?.name === "AbortError") {
+        return Buffer.alloc(0);
+      }
+      throw err;
+    } finally {
+      clearTimeout(overallTimer);
+    }
+  }
+  async createTemplate(payload: Record<string, any>): Promise<GNS3Template> {
+    return this.request<GNS3Template>("/templates", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateTemplate(templateId: string, payload: Record<string, any>): Promise<GNS3Template> {
+    return this.request<GNS3Template>(`/templates/${templateId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getQemuImages(): Promise<{ filename: string; filesize: number; md5sum?: string }[]> {
+    return this.request<{ filename: string; filesize: number; md5sum?: string }[]>(
+      "/computes/local/qemu/images"
+    );
+  }
+}
+
+let clientInstance: GNS3Client | null = null;
+let clientConfigKey = "";
+
+export function resetGNS3ClientCache() {
+  clientInstance = null;
+  clientConfigKey = "";
+}
+
+export function getGNS3Client(): GNS3Client {
+  const cfg = getRuntimeConfig();
+  const key = `${cfg.gns3Host}|${cfg.gns3User}|${cfg.gns3Pass}`;
+  if (!clientInstance || clientConfigKey !== key) {
+    clientInstance = new GNS3Client(cfg.gns3Host, cfg.gns3User, cfg.gns3Pass);
+    clientConfigKey = key;
+  }
+  return clientInstance;
+}

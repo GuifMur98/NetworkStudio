@@ -1,0 +1,455 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import "@xterm/xterm/css/xterm.css";
+import {
+  Terminal as TerminalIcon,
+  X,
+  ExternalLink,
+  Copy,
+  Check,
+  Trash2,
+  CornerDownLeft,
+  RefreshCw,
+  Maximize2,
+  Minimize2,
+  ClipboardPaste,
+} from "lucide-react";
+
+export interface ConsoleTarget {
+  deviceName: string;
+  template: string;
+  consolePort: number;
+  gns3Host: string;
+  webConsoleUrl?: string;
+  sessionKey: string;
+}
+
+interface Props {
+  target: ConsoleTarget | null;
+  onClose: () => void;
+}
+
+export function ConsoleTerminalModal({ target, onClose }: Props) {
+  const [connected, setConnected] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [maximized, setMaximized] = useState(false);
+  const [showPasteBox, setShowPasteBox] = useState(false);
+  const [pasteText, setPasteText] = useState("");
+  const [pasting, setPasting] = useState(false);
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const xtermRef = useRef<any>(null);
+  const fitRef = useRef<any>(null);
+
+  const sendRaw = async (data: string) => {
+    if (!target) return;
+    try {
+      await fetch("/api/gns3/console", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          port: target.consolePort,
+          action: "input",
+          data,
+        }),
+      });
+    } catch {}
+  };
+
+  useEffect(() => {
+    if (!target || !containerRef.current) return;
+
+    let disposed = false;
+    let es: EventSource | null = null;
+    let resizeObs: ResizeObserver | null = null;
+
+    setConnected(false);
+    setError(null);
+
+    const init = async () => {
+      const [{ Terminal }, { FitAddon }] = await Promise.all([
+        import("@xterm/xterm"),
+        import("@xterm/addon-fit"),
+      ]);
+
+      if (disposed || !containerRef.current) return;
+
+      const term = new Terminal({
+        cursorBlink: true,
+        fontFamily: 'var(--font-mono), "JetBrains Mono", ui-monospace, monospace',
+        fontSize: 13.5,
+        lineHeight: 1.25,
+        scrollback: 5000,
+        theme: {
+          background: "#03050a",
+          foreground: "#e2f8f3",
+          cursor: "#38f0c8",
+          selectionBackground: "rgba(56, 240, 200, 0.28)",
+          black: "#0f172a",
+          red: "#fb7185",
+          green: "#34d399",
+          yellow: "#fbbf24",
+          blue: "#60a5fa",
+          magenta: "#c084fc",
+          cyan: "#38f0c8",
+          white: "#e2e8f0",
+        },
+      });
+
+      const fitAddon = new FitAddon();
+      term.loadAddon(fitAddon);
+      term.open(containerRef.current);
+      fitAddon.fit();
+
+      xtermRef.current = term;
+      fitRef.current = fitAddon;
+
+      term.writeln(
+        `\x1b[36m[NetworkStudio] Abriendo consola VT100 hacia ${target.deviceName} (${target.gns3Host}:${target.consolePort})...\x1b[0m`
+      );
+      term.focus();
+
+      term.onData((data) => {
+        sendRaw(data);
+      });
+
+      resizeObs = new ResizeObserver(() => {
+        try {
+          fitAddon.fit();
+        } catch {}
+      });
+      resizeObs.observe(containerRef.current);
+
+      const url = `/api/gns3/console?port=${target.consolePort}&stream=1`;
+      es = new EventSource(url);
+
+      es.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          setConnected(!!msg.connected);
+          if (msg.error) setError(msg.error);
+
+          if (msg.type === "snapshot" && msg.raw) {
+            term.clear();
+            term.write(msg.raw);
+          } else if (msg.type === "delta" && msg.delta) {
+            term.write(msg.delta);
+          }
+        } catch {}
+      };
+
+      es.onerror = () => {
+        setConnected(false);
+      };
+    };
+
+    init();
+
+    return () => {
+      disposed = true;
+      if (es) es.close();
+      if (resizeObs) resizeObs.disconnect();
+      if (xtermRef.current) {
+        xtermRef.current.dispose();
+        xtermRef.current = null;
+      }
+    };
+  }, [target]);
+
+  useEffect(() => {
+    setTimeout(() => {
+      try {
+        fitRef.current?.fit();
+      } catch {}
+    }, 180);
+  }, [maximized, showPasteBox]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !showPasteBox) onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose, showPasteBox]);
+
+  if (!target) return null;
+
+  const handleAction = async (action: "wake" | "clear" | "disconnect") => {
+    try {
+      await fetch("/api/gns3/console", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          port: target.consolePort,
+          action,
+        }),
+      });
+      if (action === "clear") xtermRef.current?.clear();
+      xtermRef.current?.focus();
+    } catch {}
+  };
+
+  const handleBulkPaste = async () => {
+    if (!pasteText.trim()) return;
+    setPasting(true);
+    try {
+      await fetch("/api/gns3/console", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          port: target.consolePort,
+          action: "paste",
+          data: pasteText,
+        }),
+      });
+      setPasteText("");
+      setShowPasteBox(false);
+      xtermRef.current?.focus();
+    } catch {
+    } finally {
+      setPasting(false);
+    }
+  };
+
+  const copyTelnetCmd = () => {
+    navigator.clipboard.writeText(`telnet ${target.gns3Host} ${target.consolePort}`);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-2 sm:p-4">
+      <div
+        className={`flex flex-col rounded-2xl border border-slate-700/90 bg-[#04070d] shadow-2xl overflow-hidden transition-all ${
+          maximized ? "w-full h-full" : "w-full max-w-5xl h-[84vh]"
+        }`}
+      >
+        {/* Top Terminal Titlebar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-[#0a101d] px-4 py-2.5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-signal/35 bg-signal/10 text-signal">
+              <TerminalIcon className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 font-mono text-xs font-bold text-white">
+                <span>Consola VT100: {target.deviceName}</span>
+                <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
+                  {target.template}
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] ${
+                    connected
+                      ? "bg-emerald-500/15 text-emerald-300"
+                      : "bg-amber-500/15 text-amber-300"
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      connected ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
+                    }`}
+                  />
+                  {connected ? `Telnet :${target.consolePort}` : "Conectando..."}
+                </span>
+              </div>
+              <div className="font-mono text-[10px] text-slate-500">
+                {target.gns3Host}:{target.consolePort} · Emulación interactiva completa xterm.js
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => setShowPasteBox((v) => !v)}
+              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] transition ${
+                showPasteBox
+                  ? "border-signal bg-signal text-ink-950 font-bold"
+                  : "border-slate-800 bg-[#05080f] text-slate-300 hover:border-signal hover:text-signal"
+              }`}
+              title="Pegar bloque completo de comandos"
+            >
+              <ClipboardPaste className="h-3 w-3" />
+              <span className="hidden sm:inline">Pegar Bloque</span>
+            </button>
+
+            <button
+              onClick={copyTelnetCmd}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-[#05080f] px-2.5 py-1.5 font-mono text-[11px] text-slate-300 hover:border-signal hover:text-signal transition"
+              title="Copiar comando telnet"
+            >
+              {copied ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+              <span className="hidden sm:inline">{copied ? "¡Copiado!" : `telnet :${target.consolePort}`}</span>
+            </button>
+
+            {target.webConsoleUrl && (
+              <a
+                href={target.webConsoleUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg border border-signal/35 bg-signal/10 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-signal hover:bg-signal/20 transition"
+                title="Abrir en GNS3 Web UI"
+              >
+                <ExternalLink className="h-3 w-3" />
+                <span className="hidden sm:inline">GNS3 Web</span>
+              </a>
+            )}
+
+            <button
+              onClick={() => setMaximized((m) => !m)}
+              className="rounded-lg border border-slate-800 bg-[#05080f] p-1.5 text-slate-400 hover:text-white transition"
+              title={maximized ? "Restaurar tamaño" : "Maximizar"}
+            >
+              {maximized ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+            </button>
+
+            <button
+              onClick={onClose}
+              className="rounded-lg border border-slate-800 bg-[#05080f] p-1.5 text-slate-400 hover:border-rose-500/50 hover:text-rose-300 transition"
+              title="Cerrar ventana (Esc)"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Quick Command Ribbon */}
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-800/80 bg-[#070c16] px-4 py-2 font-mono text-[11px]">
+          <button
+            onClick={() => {
+              sendRaw("\r\n");
+              xtermRef.current?.focus();
+            }}
+            className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-800/80 px-2 py-1 text-slate-200 hover:border-signal hover:text-signal transition"
+          >
+            <CornerDownLeft className="h-3 w-3" /> Enter
+          </button>
+          <button
+            onClick={() => {
+              sendRaw("\x03");
+              xtermRef.current?.focus();
+            }}
+            className="rounded border border-slate-700 bg-slate-800/80 px-2 py-1 text-amber-300 hover:border-amber-400 transition"
+          >
+            Ctrl+C
+          </button>
+          <button
+            onClick={() => {
+              sendRaw("\x1a");
+              xtermRef.current?.focus();
+            }}
+            className="rounded border border-slate-700 bg-slate-800/80 px-2 py-1 text-amber-300 hover:border-amber-400 transition"
+          >
+            Ctrl+Z
+          </button>
+          <button
+            onClick={() => {
+              sendRaw("\x1e");
+              xtermRef.current?.focus();
+            }}
+            className="rounded border border-slate-700 bg-slate-800/80 px-2 py-1 text-amber-300 hover:border-amber-400 transition"
+            title="Secuencia break Cisco IOS (Ctrl+Shift+6)"
+          >
+            Ctrl+^
+          </button>
+          <span className="h-4 w-px bg-slate-800 mx-0.5" />
+          <button
+            onClick={() => {
+              sendRaw("show ip interface brief\r\n");
+              xtermRef.current?.focus();
+            }}
+            className="rounded border border-slate-800 bg-[#05080f] px-2 py-1 text-signal/90 hover:border-signal transition"
+          >
+            sh ip int br
+          </button>
+          <button
+            onClick={() => {
+              sendRaw("show ip route\r\n");
+              xtermRef.current?.focus();
+            }}
+            className="rounded border border-slate-800 bg-[#05080f] px-2 py-1 text-signal/90 hover:border-signal transition"
+          >
+            sh ip route
+          </button>
+          <button
+            onClick={() => {
+              sendRaw("show running-config\r\n");
+              xtermRef.current?.focus();
+            }}
+            className="rounded border border-slate-800 bg-[#05080f] px-2 py-1 text-signal/90 hover:border-signal transition"
+          >
+            sh run
+          </button>
+          <div className="ml-auto flex items-center gap-1.5">
+            <button
+              onClick={() => handleAction("wake")}
+              className="inline-flex items-center gap-1 rounded border border-slate-800 bg-[#05080f] px-2 py-1 text-slate-400 hover:text-white transition"
+              title="Despertar prompt"
+            >
+              <RefreshCw className="h-3 w-3" /> Prompt
+            </button>
+            <button
+              onClick={() => handleAction("clear")}
+              className="inline-flex items-center gap-1 rounded border border-slate-800 bg-[#05080f] px-2 py-1 text-slate-400 hover:text-rose-300 transition"
+              title="Limpiar pantalla"
+            >
+              <Trash2 className="h-3 w-3" /> Limpiar
+            </button>
+          </div>
+        </div>
+
+        {/* Bulk Config Paste Drawer */}
+        {showPasteBox && (
+          <div className="border-b border-slate-800 bg-[#090f1d] p-3 space-y-2">
+            <div className="flex items-center justify-between text-xs font-mono text-slate-300">
+              <span>Pegar bloque de comandos (se enviarán línea por línea de forma segura):</span>
+              <button
+                onClick={() => setShowPasteBox(false)}
+                className="text-slate-500 hover:text-white"
+              >
+                Cerrar
+              </button>
+            </div>
+            <textarea
+              rows={4}
+              value={pasteText}
+              onChange={(e) => setPasteText(e.target.value)}
+              placeholder={"enable\nconfigure terminal\nhostname R1\n..."}
+              className="w-full rounded-lg border border-slate-700 bg-[#03050a] p-2.5 font-mono text-xs text-white focus:border-signal focus:outline-none"
+            />
+            <div className="flex justify-end">
+              <button
+                onClick={handleBulkPaste}
+                disabled={pasting || !pasteText.trim()}
+                className="rounded-lg bg-signal px-4 py-1.5 text-xs font-bold text-ink-950 hover:bg-signal-dim disabled:opacity-50"
+              >
+                {pasting ? "Enviando líneas..." : "Inyectar en Consola"}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* xterm.js Canvas */}
+        <div
+          ref={containerRef}
+          onClick={() => xtermRef.current?.focus()}
+          className="flex-1 min-h-0 w-full bg-[#03050a] p-2 overflow-hidden"
+        />
+
+        {error && (
+          <div className="border-t border-rose-500/30 bg-rose-950/30 px-4 py-1.5 font-mono text-[11px] text-rose-300">
+            Error Telnet: {error}
+          </div>
+        )}
+
+        {/* Boot / Usage Hint */}
+        <div className="border-t border-slate-800/70 bg-[#05080f] px-4 py-1.5 font-mono text-[10px] text-slate-500 flex items-center justify-between">
+          <span>
+            Haz clic en la terminal y escribe directamente. Imágenes QEMU (IOSv / FortiGate) tardan ~20–40s en su primer arranque.
+          </span>
+          <span className="hidden sm:inline">Esc para cerrar · Ctrl+C / Ctrl+Z activos</span>
+        </div>
+      </div>
+    </div>
+  );
+}

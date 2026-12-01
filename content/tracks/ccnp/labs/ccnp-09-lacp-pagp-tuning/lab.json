@@ -1,0 +1,76 @@
+{
+  "slug": "ccnp-09-lacp-pagp-tuning",
+  "order": 9,
+  "module": "ccnp-m2-infra",
+  "title": "EtherChannel LACP: load-balancing y fast-rate",
+  "level": "avanzado",
+  "duration": 35,
+  "summary": "Laboratorio práctico nivel CCNP sobre EtherChannel LACP: load-balancing y fast-rate desplegado en topología multi-nodo GNS3.",
+  "examTopics": [
+    "LACP",
+    "Load Balancing",
+    "port-channel"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": -140,
+      "y": 0
+    },
+    {
+      "name": "SW2",
+      "template": "vios-l2",
+      "x": 140,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SW1",
+      "aPort": 0,
+      "b": "SW2",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 1,
+      "b": "SW2",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SW1",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.9.1.1/30"
+    },
+    {
+      "device": "SW2",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.9.2.1/30"
+    }
+  ],
+  "tasks": [
+    "Configura direccionamiento IP de núcleo y Loopbacks para EtherChannel LACP: load-balancing y fast-rate.",
+    "Implementa la configuración principal de LACP, Load Balancing, port-channel.",
+    "Valida las tablas de enrutamiento, sesiones y políticas con comandos show en el Evaluador."
+  ],
+  "checks": [
+    {
+      "device": "SW1",
+      "command": "show etherchannel summary",
+      "contains": [
+        "Po1",
+        "SU"
+      ],
+      "points": 100
+    }
+  ]
+}

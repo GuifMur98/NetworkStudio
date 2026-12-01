@@ -1,0 +1,63 @@
+{
+  "slug": "lnx-05-bash",
+  "order": 5,
+  "module": "lnx-m1-fundamentos",
+  "title": "Scripting en Bash: condicionales, bucles y argumentos",
+  "level": "básico",
+  "duration": 35,
+  "summary": "Desarrolla un script ejecutable en Bash que valide conectividad ICMP contra múltiples gateways.",
+  "examTopics": [
+    "Bash Scripting",
+    "for/if",
+    "Exit Codes"
+  ],
+  "free": true,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "SRV1",
+      "template": "noble-linux",
+      "x": -110,
+      "y": 0
+    },
+    {
+      "name": "GW1",
+      "template": "vios-l3",
+      "x": 120,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SRV1",
+      "aPort": 0,
+      "b": "GW1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SRV1",
+      "interface": "ens3",
+      "ip": "192.168.100.10/24"
+    }
+  ],
+  "tasks": [
+    "Crea /usr/local/bin/check_net.sh con shebang #!/bin/bash y permisos +x.",
+    "Incluye bucle for y salida condicional exitosa."
+  ],
+  "checks": [
+    {
+      "device": "SRV1",
+      "command": "test -x /usr/local/bin/check_net.sh && head -n 1 /usr/local/bin/check_net.sh",
+      "contains": [
+        "#!/bin/bash"
+      ],
+      "points": 100
+    }
+  ]
+}

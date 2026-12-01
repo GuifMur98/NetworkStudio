@@ -1,0 +1,77 @@
+{
+  "slug": "ccnp-21-python-netmiko",
+  "order": 21,
+  "module": "ccnp-m3-auto",
+  "title": "Automatización con Python, Paramiko y Netmiko sobre GNS3",
+  "level": "avanzado",
+  "duration": 40,
+  "summary": "Laboratorio práctico nivel CCNP sobre Automatización con Python, Paramiko y Netmiko sobre GNS3 desplegado en topología multi-nodo GNS3.",
+  "examTopics": [
+    "Python",
+    "Netmiko",
+    "SSH Automation"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "CTRL-LINUX",
+      "template": "noble-linux",
+      "x": -120,
+      "y": 0
+    },
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": 120,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "CTRL-LINUX",
+      "aPort": 0,
+      "b": "R1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "CTRL-LINUX",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.21.1.1/30"
+    },
+    {
+      "device": "R1",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.21.2.1/30"
+    }
+  ],
+  "tasks": [
+    "Configura direccionamiento IP de núcleo y Loopbacks para Automatización con Python, Paramiko y Netmiko sobre GNS3.",
+    "Implementa la configuración principal de Python, Netmiko, SSH Automation.",
+    "Valida las tablas de enrutamiento, sesiones y políticas con comandos show en el Evaluador."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show ip ssh",
+      "contains": [
+        "SSH Enabled"
+      ],
+      "points": 50
+    },
+    {
+      "device": "CTRL-LINUX",
+      "command": "python3 --version",
+      "contains": [
+        "Python 3"
+      ],
+      "points": 50
+    }
+  ]
+}

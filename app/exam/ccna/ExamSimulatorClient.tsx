@@ -1,0 +1,605 @@
+"use client";
+
+import React, { useState, useEffect, useCallback } from "react";
+import {
+  Award,
+  Clock,
+  CheckCircle2,
+  XCircle,
+  HelpCircle,
+  Bookmark,
+  ArrowLeft,
+  ArrowRight,
+  RotateCcw,
+  AlertTriangle,
+  History,
+} from "lucide-react";
+
+interface ExamQuestion {
+  id: number;
+  domain: string;
+  question: string;
+  options: string[];
+  answer: number;
+  explanation: string;
+}
+
+interface ExamData {
+  title: string;
+  description: string;
+  durationMinutes: number;
+  passingScore: number;
+  maxScore: number;
+  domains: { id: string; name: string; weight: number }[];
+  questions: ExamQuestion[];
+}
+
+interface PastAttempt {
+  id: number;
+  score: number;
+  max_score: number;
+  percentage: number;
+  passed: number;
+  time_spent_seconds: number;
+  created_at: string;
+}
+
+type ExamMode = "15" | "60" | "90";
+
+const MODE_META: Record<ExamMode, { count: number; mins: number; label: string }> = {
+  "15": { count: 15, mins: 30, label: "Rápido (15P · 30 min)" },
+  "60": { count: 60, mins: 90, label: "Simulacro Oficial (60P · 90 min)" },
+  "90": { count: 90, mins: 120, label: "Banco Maestro (90P · 120 min)" },
+};
+
+function selectQuestionsForMode(pool: ExamQuestion[], count: number): ExamQuestion[] {
+  if (count >= pool.length) return [...pool];
+  // Group by domain so every mode covers all 6 domains evenly + random shuffle inside each domain
+  const byDomain: Record<string, ExamQuestion[]> = {};
+  for (const q of pool) {
+    if (!byDomain[q.domain]) byDomain[q.domain] = [];
+    byDomain[q.domain].push(q);
+  }
+  const domains = Object.keys(byDomain).sort();
+  const picked: ExamQuestion[] = [];
+  const perDom = Math.floor(count / domains.length);
+  const remainder = count % domains.length;
+
+  domains.forEach((d, i) => {
+    const arr = [...byDomain[d]];
+    for (let k = arr.length - 1; k > 0; k--) {
+      const j = Math.floor(Math.random() * (k + 1));
+      [arr[k], arr[j]] = [arr[j], arr[k]];
+    }
+    const take = perDom + (i < remainder ? 1 : 0);
+    picked.push(...arr.slice(0, take));
+  });
+
+  // Final shuffle
+  for (let k = picked.length - 1; k > 0; k--) {
+    const j = Math.floor(Math.random() * (k + 1));
+    [picked[k], picked[j]] = [picked[j], picked[k]];
+  }
+  return picked;
+}
+
+export function ExamSimulatorClient({ exam }: { exam: ExamData }) {
+  const [mode, setMode] = useState<ExamMode>("15");
+  const [activeQuestions, setActiveQuestions] = useState<ExamQuestion[]>(() =>
+    exam.questions.slice(0, 15)
+  );
+  const [currentIdx, setCurrentIdx] = useState(0);
+  const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
+  const [flagged, setFlagged] = useState<Record<number, boolean>>({});
+  const [submitted, setSubmitted] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(MODE_META["15"].mins * 60);
+  const [timerActive, setTimerActive] = useState(true);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [history, setHistory] = useState<PastAttempt[]>([]);
+
+  const loadHistory = useCallback(() => {
+    fetch("/api/progress")
+      .then((res) => res.json())
+      .then((d) => {
+        if (Array.isArray(d.recentExams)) setHistory(d.recentExams);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    setActiveQuestions(selectQuestionsForMode(exam.questions, 15));
+    loadHistory();
+  }, [exam.questions, loadHistory]);
+
+  const startMode = (nextMode: ExamMode) => {
+    const meta = MODE_META[nextMode];
+    setMode(nextMode);
+    setActiveQuestions(selectQuestionsForMode(exam.questions, meta.count));
+    setSelectedAnswers({});
+    setFlagged({});
+    setSubmitted(false);
+    setCurrentIdx(0);
+    setTimeLeft(meta.mins * 60);
+    setTimerActive(true);
+  };
+
+  const handleSubmitExam = useCallback(async () => {
+    setSubmitted(true);
+    setTimerActive(false);
+    setShowConfirmModal(false);
+
+    let correctCount = 0;
+    const domainCorrect: Record<string, { correct: number; total: number }> = {};
+
+    exam.domains.forEach((d) => {
+      domainCorrect[d.id] = { correct: 0, total: 0 };
+    });
+
+    activeQuestions.forEach((q, idx) => {
+      if (domainCorrect[q.domain]) domainCorrect[q.domain].total++;
+      if (selectedAnswers[idx] === q.answer) {
+        correctCount++;
+        if (domainCorrect[q.domain]) domainCorrect[q.domain].correct++;
+      }
+    });
+
+    const totalQ = Math.max(1, activeQuestions.length);
+    const score = Math.round(300 + (correctCount / totalQ) * 700);
+    const passed = score >= exam.passingScore;
+
+    const domainScores: Record<string, number> = {};
+    Object.entries(domainCorrect).forEach(([dId, stats]) => {
+      domainScores[dId] = stats.total > 0 ? Math.round((stats.correct / stats.total) * 100) : 0;
+    });
+
+    try {
+      await fetch("/api/progress", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "exam",
+          payload: {
+            examSlug: `ccna-practice-${mode}q`,
+            score,
+            maxScore: exam.maxScore,
+            passed,
+            timeSeconds: MODE_META[mode].mins * 60 - timeLeft,
+            domainScores,
+          },
+        }),
+      });
+      loadHistory();
+    } catch (e) {
+      console.error("Error saving exam result:", e);
+    }
+  }, [activeQuestions, exam.domains, exam.maxScore, exam.passingScore, loadHistory, mode, selectedAnswers, timeLeft]);
+
+  useEffect(() => {
+    if (!timerActive || submitted) return;
+
+    const timer = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          handleSubmitExam();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [timerActive, submitted, handleSubmitExam]);
+
+  const formatTime = (secs: number) => {
+    const mins = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${mins.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+  };
+
+  const currentQ = activeQuestions[currentIdx] || exam.questions[0];
+
+  const handleSelectOption = (optIdx: number) => {
+    if (submitted) return;
+    setSelectedAnswers((prev) => ({ ...prev, [currentIdx]: optIdx }));
+  };
+
+  const toggleFlag = (qIdx: number) => {
+    setFlagged((prev) => ({ ...prev, [qIdx]: !prev[qIdx] }));
+  };
+
+  const handleRestart = () => {
+    startMode(mode);
+  };
+
+  let correctCount = 0;
+  if (submitted) {
+    activeQuestions.forEach((q, idx) => {
+      if (selectedAnswers[idx] === q.answer) correctCount++;
+    });
+  }
+  const calculatedScore = Math.round(
+    300 + (correctCount / Math.max(1, activeQuestions.length)) * 700
+  );
+  const isPassed = calculatedScore >= exam.passingScore;
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+      {/* Top Exam Bar */}
+      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 border-b border-ink-800 pb-4">
+        <div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-signal/30 bg-signal/10 px-3 py-1 text-xs font-semibold text-signal">
+            <Award className="h-3.5 w-3.5" />
+            Simulador Oficial Cisco CCNA 200-301 • Banco de {exam.questions.length} preguntas
+          </div>
+          <h1 className="text-2xl font-bold text-white tracking-tight mt-1">{exam.title}</h1>
+        </div>
+
+        {/* Mode selector + Timer + Submit */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex rounded-xl border border-slate-700 bg-[#05080f] p-1 text-[11px] font-semibold">
+            {(["15", "60", "90"] as ExamMode[]).map((m) => (
+              <button
+                key={m}
+                onClick={() => startMode(m)}
+                className={`rounded-lg px-2.5 py-1.5 transition ${
+                  mode === m
+                    ? "bg-signal text-ink-950 font-bold"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                {m}P
+              </button>
+            ))}
+          </div>
+
+          <div
+            className={`flex items-center gap-2 rounded-xl border px-4 py-2 font-mono text-sm font-bold shadow-sm ${
+              timeLeft < 300
+                ? "border-rose-500/40 bg-rose-950/20 text-rose-400 animate-pulse"
+                : "border-ink-800 bg-ink-900 text-signal"
+            }`}
+          >
+            <Clock className="h-4 w-4" />
+            <span>{submitted ? "00:00" : formatTime(timeLeft)}</span>
+          </div>
+
+          {!submitted ? (
+            <button
+              onClick={() => setShowConfirmModal(true)}
+              className="flex items-center gap-2 rounded-xl bg-signal px-5 py-2 text-xs font-bold text-ink-950 hover:bg-signal-dim shadow-glow transition"
+            >
+              Finalizar y Calificar
+            </button>
+          ) : (
+            <button
+              onClick={handleRestart}
+              className="flex items-center gap-2 rounded-xl border border-ink-700 bg-ink-800 px-4 py-2 text-xs font-bold text-slate-200 hover:text-white transition"
+            >
+              <RotateCcw className="h-4 w-4" />
+              Nuevo Intento Aleatorio
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Main Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        {/* Navigator Sidebar */}
+        <div className="lg:col-span-1 rounded-2xl border border-ink-800 bg-ink-900/80 p-5 space-y-4 shadow-xl self-start">
+          <div className="flex items-center justify-between border-b border-ink-800 pb-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+              Preguntas ({MODE_META[mode].count})
+            </h3>
+            <span className="text-xs font-mono text-signal">
+              {Object.keys(selectedAnswers).length}/{activeQuestions.length}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-5 gap-2 font-mono text-xs max-h-72 overflow-y-auto pr-1">
+            {activeQuestions.map((q, idx) => {
+              const isAnswered = selectedAnswers[idx] !== undefined;
+              const isFlagged = flagged[idx];
+              const isCurrent = currentIdx === idx;
+
+              let btnStyle = "border-ink-800 bg-ink-950 text-slate-400";
+              if (isAnswered) btnStyle = "border-signal/50 bg-signal/15 text-signal font-bold";
+              if (isFlagged) btnStyle = "border-amber-500/60 bg-amber-500/20 text-amber-300 font-bold";
+              if (isCurrent) btnStyle += " ring-2 ring-signal";
+              if (submitted) {
+                const correct = selectedAnswers[idx] === q.answer;
+                btnStyle = correct
+                  ? "border-emerald-500 bg-emerald-500/20 text-emerald-300 font-bold"
+                  : "border-rose-500 bg-rose-500/20 text-rose-300 font-bold";
+              }
+
+              return (
+                <button
+                  key={idx}
+                  onClick={() => setCurrentIdx(idx)}
+                  className={`relative flex h-9 w-9 items-center justify-center rounded-lg border transition ${btnStyle}`}
+                >
+                  {idx + 1}
+                  {isFlagged && !submitted && (
+                    <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-amber-400" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="pt-2 border-t border-ink-800/80 space-y-1.5 text-[11px] text-slate-400">
+            <div className="flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded bg-signal/30 border border-signal" />
+              <span>Respondida</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded bg-amber-500/30 border border-amber-400" />
+              <span>Marcada para revisión</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded bg-ink-950 border border-ink-800" />
+              <span>Sin responder</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Question Area */}
+        <div className="lg:col-span-3 space-y-6">
+          <div className="rounded-2xl border border-ink-800 bg-ink-900/80 p-6 sm:p-8 space-y-6 shadow-xl backdrop-blur-sm">
+            <div className="flex items-center justify-between border-b border-ink-800 pb-3">
+              <div className="flex items-center gap-2 text-xs font-mono">
+                <span className="text-signal font-bold">
+                  Pregunta {currentIdx + 1} de {activeQuestions.length}
+                </span>
+                <span className="text-slate-600">•</span>
+                <span className="text-slate-400">Dominio {currentQ.domain}</span>
+              </div>
+
+              {!submitted && (
+                <button
+                  onClick={() => toggleFlag(currentIdx)}
+                  className={`flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold transition ${
+                    flagged[currentIdx]
+                      ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                      : "border-ink-800 bg-ink-950 text-slate-400 hover:text-white"
+                  }`}
+                >
+                  <Bookmark className="h-3.5 w-3.5" />
+                  {flagged[currentIdx] ? "Marcada para revisión" : "Marcar para revisión"}
+                </button>
+              )}
+            </div>
+
+            <div className="text-base sm:text-lg font-bold text-white leading-relaxed whitespace-pre-line">
+              {currentQ.question}
+            </div>
+
+            <div className="space-y-3">
+              {currentQ.options.map((opt, optIdx) => {
+                const isSelected = selectedAnswers[currentIdx] === optIdx;
+                let style =
+                  "border-ink-800 bg-ink-950 text-slate-200 hover:border-signal/50 hover:bg-ink-900";
+                if (isSelected) style = "border-signal bg-signal/15 text-white font-bold";
+
+                if (submitted) {
+                  if (optIdx === currentQ.answer) {
+                    style = "border-emerald-500 bg-emerald-500/20 text-emerald-200 font-bold";
+                  } else if (isSelected && optIdx !== currentQ.answer) {
+                    style = "border-rose-500 bg-rose-500/20 text-rose-200 line-through";
+                  } else {
+                    style = "border-ink-900 bg-ink-950/40 text-slate-600 opacity-60";
+                  }
+                }
+
+                return (
+                  <button
+                    key={optIdx}
+                    onClick={() => handleSelectOption(optIdx)}
+                    disabled={submitted}
+                    className={`flex items-center justify-between w-full rounded-xl border p-4 text-xs sm:text-sm font-sans transition text-left ${style}`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <span className="font-mono text-signal font-bold mt-0.5">
+                        {String.fromCharCode(65 + optIdx)})
+                      </span>
+                      <span>{opt}</span>
+                    </div>
+
+                    {submitted && optIdx === currentQ.answer && (
+                      <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0 ml-2" />
+                    )}
+                    {submitted && isSelected && optIdx !== currentQ.answer && (
+                      <XCircle className="h-5 w-5 text-rose-400 shrink-0 ml-2" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {submitted && (
+              <div className="rounded-xl border border-ink-700 bg-ink-950 p-5 space-y-2 text-xs">
+                <div className="flex items-center gap-2 font-bold text-signal text-sm">
+                  <HelpCircle className="h-4 w-4" />
+                  Explicación Técnica del Examen CCNA:
+                </div>
+                <p className="text-slate-300 font-sans leading-relaxed text-sm">
+                  {currentQ.explanation}
+                </p>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between pt-4 border-t border-ink-800">
+              <button
+                onClick={() => setCurrentIdx(Math.max(0, currentIdx - 1))}
+                disabled={currentIdx === 0}
+                className="flex items-center gap-1.5 rounded-lg border border-ink-700 bg-ink-800 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-white transition disabled:opacity-40"
+              >
+                <ArrowLeft className="h-4 w-4" /> Anterior
+              </button>
+
+              <button
+                onClick={() => setCurrentIdx(Math.min(activeQuestions.length - 1, currentIdx + 1))}
+                disabled={currentIdx === activeQuestions.length - 1}
+                className="flex items-center gap-1.5 rounded-lg border border-ink-700 bg-ink-800 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-white transition disabled:opacity-40"
+              >
+                Siguiente <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          {submitted && (
+            <div className="rounded-2xl border border-ink-800 bg-ink-900/90 p-6 sm:p-8 space-y-6 shadow-xl">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-ink-800 pb-4">
+                <div>
+                  <div className="text-xs font-mono uppercase tracking-wider text-slate-400">
+                    Resultado Final ({MODE_META[mode].label})
+                  </div>
+                  <div className="text-3xl font-extrabold text-white mt-1">
+                    {calculatedScore} / {exam.maxScore} Puntos
+                  </div>
+                  <div className="text-xs text-slate-400 mt-1">
+                    Puntaje mínimo de aprobación: {exam.passingScore} • Aciertos: {correctCount}/
+                    {activeQuestions.length}
+                  </div>
+                </div>
+
+                <div
+                  className={`rounded-xl px-5 py-2.5 text-sm font-bold uppercase tracking-wider ${
+                    isPassed
+                      ? "border border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                      : "border border-rose-500/40 bg-rose-500/10 text-rose-300"
+                  }`}
+                >
+                  {isPassed ? "✓ Aprobado (Pass)" : "✗ No Aprobado (Fail)"}
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <div className="text-xs font-bold text-slate-300">
+                  Desglose por Dominios Oficiales Cisco CCNA 200-301:
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {exam.domains.map((dom) => {
+                    const domQuestions = activeQuestions.filter((q) => q.domain === dom.id);
+                    const domCorrect = domQuestions.filter(
+                      (q) => selectedAnswers[activeQuestions.indexOf(q)] === q.answer
+                    ).length;
+                    const domPct =
+                      domQuestions.length > 0
+                        ? Math.round((domCorrect / domQuestions.length) * 100)
+                        : 0;
+
+                    return (
+                      <div
+                        key={dom.id}
+                        className="rounded-lg border border-ink-800 bg-ink-950 p-3 space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-bold text-white">
+                            {dom.id} {dom.name}
+                          </span>
+                          <span className="font-mono font-bold text-signal">{domPct}%</span>
+                        </div>
+                        <div className="h-1.5 w-full rounded-full bg-ink-800 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${
+                              domPct >= 80 ? "bg-emerald-400" : "bg-amber-400"
+                            }`}
+                            style={{ width: `${domPct}%` }}
+                          />
+                        </div>
+                        <div className="text-[10px] text-slate-500 font-mono">
+                          {domCorrect}/{domQuestions.length} correctas (Ponderación: {dom.weight}%)
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Historial de intentos */}
+          {history.length > 0 && (
+            <div className="noc-panel rounded-2xl p-5 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-signal">
+                <History className="h-4 w-4" />
+                Historial de Simulacros Recientes
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs font-mono">
+                  <thead>
+                    <tr className="border-b border-slate-800 text-slate-400">
+                      <th className="py-2 pr-3">Puntaje</th>
+                      <th className="py-2 pr-3">Precisión</th>
+                      <th className="py-2 pr-3">Resultado</th>
+                      <th className="py-2 pr-3">Duración</th>
+                      <th className="py-2">Fecha</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {history.map((h) => (
+                      <tr key={h.id} className="text-slate-300">
+                        <td className="py-2 pr-3 font-bold text-white">
+                          {h.score}/{h.max_score}
+                        </td>
+                        <td className="py-2 pr-3 text-signal">{Math.round(h.percentage)}%</td>
+                        <td className="py-2 pr-3">
+                          <span
+                            className={`rounded px-2 py-0.5 text-[10px] font-bold ${
+                              h.passed
+                                ? "bg-emerald-500/15 text-emerald-300"
+                                : "bg-rose-500/15 text-rose-300"
+                            }`}
+                          >
+                            {h.passed ? "PASS" : "FAIL"}
+                          </span>
+                        </td>
+                        <td className="py-2 pr-3 text-slate-400">{formatTime(h.time_spent_seconds)}</td>
+                        <td className="py-2 text-slate-500">
+                          {new Date(h.created_at).toLocaleDateString()}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Confirmation Modal */}
+      {showConfirmModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-2xl border border-ink-800 bg-ink-900 p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center gap-3">
+              <AlertTriangle className="h-6 w-6 text-amber-400 shrink-0" />
+              <h3 className="text-lg font-bold text-white">¿Finalizar el Examen?</h3>
+            </div>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Has respondido {Object.keys(selectedAnswers).length} de {activeQuestions.length} preguntas.
+              Una vez finalizado, se calculará tu puntaje sobre 1000 puntos y podrás revisar todas las explicaciones técnicas.
+            </p>
+
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                onClick={() => setShowConfirmModal(false)}
+                className="rounded-lg border border-ink-700 bg-ink-800 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-white"
+              >
+                Continuar Respondiendo
+              </button>
+              <button
+                onClick={handleSubmitExam}
+                className="rounded-lg bg-signal px-5 py-2 text-xs font-bold text-ink-950 hover:bg-signal-dim shadow-glow"
+              >
+                Sí, Finalizar y Calificar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

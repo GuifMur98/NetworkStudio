@@ -1,0 +1,86 @@
+{
+  "slug": "sec-08-vlan-segura",
+  "order": 8,
+  "module": "sec-m3-capa2",
+  "title": "Seguridad de VLAN: troncales y VLAN de gestión",
+  "level": "intermedio",
+  "duration": 30,
+  "summary": "Previene ataques de VLAN Hopping deshabilitando DTP (nonegotiate), moviendo puertos sin uso a una VLAN Blackhole y cambiando la Native VLAN.",
+  "examTopics": [
+    "VLAN Hopping Mitigation",
+    "DTP Disable",
+    "Native VLAN 999"
+  ],
+  "free": false,
+  "credentials": {
+    "enable": "class",
+    "user": "admin",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 0,
+      "y": -80
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -140,
+      "y": 90
+    },
+    {
+      "name": "PC2",
+      "template": "vpcs",
+      "x": 140,
+      "y": 90
+    }
+  ],
+  "links": [
+    {
+      "a": "SW1",
+      "aPort": 0,
+      "b": "PC1",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 1,
+      "b": "PC2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SW1",
+      "interface": "VLAN 99 (Mgmt)",
+      "ip": "10.99.99.2/24"
+    }
+  ],
+  "tasks": [
+    "Crea VLAN 99 (MGMT) y VLAN 999 (BLACKHOLE_NATIVA).",
+    "Configura Gi0/2 como trunk 802.1Q estático con switchport nonegotiate y native vlan 999.",
+    "Asigna todos los puertos no utilizados a la VLAN 999 en estado shutdown."
+  ],
+  "checks": [
+    {
+      "device": "SW1",
+      "command": "show interfaces Gi0/2 switchport",
+      "contains": [
+        "Negotiation of Trunking: Off",
+        "999"
+      ],
+      "points": 55
+    },
+    {
+      "device": "SW1",
+      "command": "show vlan brief",
+      "contains": [
+        "MGMT",
+        "BLACKHOLE"
+      ],
+      "points": 45
+    }
+  ]
+}

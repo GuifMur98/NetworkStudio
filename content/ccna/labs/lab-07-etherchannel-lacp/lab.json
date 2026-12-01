@@ -1,0 +1,86 @@
+{
+  "slug": "lab-07-etherchannel-lacp",
+  "order": 7,
+  "module": "m02-acceso-a-la-red",
+  "title": "EtherChannel con protocolo LACP",
+  "level": "Intermedio",
+  "duration": 45,
+  "summary": "Agrupa múltiples enlaces físicos entre switches en un canal lógico utilizando el protocolo estándar IEEE 802.3ad (LACP) y verifica el balanceo de carga.",
+  "examTopics": [
+    "2.3"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "devices": [
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": -160,
+      "y": 0
+    },
+    {
+      "name": "SW2",
+      "template": "vios-l2",
+      "x": 160,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SW1",
+      "aPort": 0,
+      "b": "SW2",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 1,
+      "b": "SW2",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SW1",
+      "interface": "Port-channel1",
+      "ip": "Capa 2 Trunk"
+    },
+    {
+      "device": "SW2",
+      "interface": "Port-channel1",
+      "ip": "Capa 2 Trunk"
+    }
+  ],
+  "tasks": [
+    "Configurar los puertos Gi0/0 y Gi0/1 en SW1 para que pertenezcan al Port-Channel 1 usando LACP modo 'active'.",
+    "Configurar los puertos Gi0/0 y Gi0/1 en SW2 para que pertenezcan al Port-Channel 1 usando LACP modo 'passive' (o 'active').",
+    "Configurar la interfaz lógica Port-channel 1 como enlace troncal 802.1Q en ambos switches.",
+    "Verificar el estado del EtherChannel con show etherchannel summary y show interfaces port-channel 1."
+  ],
+  "checks": [
+    {
+      "device": "SW1",
+      "command": "show etherchannel summary",
+      "contains": [
+        "Po1(SU)",
+        "Gi0/0(P)",
+        "Gi0/1(P)"
+      ],
+      "points": 25
+    },
+    {
+      "device": "SW2",
+      "command": "show etherchannel summary",
+      "contains": [
+        "Po1(SU)",
+        "Gi0/0(P)",
+        "Gi0/1(P)"
+      ],
+      "points": 25
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

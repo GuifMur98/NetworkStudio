@@ -1,0 +1,62 @@
+{
+  "slug": "lnx-15-dnf-rpm",
+  "order": 15,
+  "module": "lnx-m2-rhcsa",
+  "title": "Gestión de software: repositorios, dnf/apt y rpm/dpkg",
+  "level": "intermedio",
+  "duration": 30,
+  "summary": "Configura repositorios de paquetes, consulta dependencias y verifica integridad de paquetes.",
+  "examTopics": [
+    "dnf/apt",
+    "rpm/dpkg",
+    "Repositories"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "SRV1",
+      "template": "noble-linux",
+      "x": -110,
+      "y": 0
+    },
+    {
+      "name": "GW1",
+      "template": "vios-l3",
+      "x": 120,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SRV1",
+      "aPort": 0,
+      "b": "GW1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SRV1",
+      "interface": "ens3",
+      "ip": "192.168.100.10/24"
+    }
+  ],
+  "tasks": [
+    "Lista paquetes de red instalados (curl, tcpdump, iproute2) verificando repositorio de origen."
+  ],
+  "checks": [
+    {
+      "device": "SRV1",
+      "command": "which tcpdump curl ip",
+      "contains": [
+        "/"
+      ],
+      "points": 100
+    }
+  ]
+}

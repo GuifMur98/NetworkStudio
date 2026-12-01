@@ -1,0 +1,366 @@
+import { NextResponse } from "next/server";
+import { readAiConfig } from "@/lib/ai-config";
+
+export const dynamic = "force-dynamic";
+
+const SYSTEM_PROMPT = `Eres el Asistente Técnico y Tutor de Redes de NetworkStudio.
+Tu misión es asistir al estudiante en su preparación para la certificación Cisco CCNA 200-301 v1.1, CCNA Security, CCNP, Linux y Fortinet FortiGate.
+Reglas pedagógicas:
+1. Sé claro, riguroso y técnicamente preciso (Cisco IOS 15.x / 17.x, RFCs, modelos OSI/TCP-IP).
+2. Si el usuario te consulta sobre un laboratorio práctico, NO le des la solución completa directamente de golpe; guíalo pedagógicamente con pistas, comandos show de diagnóstico (show ip int brief, show ip route, show ip ospf neighbor, etc.) y explica el 'por qué' de las cosas.
+3. Responde siempre en español. Usa bloques de código con sintaxis 'cisco' o 'bash' cuando sea pertinente.
+4. Mantén un tono motivador, profesional y de ingeniero de telecomunicaciones senior.`;
+
+// Heurísticas de respuesta inteligente para modo local offline
+function generateLocalResponse(message: string, labContext?: string): string {
+  const q = message.toLowerCase();
+
+  if (q.includes("ospf") || q.includes("adyacencia") || q.includes("vecino")) {
+    return `### Diagnóstico de Vecindad y Adyacencia OSPFv2
+
+Para que dos routers Cisco formen adyacencia OSPF completa (\`FULL\`), los siguientes parámetros **deben coincidir obligatoriamente** en ambos extremos:
+
+1. **Hello y Dead Timers**: Por defecto en enlaces Ethernet son 10s y 40s.
+2. **Área OSPF**: Ambos deben pertenecer a la misma área (ej. Área 0).
+3. **Máscara de subred**: En redes multiacceso Ethernet, la máscara debe ser idéntica.
+4. **MTU de interfaz**: Si el MTU es desigual, OSPF se queda atascado en estado \`EXSTART/EXCHANGE\`.
+5. **Autenticación**: Si se usa clave o hash MD5/SHA, debe ser idéntica.
+
+**Comandos clave de diagnóstico en Cisco IOS:**
+\`\`\`cisco
+Router# show ip ospf neighbor
+Router# show ip ospf interface GigabitEthernet0/0/1
+Router# debug ip ospf adj
+\`\`\`
+
+💡 **Pista para tu lab**: Verifica si alguna interfaz quedó configurada accidentalmente como \`passive-interface\` o si falta el comando \`network\` / habilitación directa en la interfaz.`;
+  }
+
+  if (q.includes("vlan") || q.includes("trunk") || q.includes("troncal") || q.includes("802.1q")) {
+    return `### Verificación de VLANs y Troncales 802.1Q
+
+En switches Cisco Catalyst, el tráfico entre switches requiere enlaces troncales con encapsulación IEEE 802.1Q:
+
+1. **VLAN Nativa**: Por defecto es la VLAN 1. Ambas puntas del enlace deben compartir la misma VLAN nativa; si no coinciden, CDP mostrará el error \`%CDP-4-NATIVE_VLAN_MISMATCH\`.
+2. **Modos DTP**: Si un extremo está en \`dynamic auto\` y el otro en \`dynamic auto\`, el puerto permanecerá en modo acceso. Para forzar troncal permanente, usa \`switchport mode trunk\` y desactiva DTP con \`switchport nonegotiate\`.
+3. **Lista de VLANs permitidas**: Revisa que la VLAN que deseas transportar esté incluida en el troncal.
+
+**Comandos clave de verificación:**
+\`\`\`cisco
+Switch# show interfaces trunk
+Switch# show vlan brief
+Switch# show running-config interface GigabitEthernet0/1
+\`\`\`
+
+💡 **Pista**: Si un host no recibe ping en la misma VLAN, verifica que el puerto de acceso esté formalmente asignado con \`switchport access vlan <ID>\`.`;
+  }
+
+  if (q.includes("subnet") || q.includes("vlsm") || q.includes("mascara") || q.includes("broadcast")) {
+    return `### Metodología para Cálculo Rápido de Subredes (VLSM)
+
+Para resolver cualquier ejercicio de subnetting en el CCNA sin calculadora:
+
+1. **Identifica el octeto de interés**:
+   - /8 a /15: 2º octeto
+   - /16 a /23: 3º octeto
+   - /24 a /30: 4º octeto
+2. **Calcula el número mágico (salto)**:
+   - Salto = $256 - \\text{Máscara en el octeto}$
+   - Por ejemplo, en /27 la máscara es 255.255.255.**224**.
+   - Salto = $256 - 224 = 32$.
+3. **Enumera las subredes en múltiplos del salto**:
+   - Subred 0: .0 a .31 (Broadcast .31, hosts .1 a .30)
+   - Subred 1: .32 a .63 (Broadcast .63, hosts .33 a .62)
+   - Subred 2: .64 a .95 (Broadcast .95, hosts .65 a .94)
+
+Puedes utilizar la suite de **8 Calculadoras** integradas en la pestaña *Calculadoras* o entrenar con ejercicios infinitos en *Práctica de Subneteo*.`;
+  }
+
+  if (q.includes("nat") || q.includes("pat") || q.includes("overload")) {
+    return `### Diagnóstico de NAT y Port Address Translation (PAT)
+
+Para que el tráfico privado salga traducido a Internet, se deben cumplir 3 condiciones:
+
+1. **Interfaces declaradas**: \`ip nat inside\` en la LAN e \`ip nat outside\` en la WAN.
+2. **ACL que coincida con el tráfico**: La ACL debe tener un \`permit\` que abarque la subred de los hosts internos.
+3. **Regla de sobrecarga (Overload)**:
+\`\`\`cisco
+Router(config)# ip nat inside source list 1 interface GigabitEthernet0/0/0 overload
+\`\`\`
+
+**Comandos de diagnóstico:**
+\`\`\`cisco
+Router# show ip nat translations
+Router# show ip nat statistics
+Router# debug ip nat
+\`\`\``;
+  }
+
+  if (q.includes("eigrp") || q.includes("dual") || q.includes("variance")) {
+    return `### Diagnóstico y Operación de EIGRP (DUAL)
+
+Para establecer vecindad EIGRP y evitar rutas en estado \`ACTIVE\`:
+
+1. **Parámetros obligatorios de vecindad**: Mismo **Autonomous System (AS)**, mismos valores **K** (\`K1=1, K3=1\` por defecto) y misma subred primaria.
+2. **Condición de Factibilidad (FC)**: Un vecino se convierte en *Feasible Successor* solo si su **Reported Distance (RD)** es estrictamente menor que tu **Feasible Distance (FD)** actual ($RD < FD$).
+3. **Balanceo desigual**: El comando \`variance <n>\` únicamente instala rutas que ya sean *Feasible Successors* cuya métrica total sea $\\le n \\times FD$.
+
+**Comandos de verificación en Cisco IOS:**
+\`\`\`cisco
+Router# show ip eigrp neighbors
+Router# show ip eigrp topology
+Router# show ip eigrp topology all-links
+Router# show ip route eigrp
+\`\`\``;
+  }
+
+  if (q.includes("bgp") || q.includes("ebgp") || q.includes("as-path") || q.includes("autonomous")) {
+    return `### Diagnóstico de Sesiones eBGP y Selección de Camino
+
+BGP utiliza **TCP puerto 179** (no UDP ni IP dedicado). Puntos críticos cuando un peer no sube:
+
+1. **Atascado en \`Idle\` o \`Active\`**: Verifica conectividad IP hacia la IP del \`neighbor\`, que no exista una ACL bloqueando TCP 179, que ambos extremos tengan configurado el \`remote-as\` correcto y que si haces peering por Loopbacks en eBGP hayas añadido \`ebgp-multihop\` y \`update-source Loopback0\`.
+2. **El prefijo no se anuncia**: En BGP, el comando \`network <red> mask <máscara>\` exige que exista una coincidencia **exacta** (red y máscara) en la tabla RIB (\`show ip route\`).
+3. **Prevención de bucles**: Si tu propio ASN aparece en el \`AS-Path\` recibido, el router descarta el prefijo automáticamente.
+
+**Comandos clave de diagnóstico:**
+\`\`\`cisco
+Router# show ip bgp summary
+Router# show ip bgp
+Router# show ip bgp neighbors <IP> advertised-routes
+\`\`\``;
+  }
+
+  if (q.includes("acl") || q.includes("ssh") || q.includes("wildcard") || q.includes("hsrp") || q.includes("stp")) {
+    return `### Pistas Rápidas de Configuración en Cisco IOS
+
+- **ACLs Extendidas**: Colócalas lo más **cerca del origen** posible. Recuerda el orden: origen primero, destino después, e implícito \`deny ip any any\` al final.
+- **Acceso SSH**: Requiere \`hostname\`, \`ip domain-name\`, \`crypto key generate rsa modulus 2048\`, \`username <u\> secret <p>\` y \`transport input ssh\` en \`line vty 0 4\`.
+- **Spanning Tree (STP)**: El Root Bridge se elige por el menor **Bridge ID** (Prioridad en múltiplos de 4096 + MAC). Usa \`spanning-tree vlan <id> root primary\`.
+- **HSRP**: Usa \`standby <grp> ip <vip>\`, \`standby <grp> priority 110\` y \`standby <grp> preempt\` en el gateway activo.
+
+\`\`\`cisco
+Router# show access-lists
+Switch# show spanning-tree
+Router# show standby brief
+\`\`\``;
+  }
+
+  if (labContext) {
+    return `### Pistas de Orientación para el Laboratorio: ${labContext}
+
+Para resolver este desafío paso a paso con éxito:
+
+1. **Revisa la tabla de direccionamiento**: Confirma que cada interfaz física o subinterfaz tenga configurada la IP y máscara exacta indicada en la guía.
+2. **Verifica el estado físico**: Ejecuta \`show ip interface brief\` para comprobar que los puertos estén en estado \`up/up\`. Si alguno está \`administratively down\`, ingresa a la interfaz y ejecuta \`no shutdown\`.
+3. **Comprueba conectividad de salto a salto**: Haz ping a la IP del vecino directo antes de probar rutas lejanas.
+4. **Verifica la tabla de rutas**: Con \`show ip route\` comprueba si existe una ruta específica o ruta por defecto hacia la red remota.
+
+¿En qué dispositivo o tarea específica estás atascado? Cuéntame qué salida te muestra la consola y te daré la siguiente pista.`;
+  }
+
+  return `### Asistente Técnico NetworkStudio
+
+¡Hola! Estoy listo para asistirte en cualquier tema de tu preparación CCNA, CCNP, FortiGate o Linux:
+
+- **Dudas conceptuales**: Modelos OSI/TCP-IP, IPv4/IPv6, STP, OSPF, EIGRP, ACLs, NAT, QoS, SDN, REST APIs.
+- **Pistas en Laboratorios**: Si estás realizando alguno de los 28 labs prácticos en GNS3, dime en qué paso te encuentras y analizaremos la configuración.
+- **Explicación de Comandos**: Sintaxis de Cisco IOS, flags de verificación y análisis de salidas \`show\`.
+
+¿Qué tema o laboratorio deseas repasar hoy?`;
+}
+
+function formatLabContext(labContext: any): string {
+  if (!labContext) return "Ninguno (consulta general)";
+  if (typeof labContext === "string") return labContext;
+  try {
+    const parts: string[] = [];
+    if (labContext.title) parts.push(`Laboratorio: ${labContext.title} (${labContext.slug || ""})`);
+    if (Array.isArray(labContext.tasks) && labContext.tasks.length > 0) {
+      parts.push(`Tareas:\n${labContext.tasks.map((t: string, i: number) => `${i + 1}. ${t}`).join("\n")}`);
+    }
+    if (Array.isArray(labContext.addressing) && labContext.addressing.length > 0) {
+      parts.push(
+        `Direccionamiento:\n${labContext.addressing
+          .map((a: any) => `- ${a.device} ${a.interface}: ${a.ip}${a.gateway ? ` (gw ${a.gateway})` : ""}`)
+          .join("\n")}`
+      );
+    }
+    if (labContext.evalResult) {
+      const failed = (labContext.evalResult.results || []).filter((r: any) => !r.passed);
+      parts.push(
+        `Última evaluación: ${labContext.evalResult.percentage}% (${labContext.evalResult.earnedPoints}/${labContext.evalResult.totalPoints} pts).`
+      );
+      if (failed.length > 0) {
+        parts.push(
+          `Checks fallidos:\n${failed
+            .map((f: any) => `- ${f.device} (${f.command}): faltan [${(f.missing || []).join(", ")}]`)
+            .join("\n")}`
+        );
+      }
+    }
+    return parts.join("\n\n");
+  } catch {
+    return JSON.stringify(labContext);
+  }
+}
+
+async function callOllama(
+  baseUrl: string,
+  preferredModel: string,
+  systemContent: string,
+  history: any[],
+  message: string
+): Promise<{ reply: string; model: string } | null> {
+  let targetModel = preferredModel.trim();
+
+  if (!targetModel) {
+    try {
+      const tagsRes = await fetch(`${baseUrl}/api/tags`, {
+        signal: AbortSignal.timeout(2500),
+        cache: "no-store",
+      });
+      if (!tagsRes.ok) return null;
+      const tagsData = await tagsRes.json();
+      targetModel = tagsData.models?.[0]?.name || "";
+    } catch {
+      return null;
+    }
+  }
+
+  if (!targetModel) return null;
+
+  const messages = [
+    { role: "system", content: systemContent },
+    ...history.map((m: any) => ({
+      role: m.sender === "user" ? "user" : "assistant",
+      content: m.text,
+    })),
+    { role: "user", content: message },
+  ];
+
+  const res = await fetch(`${baseUrl}/api/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(45000),
+    body: JSON.stringify({
+      model: targetModel,
+      messages,
+      stream: false,
+      options: { temperature: 0.3 },
+    }),
+  });
+
+  if (!res.ok) return null;
+  const data = await res.json();
+  const reply = data.message?.content;
+  if (!reply) return null;
+  return { reply, model: targetModel };
+}
+
+async function callGemini(
+  apiKey: string,
+  model: string,
+  systemContent: string,
+  history: any[],
+  message: string
+): Promise<{ reply: string; model: string } | null> {
+  const contents = [
+    { role: "user", parts: [{ text: systemContent }] },
+    ...history.map((m: any) => ({
+      role: m.sender === "user" ? "user" : "model",
+      parts: [{ text: m.text }],
+    })),
+    { role: "user", parts: [{ text: message }] },
+  ];
+
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${apiKey}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(30000),
+      body: JSON.stringify({ contents }),
+    }
+  );
+
+  if (!res.ok) return null;
+  const geminiData = await res.json();
+  const reply = geminiData.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!reply) return null;
+  return { reply, model };
+}
+
+export async function POST(req: Request) {
+  try {
+    const body = await req.json();
+    const message: string = body.message || body.prompt || "";
+    const { labContext, conversationHistory = [] } = body;
+
+    if (!message) {
+      return NextResponse.json({ error: "Message is required" }, { status: 400 });
+    }
+
+    const config = readAiConfig();
+    const ctxText = formatLabContext(labContext);
+    const systemContent = `${SYSTEM_PROMPT}\n\nContexto del laboratorio activo:\n${ctxText}`;
+    const apiKey = config.geminiApiKey || "";
+
+    // 1. Ollama explícito o primero en modo Auto
+    if (config.provider === "ollama" || config.provider === "auto") {
+      try {
+        const ollamaOut = await callOllama(
+          config.ollamaBaseUrl,
+          config.ollamaModel,
+          systemContent,
+          conversationHistory,
+          message
+        );
+        if (ollamaOut) {
+          return NextResponse.json({
+            reply: ollamaOut.reply,
+            provider: "ollama",
+            model: ollamaOut.model,
+          });
+        }
+      } catch (ollamaErr) {
+        console.warn("Ollama call failed:", ollamaErr);
+      }
+    }
+
+    // 2. Gemini explícito o segundo en modo Auto
+    if ((config.provider === "gemini" || config.provider === "auto") && apiKey) {
+      try {
+        const geminiOut = await callGemini(
+          apiKey,
+          config.geminiModel,
+          systemContent,
+          conversationHistory,
+          message
+        );
+        if (geminiOut) {
+          return NextResponse.json({
+            reply: geminiOut.reply,
+            provider: "gemini",
+            model: geminiOut.model,
+          });
+        }
+      } catch (geminiErr) {
+        console.warn("Gemini API call failed:", geminiErr);
+      }
+    }
+
+    // 3. Fallback a motor heurístico local de alta fidelidad
+    const reply = generateLocalResponse(
+      message,
+      typeof labContext === "string" ? labContext : labContext?.title
+    );
+    return NextResponse.json({
+      reply,
+      provider: "local-heuristic",
+      model: "motor-heuristico-cisco",
+    });
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}

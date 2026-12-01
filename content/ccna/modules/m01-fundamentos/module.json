@@ -1,0 +1,9 @@
+{
+  "slug": "m01-fundamentos",
+  "order": 1,
+  "title": "Fundamentos de red",
+  "domain": "1.0 Network Fundamentals",
+  "weight": "20%",
+  "description": "Componentes, modelos de referencia, Ethernet, direccionamiento IPv4 e IPv6, routing y arquitecturas de red.",
+  "accent": "#38f0c8"
+}

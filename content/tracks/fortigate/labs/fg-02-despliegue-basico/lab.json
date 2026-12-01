@@ -1,0 +1,119 @@
+{
+  "slug": "fg-02-despliegue-basico",
+  "order": 2,
+  "module": "fg-m1-fundamentos",
+  "title": "FortiGate: despliegue, ruta estática y política NAT",
+  "level": "básico",
+  "duration": 35,
+  "summary": "Configura enrutamiento estático por defecto hacia el ISP, DNS del sistema y la primera política Firewall LAN-to-WAN con NAT sobrecargado.",
+  "examTopics": [
+    "Static Routing",
+    "Firewall Policy",
+    "Source NAT"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "admin",
+    "pass": ""
+  },
+  "devices": [
+    {
+      "name": "FGT1",
+      "template": "fortigate",
+      "x": 0,
+      "y": -60
+    },
+    {
+      "name": "ISP-R1",
+      "template": "vios-l3",
+      "x": -180,
+      "y": 90
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": 180,
+      "y": 90
+    }
+  ],
+  "links": [
+    {
+      "a": "FGT1",
+      "aPort": 0,
+      "b": "ISP-R1",
+      "bPort": 0
+    },
+    {
+      "a": "FGT1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FGT1",
+      "interface": "port1",
+      "ip": "203.0.113.2/30"
+    },
+    {
+      "device": "FGT1",
+      "interface": "port2",
+      "ip": "172.16.10.1/24"
+    },
+    {
+      "device": "ISP-R1",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.1/30"
+    },
+    {
+      "device": "ISP-R1",
+      "interface": "Lo0",
+      "ip": "8.8.8.8/32"
+    },
+    {
+      "device": "PC1",
+      "interface": "eth0",
+      "ip": "172.16.10.10/24",
+      "gateway": "172.16.10.1"
+    }
+  ],
+  "tasks": [
+    "Configura port1 (203.0.113.2/30) y port2 (172.16.10.1/24) en FGT1.",
+    "Crea la ruta estática por defecto 0.0.0.0/0 apuntando al gateway 203.0.113.1.",
+    "Configura en ISP-R1 Gi0/0 (203.0.113.1/30) y Loopback0 (8.8.8.8/32) simulando Internet.",
+    "Crea una política Firewall 'LAN-TO-WAN' de port2 hacia port1 con action accept y nat enable.",
+    "Comprueba desde PC1 conectividad ICMP hacia 8.8.8.8."
+  ],
+  "checks": [
+    {
+      "device": "FGT1",
+      "command": "show router static",
+      "contains": [
+        "203.0.113.1",
+        "port1"
+      ],
+      "points": 30
+    },
+    {
+      "device": "FGT1",
+      "command": "show firewall policy",
+      "contains": [
+        "port2",
+        "port1",
+        "accept",
+        "nat enable"
+      ],
+      "points": 40
+    },
+    {
+      "device": "ISP-R1",
+      "command": "show ip interface brief",
+      "contains": [
+        "203.0.113.1",
+        "8.8.8.8"
+      ],
+      "points": 30
+    }
+  ]
+}

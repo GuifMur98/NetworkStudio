@@ -1,0 +1,63 @@
+{
+  "slug": "lnx-14-chrony-tuned",
+  "order": 14,
+  "module": "lnx-m2-rhcsa",
+  "title": "Hora del sistema, chrony y perfiles tuned",
+  "level": "intermedio",
+  "duration": 30,
+  "summary": "Sincroniza reloj NTP con chronyc, ajusta zona horaria con timedatectl y optimiza rendimiento con tuned.",
+  "examTopics": [
+    "timedatectl",
+    "chronyc",
+    "tuned-adm"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "SRV1",
+      "template": "noble-linux",
+      "x": -110,
+      "y": 0
+    },
+    {
+      "name": "GW1",
+      "template": "vios-l3",
+      "x": 120,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SRV1",
+      "aPort": 0,
+      "b": "GW1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SRV1",
+      "interface": "ens3",
+      "ip": "192.168.100.10/24"
+    }
+  ],
+  "tasks": [
+    "Establece la zona horaria a America/Mexico_City (o UTC) con timedatectl.",
+    "Activa perfil throughput-performance o virtual-guest en tuned-adm (si está instalado)."
+  ],
+  "checks": [
+    {
+      "device": "SRV1",
+      "command": "timedatectl show -p Timezone",
+      "contains": [
+        "Timezone="
+      ],
+      "points": 100
+    }
+  ]
+}

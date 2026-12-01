@@ -1,0 +1,134 @@
+{
+  "slug": "lab-20-acl-extendida",
+  "order": 20,
+  "module": "m05-seguridad",
+  "title": "Listas de control de acceso extendidas",
+  "level": "Intermedio",
+  "duration": 50,
+  "summary": "Crea y aplica una ACL extendida nombrada para filtrar selectivamente tráfico web HTTP/HTTPS e ICMP según dirección origen, destino y puerto de capa 4.",
+  "examTopics": [
+    "5.1",
+    "5.2"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": -160,
+      "y": 120
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -240,
+      "y": 220
+    },
+    {
+      "name": "PC2",
+      "template": "vpcs",
+      "x": -80,
+      "y": 220
+    },
+    {
+      "name": "SERVER",
+      "template": "vios-l3",
+      "x": 160,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "SERVER",
+      "bPort": 0
+    },
+    {
+      "a": "R1",
+      "aPort": 1,
+      "b": "SW1",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 2,
+      "b": "PC2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "172.16.1.1/24"
+    },
+    {
+      "device": "R1",
+      "interface": "Gi0/1",
+      "ip": "192.168.1.1/24"
+    },
+    {
+      "device": "SERVER",
+      "interface": "Gi0/0",
+      "ip": "172.16.1.10/24"
+    },
+    {
+      "device": "PC1",
+      "interface": "Ethernet0",
+      "ip": "192.168.1.10/24",
+      "gateway": "192.168.1.1"
+    },
+    {
+      "device": "PC2",
+      "interface": "Ethernet0",
+      "ip": "192.168.1.20/24",
+      "gateway": "192.168.1.1"
+    }
+  ],
+  "tasks": [
+    "Configurar direccionamiento IP y rutas en R1 y SERVER.",
+    "Crear una ACL extendida nombrada 'FILTRO_SERVIDORES' en R1.",
+    "Regla 1: Permitir tráfico web HTTP (puerto 80) y HTTPS (puerto 443) desde toda la LAN 192.168.1.0/24 hacia SERVER (172.16.1.10).",
+    "Regla 2: Permitir tráfico ICMP (echo, echo-reply) únicamente desde el host administrativo PC1 (192.168.1.10).",
+    "Regla 3: Denegar explícitamente cualquier otro tráfico con registro (deny ip any any log).",
+    "Aplicar la ACL en la dirección adecuada (inbound en Gi0/1 o outbound en Gi0/0).",
+    "Verificar con pings y show access-lists los contadores de coincidencias (matches)."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show access-lists FILTRO_SERVIDORES",
+      "contains": [
+        "permit tcp 192.168.1.0 0.0.0.255 host 172.16.1.10 eq www",
+        "permit icmp host 192.168.1.10 host 172.16.1.10"
+      ],
+      "points": 30
+    },
+    {
+      "device": "R1",
+      "command": "show running-config interface GigabitEthernet0/1",
+      "contains": [
+        "ip access-group FILTRO_SERVIDORES in"
+      ],
+      "points": 20
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

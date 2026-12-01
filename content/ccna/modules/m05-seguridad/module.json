@@ -1,0 +1,9 @@
+{
+  "slug": "m05-seguridad",
+  "order": 5,
+  "title": "Fundamentos de seguridad",
+  "domain": "5.0 Security Fundamentals",
+  "weight": "15%",
+  "description": "Amenazas, hardening, AAA, ACLs, seguridad de capa 2, VPN y seguridad inalámbrica.",
+  "accent": "#fb7185"
+}

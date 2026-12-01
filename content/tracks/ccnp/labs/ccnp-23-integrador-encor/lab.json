@@ -1,0 +1,115 @@
+{
+  "slug": "ccnp-23-integrador-encor",
+  "order": 23,
+  "module": "ccnp-m3-auto",
+  "title": "Proyecto Integrador ENCOR: BGP + OSPF + QoS + HSRP + VRF",
+  "level": "avanzado",
+  "duration": 60,
+  "summary": "Laboratorio práctico nivel CCNP sobre Proyecto Integrador ENCOR: BGP + OSPF + QoS + HSRP + VRF desplegado en topología multi-nodo GNS3.",
+  "examTopics": [
+    "ENCOR Capstone"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "PE1",
+      "template": "vios-l3",
+      "x": -180,
+      "y": 0
+    },
+    {
+      "name": "P1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -110
+    },
+    {
+      "name": "P2",
+      "template": "vios-l3",
+      "x": 0,
+      "y": 110
+    },
+    {
+      "name": "PE2",
+      "template": "vios-l3",
+      "x": 180,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "PE1",
+      "aPort": 0,
+      "b": "P1",
+      "bPort": 0
+    },
+    {
+      "a": "PE1",
+      "aPort": 1,
+      "b": "P2",
+      "bPort": 0
+    },
+    {
+      "a": "P1",
+      "aPort": 1,
+      "b": "PE2",
+      "bPort": 0
+    },
+    {
+      "a": "P2",
+      "aPort": 1,
+      "b": "PE2",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "PE1",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.23.1.1/30"
+    },
+    {
+      "device": "P1",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.23.2.1/30"
+    },
+    {
+      "device": "P2",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.23.3.1/30"
+    },
+    {
+      "device": "PE2",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.23.4.1/30"
+    }
+  ],
+  "tasks": [
+    "Configura direccionamiento IP de núcleo y Loopbacks para Proyecto Integrador ENCOR: BGP + OSPF + QoS + HSRP + VRF.",
+    "Implementa la configuración principal de ENCOR Capstone.",
+    "Valida las tablas de enrutamiento, sesiones y políticas con comandos show en el Evaluador."
+  ],
+  "checks": [
+    {
+      "device": "PE1",
+      "command": "show ip ospf neighbor",
+      "contains": [
+        "FULL"
+      ],
+      "points": 50
+    },
+    {
+      "device": "PE1",
+      "command": "show vrf",
+      "contains": [
+        "CORP"
+      ],
+      "points": 50
+    }
+  ]
+}

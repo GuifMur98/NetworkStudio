@@ -1,0 +1,40 @@
+{
+  "slug": "lab-01-configuracion-basica",
+  "order": 1,
+  "module": "m01-fundamentos",
+  "title": "Configuración básica y verificación de un router y un switch",
+  "level": "Inicial",
+  "duration": 45,
+  "summary": "Arranca un router, un switch y una PC en GNS3. Configura hostname, contraseñas, direccionamiento y verifica conectividad extremo a extremo.",
+  "examTopics": ["1.1", "1.3", "1.10"],
+  "credentials": { "enable": "class", "line": "cisco" },
+  "devices": [
+    { "name": "R1", "template": "vios-l3", "x": -180, "y": 0 },
+    { "name": "SW1", "template": "vios-l2", "x": 0, "y": 0 },
+    { "name": "PC1", "template": "vpcs", "x": 190, "y": 0 }
+  ],
+  "links": [
+    { "a": "R1", "aPort": 0, "b": "SW1", "bPort": 0 },
+    { "a": "SW1", "aPort": 1, "b": "PC1", "bPort": 0 }
+  ],
+  "addressing": [
+    { "device": "R1", "interface": "Gi0/0", "ip": "192.168.10.1/24" },
+    { "device": "PC1", "interface": "Ethernet0", "ip": "192.168.10.10/24", "gateway": "192.168.10.1" }
+  ],
+  "tasks": [
+    "Configurar hostname R1 y SW1, enable secret class y contraseña cisco en consola y vty.",
+    "Cifrar las contraseñas en texto claro y agregar un banner de acceso autorizado.",
+    "Asignar 192.168.10.1/24 a Gi0/0 de R1 y habilitar la interfaz.",
+    "Configurar PC1 con 192.168.10.10/24 y gateway 192.168.10.1.",
+    "Guardar la configuración y verificar con ping y show ip interface brief."
+  ],
+  "checks": [
+    { "device": "R1", "command": "show running-config | include hostname", "contains": ["hostname R1"], "points": 10 },
+    { "device": "R1", "command": "show running-config | include enable secret", "contains": ["enable secret"], "points": 10 },
+    { "device": "R1", "command": "show ip interface brief", "contains": ["192.168.10.1", "up"], "points": 10 },
+    { "device": "SW1", "command": "show running-config | include hostname", "contains": ["hostname SW1"], "points": 10 },
+    { "device": "PC1", "command": "show ip", "contains": ["192.168.10.10", "192.168.10.1"], "points": 10 }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

@@ -1,0 +1,95 @@
+{
+  "slug": "lab-21-port-security",
+  "order": 21,
+  "module": "m05-seguridad",
+  "title": "Port Security y mitigación en capa 2",
+  "level": "Inicial",
+  "duration": 40,
+  "summary": "Asegura puertos de acceso en un switch Cisco limitando el número máximo de direcciones MAC, habilitando aprendizaje MAC Sticky y configurando acciones de violación.",
+  "examTopics": [
+    "5.3",
+    "5.4"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "devices": [
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -140,
+      "y": 140
+    },
+    {
+      "name": "ROUTER-ROQUE",
+      "template": "vpcs",
+      "x": 140,
+      "y": 140
+    }
+  ],
+  "links": [
+    {
+      "a": "SW1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 2,
+      "b": "ROUTER-ROQUE",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SW1",
+      "interface": "VLAN1",
+      "ip": "192.168.1.2/24"
+    },
+    {
+      "device": "PC1",
+      "interface": "Ethernet0",
+      "ip": "192.168.1.10/24"
+    }
+  ],
+  "tasks": [
+    "Configurar Gi0/1 en SW1 como puerto estático de acceso (switchport mode access).",
+    "Habilitar Port Security en la interfaz con switchport port-security.",
+    "Configurar un máximo de 1 dirección MAC permitida (maximum 1).",
+    "Habilitar aprendizaje dinámico persistente con switchport port-security mac-address sticky.",
+    "Configurar el modo de violación como 'restrict' o 'shutdown'.",
+    "Generar tráfico desde PC1 para que SW1 aprenda su MAC sticky.",
+    "Verificar el estado del puerto con show port-security interface GigabitEthernet0/1."
+  ],
+  "checks": [
+    {
+      "device": "SW1",
+      "command": "show port-security interface GigabitEthernet0/1",
+      "contains": [
+        "Port Security              : Enabled",
+        "Port Status                : Secure",
+        "Violation Mode             : Restrict"
+      ],
+      "points": 30
+    },
+    {
+      "device": "SW1",
+      "command": "show port-security address",
+      "contains": [
+        "Sticky",
+        "Gi0/1"
+      ],
+      "points": 20
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

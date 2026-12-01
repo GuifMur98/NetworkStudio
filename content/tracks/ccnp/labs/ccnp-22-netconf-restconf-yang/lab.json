@@ -1,0 +1,69 @@
+{
+  "slug": "ccnp-22-netconf-restconf-yang",
+  "order": 22,
+  "module": "ccnp-m3-auto",
+  "title": "NETCONF y RESTCONF: configura el router con modelos YANG",
+  "level": "avanzado",
+  "duration": 45,
+  "summary": "Laboratorio práctico nivel CCNP sobre NETCONF y RESTCONF: configura el router con modelos YANG desplegado en topología multi-nodo GNS3.",
+  "examTopics": [
+    "NETCONF",
+    "RESTCONF",
+    "YANG"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "CTRL-LINUX",
+      "template": "noble-linux",
+      "x": -120,
+      "y": 0
+    },
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": 120,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "CTRL-LINUX",
+      "aPort": 0,
+      "b": "R1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "CTRL-LINUX",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.22.1.1/30"
+    },
+    {
+      "device": "R1",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.22.2.1/30"
+    }
+  ],
+  "tasks": [
+    "Configura direccionamiento IP de núcleo y Loopbacks para NETCONF y RESTCONF: configura el router con modelos YANG.",
+    "Implementa la configuración principal de NETCONF, RESTCONF, YANG.",
+    "Valida las tablas de enrutamiento, sesiones y políticas con comandos show en el Evaluador."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show running-config | include netconf|restconf|http",
+      "contains": [
+        "ip http secure-server"
+      ],
+      "points": 100
+    }
+  ]
+}

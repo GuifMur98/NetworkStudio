@@ -1,0 +1,84 @@
+{
+  "slug": "lab-22-acceso-remoto-ssh",
+  "order": 22,
+  "module": "m05-seguridad",
+  "title": "Acceso remoto seguro con SSH",
+  "level": "Inicial",
+  "duration": 40,
+  "summary": "Reemplaza el protocolo inseguro Telnet implementando SSH versión 2 con par de llaves criptográficas RSA de 2048 bits, usuario local cifrado y control de líneas VTY.",
+  "examTopics": [
+    "5.5"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco",
+    "user": "admin",
+    "pass": "Cisco123!"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -140,
+      "y": 0
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": 140,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "PC1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "192.168.1.1/24"
+    },
+    {
+      "device": "PC1",
+      "interface": "Ethernet0",
+      "ip": "192.168.1.10/24",
+      "gateway": "192.168.1.1"
+    }
+  ],
+  "tasks": [
+    "Configurar hostname R1 y un nombre de dominio IP con ip domain-name networkstudio.local.",
+    "Crear un usuario administrativo local con contraseña segura con algoritmo scrypt: username admin algorithm-type scrypt secret Cisco123!.",
+    "Generar un par de llaves asimétricas RSA de 2048 bits con crypto key generate rsa modulus 2048.",
+    "Forzar el uso de SSH versión 2 con ip ssh version 2.",
+    "Configurar las líneas VTY 0 a 4 para autenticación local (login local) y restringir el transporte solo a SSH (transport input ssh).",
+    "Verificar la configuración con show ip ssh y comprobar la conexión SSH."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show ip ssh",
+      "contains": [
+        "SSH Enabled - version 2.0",
+        "Authentication timeout",
+        "Authentication retries"
+      ],
+      "points": 30
+    },
+    {
+      "device": "R1",
+      "command": "show running-config | section line vty",
+      "contains": [
+        "transport input ssh",
+        "login local"
+      ],
+      "points": 20
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

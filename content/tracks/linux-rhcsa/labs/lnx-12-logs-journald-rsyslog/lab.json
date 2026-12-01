@@ -1,0 +1,63 @@
+{
+  "slug": "lnx-12-logs-journald-rsyslog",
+  "order": 12,
+  "module": "lnx-m2-rhcsa",
+  "title": "Logs persistentes: journald y rsyslog",
+  "level": "intermedio",
+  "duration": 30,
+  "summary": "Configura almacenamiento persistente para systemd-journald y reglas rsyslog por facility.",
+  "examTopics": [
+    "journalctl",
+    "rsyslog.d"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "SRV1",
+      "template": "noble-linux",
+      "x": -110,
+      "y": 0
+    },
+    {
+      "name": "GW1",
+      "template": "vios-l3",
+      "x": 120,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SRV1",
+      "aPort": 0,
+      "b": "GW1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SRV1",
+      "interface": "ens3",
+      "ip": "192.168.100.10/24"
+    }
+  ],
+  "tasks": [
+    "Configura Storage=persistent en /etc/systemd/journald.conf (o drop-in).",
+    "Crea /etc/rsyslog.d/90-local4.conf enviando local4.* a /var/log/netstudio.log."
+  ],
+  "checks": [
+    {
+      "device": "SRV1",
+      "command": "cat /etc/rsyslog.d/90-local4.conf",
+      "contains": [
+        "local4.*",
+        "/var/log/netstudio.log"
+      ],
+      "points": 100
+    }
+  ]
+}

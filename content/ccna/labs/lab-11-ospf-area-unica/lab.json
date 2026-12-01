@@ -1,0 +1,145 @@
+{
+  "slug": "lab-11-ospf-area-unica",
+  "order": 11,
+  "module": "m03-conectividad-ip",
+  "title": "OSPFv2 de área única",
+  "level": "Inicial",
+  "duration": 50,
+  "summary": "Implementa OSPFv2 de área 0 entre tres routers Cisco. Configura router-id manual, interfaces pasivas, métricas de costo y verifica la elección de DR/BDR.",
+  "examTopics": [
+    "3.4"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -160,
+      "y": 0
+    },
+    {
+      "name": "R2",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -120
+    },
+    {
+      "name": "R3",
+      "template": "vios-l3",
+      "x": 160,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "R2",
+      "bPort": 0
+    },
+    {
+      "a": "R2",
+      "aPort": 1,
+      "b": "R3",
+      "bPort": 0
+    },
+    {
+      "a": "R1",
+      "aPort": 1,
+      "b": "R3",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "10.0.12.1/30"
+    },
+    {
+      "device": "R1",
+      "interface": "Gi0/1",
+      "ip": "10.0.13.1/30"
+    },
+    {
+      "device": "R1",
+      "interface": "Loopback0",
+      "ip": "192.168.1.1/24"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/0",
+      "ip": "10.0.12.2/30"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/1",
+      "ip": "10.0.23.1/30"
+    },
+    {
+      "device": "R2",
+      "interface": "Loopback0",
+      "ip": "192.168.2.1/24"
+    },
+    {
+      "device": "R3",
+      "interface": "Gi0/0",
+      "ip": "10.0.23.2/30"
+    },
+    {
+      "device": "R3",
+      "interface": "Gi0/1",
+      "ip": "10.0.13.2/30"
+    },
+    {
+      "device": "R3",
+      "interface": "Loopback0",
+      "ip": "192.168.3.1/24"
+    }
+  ],
+  "tasks": [
+    "Configurar direccionamiento IP en interfaces GigabitEthernet y Loopback0 de R1, R2 y R3.",
+    "Habilitar el proceso OSPF 1 en cada router con Router-ID explícito (1.1.1.1, 2.2.2.2 y 3.3.3.3).",
+    "Publicar las redes en el Área 0 utilizando comandos network con wildcard mask.",
+    "Configurar Loopback0 como passive-interface en los tres routers.",
+    "Ajustar el ancho de banda de referencia a 1000 Mbps (auto-cost reference-bandwidth 1000) de manera consistente.",
+    "Verificar adyacencias OSPF con show ip ospf neighbor y tablas de enrutamiento con show ip route ospf."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show ip ospf neighbor",
+      "contains": [
+        "2.2.2.2",
+        "3.3.3.3",
+        "FULL"
+      ],
+      "points": 20
+    },
+    {
+      "device": "R1",
+      "command": "show ip route ospf",
+      "contains": [
+        "192.168.2.0/24",
+        "192.168.3.0/24",
+        "10.0.23.0/30"
+      ],
+      "points": 15
+    },
+    {
+      "device": "R2",
+      "command": "show ip ospf neighbor",
+      "contains": [
+        "1.1.1.1",
+        "3.3.3.3",
+        "FULL"
+      ],
+      "points": 15
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

@@ -1,0 +1,113 @@
+{
+  "slug": "lab-23-seguridad-dhcp-snooping-dai",
+  "order": 23,
+  "module": "m05-seguridad",
+  "title": "Seguridad de DHCP y ARP (DHCP Snooping + DAI)",
+  "level": "Avanzado",
+  "duration": 55,
+  "summary": "Mitiga ataques de Rogue DHCP Server y ARP Spoofing/Poisoning implementando DHCP Snooping, puertos confiables y Dynamic ARP Inspection (DAI) en switches Cisco.",
+  "examTopics": [
+    "5.6"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "devices": [
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "R1-DHCP",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -120
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -140,
+      "y": 140
+    },
+    {
+      "name": "PC2",
+      "template": "vpcs",
+      "x": 140,
+      "y": 140
+    }
+  ],
+  "links": [
+    {
+      "a": "SW1",
+      "aPort": 0,
+      "b": "R1-DHCP",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 2,
+      "b": "PC2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1-DHCP",
+      "interface": "Gi0/0",
+      "ip": "192.168.10.1/24"
+    },
+    {
+      "device": "PC1",
+      "interface": "Ethernet0",
+      "ip": "DHCP",
+      "gateway": "192.168.10.1"
+    },
+    {
+      "device": "PC2",
+      "interface": "Ethernet0",
+      "ip": "DHCP",
+      "gateway": "192.168.10.1"
+    }
+  ],
+  "tasks": [
+    "Habilitar DHCP Snooping globalmente en SW1 con ip dhcp snooping.",
+    "Habilitar DHCP Snooping específicamente para la VLAN 10 con ip dhcp snooping vlan 10.",
+    "Configurar el puerto Gi0/0 que conecta al servidor legítimo como puerto confiable: ip dhcp snooping trust.",
+    "Deshabilitar la inserción de la opción 82 si los clientes no son compatibles con ip dhcp snooping information option (o no ip dhcp snooping information option).",
+    "Habilitar Dynamic ARP Inspection para la VLAN 10 con ip arp inspection vlan 10.",
+    "Configurar Gi0/0 como puerto confiable para ARP con ip arp inspection trust.",
+    "Verificar la base de datos de vinculaciones con show ip dhcp snooping binding y estadísticas con show ip arp inspection."
+  ],
+  "checks": [
+    {
+      "device": "SW1",
+      "command": "show ip dhcp snooping",
+      "contains": [
+        "Switch DHCP snooping is: enabled",
+        "DHCP snooping is configured on following VLANs: 10",
+        "FastEthernet/GigabitEthernet0/0 ... yes"
+      ],
+      "points": 25
+    },
+    {
+      "device": "SW1",
+      "command": "show ip arp inspection vlan 10",
+      "contains": [
+        "Vlan 10",
+        "Enabled"
+      ],
+      "points": 25
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

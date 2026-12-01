@@ -1,0 +1,93 @@
+{
+  "slug": "ccnp-10-hsrp-vrrp-glbp",
+  "order": 10,
+  "module": "ccnp-m2-infra",
+  "title": "Redundancia FHRP: HSRPv2 y VRRPv3 con Track de Uplink",
+  "level": "avanzado",
+  "duration": 35,
+  "summary": "Laboratorio práctico nivel CCNP sobre Redundancia FHRP: HSRPv2 y VRRPv3 con Track de Uplink desplegado en topología multi-nodo GNS3.",
+  "examTopics": [
+    "HSRPv2",
+    "VRRP",
+    "Object Tracking"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -180,
+      "y": 40
+    },
+    {
+      "name": "R2",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -110
+    },
+    {
+      "name": "R3",
+      "template": "vios-l3",
+      "x": 180,
+      "y": 40
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "R2",
+      "bPort": 0
+    },
+    {
+      "a": "R2",
+      "aPort": 1,
+      "b": "R3",
+      "bPort": 0
+    },
+    {
+      "a": "R1",
+      "aPort": 1,
+      "b": "R3",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.10.1.1/30"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.10.2.1/30"
+    },
+    {
+      "device": "R3",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.10.3.1/30"
+    }
+  ],
+  "tasks": [
+    "Configura direccionamiento IP de núcleo y Loopbacks para Redundancia FHRP: HSRPv2 y VRRPv3 con Track de Uplink.",
+    "Implementa la configuración principal de HSRPv2, VRRP, Object Tracking.",
+    "Valida las tablas de enrutamiento, sesiones y políticas con comandos show en el Evaluador."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show standby brief",
+      "contains": [
+        "Active",
+        "10"
+      ],
+      "points": 100
+    }
+  ]
+}

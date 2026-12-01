@@ -1,0 +1,138 @@
+{
+  "slug": "fg-06-vpn-ipsec",
+  "order": 6,
+  "module": "fg-m2-servicios-avanzado",
+  "title": "FortiGate: VPN IPsec sitio a sitio",
+  "level": "avanzado",
+  "duration": 45,
+  "summary": "Construye un túnel VPN IPsec Site-to-Site basado en ruta (Route-Based) entre FGT-HQ y FGT-BR con IKE Phase 1/2 y políticas sin NAT.",
+  "examTopics": [
+    "IPsec Phase 1/2",
+    "Route-Based VPN",
+    "Tunnel Interface"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "admin",
+    "pass": ""
+  },
+  "devices": [
+    {
+      "name": "FGT-HQ",
+      "template": "fortigate",
+      "x": -150,
+      "y": -50
+    },
+    {
+      "name": "ISP",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -140
+    },
+    {
+      "name": "FGT-BR",
+      "template": "fortigate",
+      "x": 150,
+      "y": -50
+    },
+    {
+      "name": "PC-HQ",
+      "template": "vpcs",
+      "x": -150,
+      "y": 110
+    },
+    {
+      "name": "PC-BR",
+      "template": "vpcs",
+      "x": 150,
+      "y": 110
+    }
+  ],
+  "links": [
+    {
+      "a": "FGT-HQ",
+      "aPort": 0,
+      "b": "ISP",
+      "bPort": 0
+    },
+    {
+      "a": "FGT-BR",
+      "aPort": 0,
+      "b": "ISP",
+      "bPort": 1
+    },
+    {
+      "a": "FGT-HQ",
+      "aPort": 1,
+      "b": "PC-HQ",
+      "bPort": 0
+    },
+    {
+      "a": "FGT-BR",
+      "aPort": 1,
+      "b": "PC-BR",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FGT-HQ",
+      "interface": "port1 (WAN)",
+      "ip": "198.51.100.2/30"
+    },
+    {
+      "device": "FGT-HQ",
+      "interface": "port2 (LAN)",
+      "ip": "10.1.0.1/24"
+    },
+    {
+      "device": "FGT-BR",
+      "interface": "port1 (WAN)",
+      "ip": "203.0.113.2/30"
+    },
+    {
+      "device": "FGT-BR",
+      "interface": "port2 (LAN)",
+      "ip": "10.2.0.1/24"
+    },
+    {
+      "device": "ISP",
+      "interface": "Gi0/0 / Gi0/1",
+      "ip": "198.51.100.1 / 203.0.113.1"
+    }
+  ],
+  "tasks": [
+    "Configura direccionamiento WAN/LAN en FGT-HQ, FGT-BR e ISP.",
+    "Define phase1-interface 'VPN-TO-BR' en FGT-HQ hacia remote-gw 203.0.113.2 (y simétrico en FGT-BR hacia 198.51.100.2).",
+    "Define phase2-interface con selectores 10.1.0.0/24 <-> 10.2.0.0/24 (Nota: en FortiOS evaluación usa des-md5/des-sha1 si AES está limitado).",
+    "Agrega ruta estática hacia la LAN remota por la interfaz del túnel VPN y políticas bidireccionales sin NAT."
+  ],
+  "checks": [
+    {
+      "device": "FGT-HQ",
+      "command": "show vpn ipsec phase1-interface",
+      "contains": [
+        "VPN-TO-BR",
+        "203.0.113.2"
+      ],
+      "points": 35
+    },
+    {
+      "device": "FGT-BR",
+      "command": "show vpn ipsec phase1-interface",
+      "contains": [
+        "VPN-TO-HQ",
+        "198.51.100.2"
+      ],
+      "points": 35
+    },
+    {
+      "device": "FGT-HQ",
+      "command": "get vpn ipsec tunnel summary",
+      "contains": [
+        "VPN-TO-BR"
+      ],
+      "points": 30
+    }
+  ]
+}

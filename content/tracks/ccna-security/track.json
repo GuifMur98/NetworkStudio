@@ -1,0 +1,53 @@
+{
+  "slug": "ccna-security",
+  "order": 3,
+  "title": "CCNA Security / Ciberseguridad",
+  "subtitle": "Endurecimiento, ACLs, Capa 2, ZPF, Cisco ASA, FortiGate, IPsec y Linux",
+  "badge": "20 Laboratorios • 7 Módulos",
+  "color": "#f87171",
+  "description": "Ruta completa de ciberseguridad en infraestructuras de red: routers endurecidos con OSPF MD5 y AAA, mitigación con ACLs v4/v6, seguridad L2 (DAI, DHCP Snooping, Port Security), Firewalls ZPF/ASA/FortiGate, túneles IPsec y servidores Linux protegidos.",
+  "modules": [
+    {
+      "slug": "sec-m1-fundamentos",
+      "order": 1,
+      "title": "Módulo 1 · Fundamentos y AAA",
+      "description": "Hardening IOS, OSPF MD5, NTP, Syslog, SSH y AAA TACACS+/RADIUS."
+    },
+    {
+      "slug": "sec-m2-acl",
+      "order": 2,
+      "title": "Módulo 2 · Listas de Control de Acceso (ACL)",
+      "description": "ACLs extendidas, restricción SSH, anti-spoofing de borde e IPv6 anti-DoS."
+    },
+    {
+      "slug": "sec-m3-capa2",
+      "order": 3,
+      "title": "Módulo 3 · Seguridad de Capa 2",
+      "description": "BPDU Guard, Root Guard, Port Security, VLAN de gestión, DHCP Snooping y DAI."
+    },
+    {
+      "slug": "sec-m4-firewalls",
+      "order": 4,
+      "title": "Módulo 4 · Firewalls (ZPF, ASA y FortiGate)",
+      "description": "Zone-Based Policy Firewall, Cisco ASA DMZ/NAT y FortiGate 7.x."
+    },
+    {
+      "slug": "sec-m5-vpn",
+      "order": 5,
+      "title": "Módulo 5 · VPNs IPsec Sitio a Sitio",
+      "description": "Túneles IPsec entre routers Cisco IOS y firewalls FortiGate."
+    },
+    {
+      "slug": "sec-m6-linux",
+      "order": 6,
+      "title": "Módulo 6 · Seguridad en Servidores Linux",
+      "description": "Permisos, usuarios/grupos, SSH por llave pública y firewalld."
+    },
+    {
+      "slug": "sec-m7-integrador",
+      "order": 7,
+      "title": "Módulo 7 · Desafío Integrador",
+      "description": "Topología corporativa multi-vendor combinando routers, switches, ZPF, ASA y VPN."
+    }
+  ]
+}

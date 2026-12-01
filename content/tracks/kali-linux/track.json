@@ -1,0 +1,18 @@
+{
+  "slug": "kali-linux",
+  "order": 5,
+  "title": "Kali Linux: Reconocimiento y Auditoría de Red",
+  "subtitle": "1 Laboratorio Maestro con los 9 Ejercicios Completos sobre Red Cisco",
+  "badge": "1 Lab Maestro • 9 Ejercicios Prácticos",
+  "color": "#c084fc",
+  "description": "Audita una infraestructura Cisco/Linux real desde GNS3 recorriendo las 9 fases de reconocimiento y hardening defensivo: mapeo LAN con nmap, traceroute, detección de versiones, huella web (curl/whatweb), Nikto, Gobuster, captura de credenciales Telnet en Wireshark y defensa con ACL extendida.",
+  "osNotes": "Usa el nodo ATK-KALI (Ubuntu/Linux con suite nmap, traceroute, curl, nikto/gobuster) junto con Wireshark integrado en los enlaces GNS3 para el ejercicio 8.",
+  "modules": [
+    {
+      "slug": "kali-m1-auditoria",
+      "order": 1,
+      "title": "Auditoría Red Team & Defensa Blue Team",
+      "description": "Los 9 ejercicios completos sobre una topología Cisco multi-salto."
+    }
+  ]
+}

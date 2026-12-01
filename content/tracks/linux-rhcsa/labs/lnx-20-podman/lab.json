@@ -1,0 +1,62 @@
+{
+  "slug": "lnx-20-podman",
+  "order": 20,
+  "module": "lnx-m2-rhcsa",
+  "title": "Contenedores rootless con Podman y systemd",
+  "level": "avanzado",
+  "duration": 40,
+  "summary": "Ejecuta contenedores OCI sin privilegios root con Podman, mapea puertos y genera servicio systemd.",
+  "examTopics": [
+    "podman run",
+    "Port Mapping",
+    "Rootless Containers"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "SRV1",
+      "template": "noble-linux",
+      "x": -110,
+      "y": 0
+    },
+    {
+      "name": "GW1",
+      "template": "vios-l3",
+      "x": 120,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SRV1",
+      "aPort": 0,
+      "b": "GW1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SRV1",
+      "interface": "ens3",
+      "ip": "192.168.100.10/24"
+    }
+  ],
+  "tasks": [
+    "Verifica instalación de podman y ejecuta un contenedor web/alpine con mapeo de puerto -p 8080:80."
+  ],
+  "checks": [
+    {
+      "device": "SRV1",
+      "command": "podman ps -a",
+      "contains": [
+        "ns-web"
+      ],
+      "points": 100
+    }
+  ]
+}

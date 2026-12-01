@@ -1,0 +1,146 @@
+{
+  "slug": "lab-03-ipv6-y-rutas-estaticas",
+  "order": 3,
+  "module": "m01-fundamentos",
+  "title": "Direccionamiento IPv6 y rutas estáticas",
+  "level": "Inicial",
+  "duration": 45,
+  "summary": "Habilita enrutamiento IPv6 unicast, configura direcciones Global Unicast y Link-Local fijas, y establece rutas estáticas IPv6 entre dos routers.",
+  "examTopics": [
+    "1.8",
+    "1.9",
+    "3.2"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -160,
+      "y": 0
+    },
+    {
+      "name": "R2",
+      "template": "vios-l3",
+      "x": 160,
+      "y": 0
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -160,
+      "y": 180
+    },
+    {
+      "name": "PC2",
+      "template": "vpcs",
+      "x": 160,
+      "y": 180
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "R2",
+      "bPort": 0
+    },
+    {
+      "a": "R1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    },
+    {
+      "a": "R2",
+      "aPort": 1,
+      "b": "PC2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "2001:db8:acad:12::1/64"
+    },
+    {
+      "device": "R1",
+      "interface": "Gi0/1",
+      "ip": "2001:db8:acad:1::1/64"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/0",
+      "ip": "2001:db8:acad:12::2/64"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/1",
+      "ip": "2001:db8:acad:2::1/64"
+    },
+    {
+      "device": "PC1",
+      "interface": "Ethernet0",
+      "ip": "2001:db8:acad:1::10/64",
+      "gateway": "2001:db8:acad:1::1"
+    },
+    {
+      "device": "PC2",
+      "interface": "Ethernet0",
+      "ip": "2001:db8:acad:2::10/64",
+      "gateway": "2001:db8:acad:2::1"
+    }
+  ],
+  "tasks": [
+    "Habilitar el reenvío IPv6 global con ipv6 unicast-routing en R1 y R2.",
+    "Configurar direcciones IPv6 Global Unicast y Link-Local (fe80::1 en R1, fe80::2 en R2) en las interfaces.",
+    "Configurar rutas estáticas IPv6 para permitir la comunicación entre LAN 1 y LAN 2.",
+    "Configurar direcciones IPv6 en PC1 y PC2 y validar conectividad con ping IPv6."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show ipv6 interface brief",
+      "contains": [
+        "2001:DB8:ACAD:1::1",
+        "2001:DB8:ACAD:12::1",
+        "FE80::1",
+        "up"
+      ],
+      "points": 15
+    },
+    {
+      "device": "R2",
+      "command": "show ipv6 interface brief",
+      "contains": [
+        "2001:DB8:ACAD:2::1",
+        "2001:DB8:ACAD:12::2",
+        "FE80::2",
+        "up"
+      ],
+      "points": 15
+    },
+    {
+      "device": "R1",
+      "command": "show ipv6 route static",
+      "contains": [
+        "2001:DB8:ACAD:2::/64"
+      ],
+      "points": 10
+    },
+    {
+      "device": "R2",
+      "command": "show ipv6 route static",
+      "contains": [
+        "2001:DB8:ACAD:1::/64"
+      ],
+      "points": 10
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

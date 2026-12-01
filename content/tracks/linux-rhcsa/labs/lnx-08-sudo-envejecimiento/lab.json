@@ -1,0 +1,71 @@
+{
+  "slug": "lnx-08-sudo-envejecimiento",
+  "order": 8,
+  "module": "lnx-m2-rhcsa",
+  "title": "Usuarios, grupos, sudo y envejecimiento de claves",
+  "level": "intermedio",
+  "duration": 30,
+  "summary": "Configura políticas de rotación chage (-M 90 -W 7) y privilegios sudo sin contraseña para grupos.",
+  "examTopics": [
+    "chage",
+    "visudo / sudoers.d"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "SRV1",
+      "template": "noble-linux",
+      "x": -110,
+      "y": 0
+    },
+    {
+      "name": "GW1",
+      "template": "vios-l3",
+      "x": 120,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SRV1",
+      "aPort": 0,
+      "b": "GW1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SRV1",
+      "interface": "ens3",
+      "ip": "192.168.100.10/24"
+    }
+  ],
+  "tasks": [
+    "Crea archivo /etc/sudoers.d/netadmins otorgando NOPASSWD al grupo %netadmins.",
+    "Aplica chage -M 90 al usuario 'ana'."
+  ],
+  "checks": [
+    {
+      "device": "SRV1",
+      "command": "sudo cat /etc/sudoers.d/netadmins",
+      "contains": [
+        "netadmins",
+        "NOPASSWD"
+      ],
+      "points": 50
+    },
+    {
+      "device": "SRV1",
+      "command": "sudo chage -l ana",
+      "contains": [
+        "90"
+      ],
+      "points": 50
+    }
+  ]
+}

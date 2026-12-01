@@ -1,0 +1,104 @@
+{
+  "slug": "sec-03-acl-extendidas",
+  "order": 3,
+  "module": "sec-m2-acl",
+  "title": "ACL extendidas numeradas y nombradas",
+  "level": "básico",
+  "duration": 30,
+  "summary": "Implementa filtros granulares por IP origen/destino, protocolo L4 y puertos en la interfaz más cercana al origen.",
+  "examTopics": [
+    "Extended ACLs",
+    "Port Filtering"
+  ],
+  "free": false,
+  "credentials": {
+    "enable": "class",
+    "user": "admin",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -130,
+      "y": -40
+    },
+    {
+      "name": "R2",
+      "template": "vios-l3",
+      "x": 130,
+      "y": -40
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -130,
+      "y": 110
+    },
+    {
+      "name": "PC2",
+      "template": "vpcs",
+      "x": 130,
+      "y": 110
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "R2",
+      "bPort": 0
+    },
+    {
+      "a": "R1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    },
+    {
+      "a": "R2",
+      "aPort": 1,
+      "b": "PC2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/1",
+      "ip": "192.168.10.1/24"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/1",
+      "ip": "192.168.20.1/24"
+    }
+  ],
+  "tasks": [
+    "Configura enrutamiento entre 192.168.10.0/24 y 192.168.20.0/24.",
+    "Crea ACL nombrada FILTRO-WEB permitiendo HTTP(80), HTTPS(443) y ICMP desde PC1 hacia 192.168.20.0/24.",
+    "Deniega explícitamente Telnet (23) con registro 'log' y permite TCP established.",
+    "Aplica la ACL en dirección 'in' en R1 Gi0/1."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show access-lists",
+      "contains": [
+        "FILTRO-WEB",
+        "eq www",
+        "eq 443",
+        "eq telnet"
+      ],
+      "points": 60
+    },
+    {
+      "device": "R1",
+      "command": "show ip interface Gi0/1",
+      "contains": [
+        "Inbound  access list is FILTRO-WEB"
+      ],
+      "points": 40
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "slug": "lab-10-ruta-por-defecto-isp",
+  "order": 10,
+  "module": "m03-conectividad-ip",
+  "title": "Ruta por defecto hacia el ISP",
+  "level": "Inicial",
+  "duration": 40,
+  "summary": "Configura una ruta por defecto (quad-zero) en el router de borde hacia el proveedor de servicios (ISP) y comprueba el gateway de último recurso.",
+  "examTopics": [
+    "3.1",
+    "3.3"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -140,
+      "y": 0
+    },
+    {
+      "name": "ISP",
+      "template": "vios-l3",
+      "x": 140,
+      "y": 0
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -140,
+      "y": 160
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "ISP",
+      "bPort": 0
+    },
+    {
+      "a": "R1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.2/30"
+    },
+    {
+      "device": "R1",
+      "interface": "Gi0/1",
+      "ip": "192.168.1.1/24"
+    },
+    {
+      "device": "ISP",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.1/30"
+    },
+    {
+      "device": "ISP",
+      "interface": "Loopback0",
+      "ip": "8.8.8.8/32"
+    },
+    {
+      "device": "PC1",
+      "interface": "Ethernet0",
+      "ip": "192.168.1.10/24",
+      "gateway": "192.168.1.1"
+    }
+  ],
+  "tasks": [
+    "Configurar direccionamiento IP en R1 e ISP según la tabla.",
+    "Configurar una interfaz Loopback0 en el router ISP simulando un servidor público DNS (8.8.8.8/32).",
+    "Configurar una ruta por defecto en R1 con destino 0.0.0.0/0 apuntando al siguiente salto del ISP (203.0.113.1).",
+    "Configurar una ruta de retorno en el ISP hacia la red LAN interna 192.168.1.0/24.",
+    "Verificar que R1 establezca el Gateway of last resort y hacer ping exitoso desde PC1 a 8.8.8.8."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show ip route static",
+      "contains": [
+        "0.0.0.0/0",
+        "203.0.113.1",
+        "Gateway of last resort"
+      ],
+      "points": 30
+    },
+    {
+      "device": "ISP",
+      "command": "show ip interface brief",
+      "contains": [
+        "Loopback0",
+        "8.8.8.8",
+        "up"
+      ],
+      "points": 20
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

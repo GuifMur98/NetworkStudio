@@ -1,0 +1,35 @@
+{
+  "slug": "lab-35-ssh-tftp-dns-gestion-ios",
+  "order": 35,
+  "module": "m04-servicios-ip",
+  "title": "Gestión IOS: Resolución DNS, Copias TFTP y Administración SSH/SCP",
+  "level": "Inicial",
+  "duration": 40,
+  "summary": "Configura resolución DNS, servidor SCP/SSHv2 y verifica el estado de la memoria Flash y registro de arranque 0x2102 junto a un servidor Linux de respaldo.",
+  "examTopics": ["4.3", "4.9"],
+  "credentials": { "enable": "class", "line": "cisco" },
+  "devices": [
+    { "name": "R1-OPS", "template": "vios-l3", "x": -130, "y": 0 },
+    { "name": "SRV-OPS", "template": "noble-linux", "x": 130, "y": 0 }
+  ],
+  "links": [
+    { "a": "R1-OPS", "aPort": 0, "b": "SRV-OPS", "bPort": 0 }
+  ],
+  "addressing": [
+    { "device": "R1-OPS", "interface": "Gi0/0", "ip": "10.50.0.1/24" },
+    { "device": "SRV-OPS", "interface": "eth0", "ip": "10.50.0.50/24", "gateway": "10.50.0.1" }
+  ],
+  "tasks": [
+    "Configurar direccionamiento IP 10.50.0.0/24 entre R1-OPS y el servidor Linux SRV-OPS.",
+    "Configurar en R1-OPS dominio 'ops.local', servidor DNS 'ip name-server 10.50.0.50' y entrada estática 'ip host SRV-TFTP 10.50.0.50'.",
+    "Habilitar SSHv2 con llave RSA 2048 y servidor SCP ('ip scp server enable') para transferencias cifradas.",
+    "Verificar el registro de configuración 0x2102 y el contenido de flash: con 'show version' y 'dir flash:'.",
+    "Guardar la configuración en NVRAM y probar conectividad por nombre con 'ping SRV-TFTP'."
+  ],
+  "checks": [
+    { "device": "R1-OPS", "command": "show running-config", "contains": ["ip name-server 10.50.0.50", "ip host SRV-TFTP 10.50.0.50", "ip scp server enable"], "points": 25 },
+    { "device": "R1-OPS", "command": "show version", "contains": ["0x2102"], "points": 25 }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

@@ -1,0 +1,71 @@
+{
+  "slug": "lnx-02-permisos",
+  "order": 2,
+  "module": "lnx-m1-fundamentos",
+  "title": "Permisos de archivos y umask",
+  "level": "básico",
+  "duration": 25,
+  "summary": "Controla permisos octales/simbólicos con chmod, cambia propietario con chown y ajusta umask.",
+  "examTopics": [
+    "chmod",
+    "chown",
+    "umask"
+  ],
+  "free": true,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "SRV1",
+      "template": "noble-linux",
+      "x": -110,
+      "y": 0
+    },
+    {
+      "name": "GW1",
+      "template": "vios-l3",
+      "x": 120,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SRV1",
+      "aPort": 0,
+      "b": "GW1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SRV1",
+      "interface": "ens3",
+      "ip": "192.168.100.10/24"
+    }
+  ],
+  "tasks": [
+    "Crea /opt/perm_test.sh con permisos 750.",
+    "Asigna /opt/secreto.key con permisos estrictos 600."
+  ],
+  "checks": [
+    {
+      "device": "SRV1",
+      "command": "stat -c '%a' /opt/perm_test.sh",
+      "contains": [
+        "750"
+      ],
+      "points": 50
+    },
+    {
+      "device": "SRV1",
+      "command": "stat -c '%a' /opt/secreto.key",
+      "contains": [
+        "600"
+      ],
+      "points": 50
+    }
+  ]
+}

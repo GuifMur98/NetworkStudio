@@ -1,0 +1,76 @@
+{
+  "slug": "lnx-16-nfs-autofs",
+  "order": 16,
+  "module": "lnx-m2-rhcsa",
+  "title": "Sistemas de archivos de red: NFS y autofs",
+  "level": "avanzado",
+  "duration": 40,
+  "summary": "Exporta un directorio NFS en SRV1 (/srv/nfs_share) y configura montaje automático bajo demanda en SRV2.",
+  "examTopics": [
+    "/etc/exports",
+    "exportfs",
+    "autofs"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "SRV1",
+      "template": "noble-linux",
+      "x": -140,
+      "y": 0
+    },
+    {
+      "name": "SRV2",
+      "template": "noble-linux",
+      "x": 140,
+      "y": 0
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 0,
+      "y": -110
+    }
+  ],
+  "links": [
+    {
+      "a": "SRV1",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 0
+    },
+    {
+      "a": "SRV2",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SRV1",
+      "interface": "ens3",
+      "ip": "192.168.100.10/24"
+    }
+  ],
+  "tasks": [
+    "Define exportación /srv/nfs_share en /etc/exports en SRV1.",
+    "Configura mapa de montaje automático o prueba mount.nfs."
+  ],
+  "checks": [
+    {
+      "device": "SRV1",
+      "command": "cat /etc/exports",
+      "contains": [
+        "/srv/nfs_share",
+        "rw"
+      ],
+      "points": 100
+    }
+  ]
+}

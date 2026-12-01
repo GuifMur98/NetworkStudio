@@ -1,0 +1,125 @@
+{
+  "slug": "lab-12-ospf-multiarea",
+  "order": 12,
+  "module": "m03-conectividad-ip",
+  "title": "OSPF multiárea (ABR y rutas inter-área)",
+  "level": "Avanzado",
+  "duration": 55,
+  "summary": "Configura una arquitectura OSPF jerárquica con Área 0 y Área 10. Configura un Area Border Router (ABR) y verifica la generación de rutas O IA.",
+  "examTopics": [
+    "3.4"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -160,
+      "y": 0
+    },
+    {
+      "name": "R2-ABR",
+      "template": "vios-l3",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "R3",
+      "template": "vios-l3",
+      "x": 160,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "R2-ABR",
+      "bPort": 0
+    },
+    {
+      "a": "R2-ABR",
+      "aPort": 1,
+      "b": "R3",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "10.0.1.1/30"
+    },
+    {
+      "device": "R1",
+      "interface": "Loopback0",
+      "ip": "172.16.1.1/24"
+    },
+    {
+      "device": "R2-ABR",
+      "interface": "Gi0/0",
+      "ip": "10.0.1.2/30"
+    },
+    {
+      "device": "R2-ABR",
+      "interface": "Gi0/1",
+      "ip": "10.0.2.1/30"
+    },
+    {
+      "device": "R2-ABR",
+      "interface": "Loopback0",
+      "ip": "172.16.2.1/24"
+    },
+    {
+      "device": "R3",
+      "interface": "Gi0/0",
+      "ip": "10.0.2.2/30"
+    },
+    {
+      "device": "R3",
+      "interface": "Loopback0",
+      "ip": "172.16.3.1/24"
+    }
+  ],
+  "tasks": [
+    "Configurar direccionamiento IP en interfaces físicas y Loopback.",
+    "Configurar R1 íntegramente en el Área 0 (Backbone).",
+    "Configurar R2-ABR con Gi0/0 y Loopback0 en Área 0, y Gi0/1 en Área 10 (convirtiéndose en ABR).",
+    "Configurar R3 íntegramente en el Área 10.",
+    "Verificar la base de datos de OSPF (show ip ospf database) en R2-ABR analizando los LSA Tipo 1 (Router) y Tipo 3 (Summary).",
+    "Verificar que R1 y R3 aprendan las redes de la otra área como rutas O IA (Inter-Area)."
+  ],
+  "checks": [
+    {
+      "device": "R2-ABR",
+      "command": "show ip ospf",
+      "contains": [
+        "It is an area border router"
+      ],
+      "points": 20
+    },
+    {
+      "device": "R1",
+      "command": "show ip route ospf",
+      "contains": [
+        "O IA",
+        "172.16.3.0/24"
+      ],
+      "points": 15
+    },
+    {
+      "device": "R3",
+      "command": "show ip route ospf",
+      "contains": [
+        "O IA",
+        "172.16.1.0/24"
+      ],
+      "points": 15
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

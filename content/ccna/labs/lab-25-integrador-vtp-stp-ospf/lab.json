@@ -1,0 +1,121 @@
+{
+  "slug": "lab-25-integrador-vtp-stp-ospf",
+  "order": 25,
+  "module": "m06-automatizacion",
+  "title": "Integrador 2: VLANs, Spanning Tree y OSPF",
+  "level": "Avanzado",
+  "duration": 65,
+  "summary": "Desafío de infraestructura de campus con switches de distribución y acceso: configuración de troncales, balanceo con Spanning Tree PVST+ y enrutamiento dinámico OSPFv2.",
+  "examTopics": [
+    "2.1",
+    "2.3",
+    "2.4",
+    "3.4"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "devices": [
+    {
+      "name": "DIST-SW1",
+      "template": "vios-l2",
+      "x": -140,
+      "y": -80
+    },
+    {
+      "name": "DIST-SW2",
+      "template": "vios-l2",
+      "x": 140,
+      "y": -80
+    },
+    {
+      "name": "ACCESS-SW3",
+      "template": "vios-l2",
+      "x": 0,
+      "y": 80
+    },
+    {
+      "name": "CORE-R1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -200
+    }
+  ],
+  "links": [
+    {
+      "a": "DIST-SW1",
+      "aPort": 0,
+      "b": "DIST-SW2",
+      "bPort": 0
+    },
+    {
+      "a": "DIST-SW1",
+      "aPort": 1,
+      "b": "ACCESS-SW3",
+      "bPort": 0
+    },
+    {
+      "a": "DIST-SW2",
+      "aPort": 1,
+      "b": "ACCESS-SW3",
+      "bPort": 1
+    },
+    {
+      "a": "CORE-R1",
+      "aPort": 0,
+      "b": "DIST-SW1",
+      "bPort": 2
+    }
+  ],
+  "addressing": [
+    {
+      "device": "CORE-R1",
+      "interface": "Gi0/0",
+      "ip": "10.0.0.1/30"
+    },
+    {
+      "device": "DIST-SW1",
+      "interface": "Gi0/2",
+      "ip": "Capa 3 / SVI 99: 192.168.99.1/24"
+    },
+    {
+      "device": "DIST-SW2",
+      "interface": "VLAN99",
+      "ip": "192.168.99.2/24"
+    },
+    {
+      "device": "ACCESS-SW3",
+      "interface": "VLAN99",
+      "ip": "192.168.99.3/24"
+    }
+  ],
+  "tasks": [
+    "Configurar enlaces troncales 802.1Q entre todos los switches con VLAN nativa 99.",
+    "Crear las VLANs 10 (RRHH) y 20 (TI) en los switches.",
+    "Configurar balanceo de carga STP: DIST-SW1 como Root Primario para VLAN 10 y Secundario para VLAN 20.",
+    "Configurar DIST-SW2 como Root Primario para VLAN 20 y Secundario para VLAN 10.",
+    "Configurar OSPF área 0 entre CORE-R1 y la red de campus.",
+    "Verificar con show spanning-tree y show ip ospf neighbor."
+  ],
+  "checks": [
+    {
+      "device": "DIST-SW1",
+      "command": "show spanning-tree vlan 10",
+      "contains": [
+        "This bridge is the root"
+      ],
+      "points": 25
+    },
+    {
+      "device": "DIST-SW2",
+      "command": "show spanning-tree vlan 20",
+      "contains": [
+        "This bridge is the root"
+      ],
+      "points": 25
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

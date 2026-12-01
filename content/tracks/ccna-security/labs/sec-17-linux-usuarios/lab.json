@@ -1,0 +1,70 @@
+{
+  "slug": "sec-17-linux-usuarios",
+  "order": 17,
+  "module": "sec-m6-linux",
+  "title": "Servidores Linux: Usuarios, grupos y privilegios sudo",
+  "level": "básico",
+  "duration": 25,
+  "summary": "Gestiona cuentas de servicio con shell restringido, grupos de seguridad 'netops' y reglas granulares en /etc/sudoers.d.",
+  "examTopics": [
+    "useradd/groupadd",
+    "sudoers"
+  ],
+  "free": true,
+  "credentials": {
+    "enable": "class",
+    "user": "admin",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "SRV1",
+      "template": "noble-linux",
+      "x": -100,
+      "y": 0
+    },
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": 120,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SRV1",
+      "aPort": 0,
+      "b": "R1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SRV1",
+      "interface": "ens3",
+      "ip": "192.168.60.10/24"
+    }
+  ],
+  "tasks": [
+    "Crea el grupo 'netops' y añade el usuario 'operador1' perteneciente a dicho grupo.",
+    "Crea la cuenta de sistema 'svc_backup' con shell /usr/sbin/nologin."
+  ],
+  "checks": [
+    {
+      "device": "SRV1",
+      "command": "getent group netops",
+      "contains": [
+        "operador1"
+      ],
+      "points": 50
+    },
+    {
+      "device": "SRV1",
+      "command": "getent passwd svc_backup",
+      "contains": [
+        "nologin"
+      ],
+      "points": 50
+    }
+  ]
+}

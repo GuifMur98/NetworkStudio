@@ -1,0 +1,75 @@
+{
+  "slug": "sec-13-fortigate-perfiles",
+  "order": 13,
+  "module": "sec-m4-firewalls",
+  "title": "FortiGate 7.x: firewall y perfiles de seguridad UTM",
+  "level": "intermedio",
+  "duration": 35,
+  "summary": "Configura filtrado web, control de aplicaciones, antivirus e IPS sobre tráfico saliente en FortiGate 7.x con auditoría completa.",
+  "examTopics": [
+    "FortiOS UTM",
+    "IPS & Web Filtering"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "admin",
+    "pass": ""
+  },
+  "devices": [
+    {
+      "name": "FGT1",
+      "template": "fortigate",
+      "x": 0,
+      "y": -60
+    },
+    {
+      "name": "ISP-R1",
+      "template": "vios-l3",
+      "x": -180,
+      "y": 90
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": 180,
+      "y": 90
+    }
+  ],
+  "links": [
+    {
+      "a": "FGT1",
+      "aPort": 0,
+      "b": "ISP-R1",
+      "bPort": 0
+    },
+    {
+      "a": "FGT1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FGT1",
+      "interface": "port1 / port2",
+      "ip": "203.0.113.2 / 10.20.20.1"
+    }
+  ],
+  "tasks": [
+    "Activa perfil de inspección UTM (utm-status enable) en política saliente.",
+    "Asigna ips-sensor 'default' y av-profile 'default' con logtraffic all."
+  ],
+  "checks": [
+    {
+      "device": "FGT1",
+      "command": "show firewall policy",
+      "contains": [
+        "utm-status enable",
+        "ips-sensor",
+        "logtraffic all"
+      ],
+      "points": 100
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "slug": "lab-13-ospfv3-ipv6",
+  "order": 13,
+  "module": "m03-conectividad-ip",
+  "title": "OSPFv3 (OSPF para IPv6) de área única",
+  "level": "Intermedio",
+  "duration": 45,
+  "summary": "Configura OSPFv3 en Cisco IOS habilitando el protocolo directamente en las interfaces para enrutar direcciones IPv6.",
+  "examTopics": [
+    "3.4"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -160,
+      "y": 0
+    },
+    {
+      "name": "R2",
+      "template": "vios-l3",
+      "x": 160,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "R2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "2001:db8:acad:12::1/64"
+    },
+    {
+      "device": "R1",
+      "interface": "Loopback0",
+      "ip": "2001:db8:acad:1::1/64"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/0",
+      "ip": "2001:db8:acad:12::2/64"
+    },
+    {
+      "device": "R2",
+      "interface": "Loopback0",
+      "ip": "2001:db8:acad:2::1/64"
+    }
+  ],
+  "tasks": [
+    "Habilitar el enrutamiento IPv6 con ipv6 unicast-routing en R1 y R2.",
+    "Configurar direcciones IPv6 GUA y Link-Local fijas en Gi0/0 y Loopback0.",
+    "Crear el proceso OSPFv3 con router-id manual de formato IPv4 (1.1.1.1 y 2.2.2.2).",
+    "Habilitar OSPFv3 directamente en las interfaces con ipv6 ospf 1 area 0.",
+    "Verificar la adyacencia de vecinos con show ipv6 ospf neighbor y la tabla de rutas con show ipv6 route ospf."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show ipv6 ospf neighbor",
+      "contains": [
+        "2.2.2.2",
+        "FULL"
+      ],
+      "points": 25
+    },
+    {
+      "device": "R1",
+      "command": "show ipv6 route ospf",
+      "contains": [
+        "2001:DB8:ACAD:2::/64"
+      ],
+      "points": 25
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

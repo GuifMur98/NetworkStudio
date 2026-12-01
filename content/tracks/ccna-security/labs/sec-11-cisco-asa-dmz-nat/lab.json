@@ -1,0 +1,109 @@
+{
+  "slug": "sec-11-cisco-asa-dmz-nat",
+  "order": 11,
+  "module": "sec-m4-firewalls",
+  "title": "Cisco ASA: firewall, DMZ, security-level y NAT",
+  "level": "avanzado",
+  "duration": 45,
+  "summary": "Despliega un appliance Cisco ASAv con tres zonas (inside=100, dmz=50, outside=0), objeto NAT dinámico PAT y política de acceso público hacia la DMZ.",
+  "examTopics": [
+    "Cisco ASA",
+    "Security Levels",
+    "DMZ & Dynamic PAT"
+  ],
+  "free": false,
+  "credentials": {
+    "enable": ""
+  },
+  "devices": [
+    {
+      "name": "ASA1",
+      "template": "asav",
+      "x": 0,
+      "y": -30
+    },
+    {
+      "name": "R-WAN",
+      "template": "vios-l3",
+      "x": -180,
+      "y": -30
+    },
+    {
+      "name": "SRV-DMZ",
+      "template": "noble-linux",
+      "x": 0,
+      "y": 130
+    },
+    {
+      "name": "PC-IN",
+      "template": "vpcs",
+      "x": 180,
+      "y": -30
+    }
+  ],
+  "links": [
+    {
+      "a": "ASA1",
+      "aPort": 0,
+      "b": "R-WAN",
+      "bPort": 0
+    },
+    {
+      "a": "ASA1",
+      "aPort": 1,
+      "b": "PC-IN",
+      "bPort": 0
+    },
+    {
+      "a": "ASA1",
+      "aPort": 2,
+      "b": "SRV-DMZ",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "ASA1",
+      "interface": "Gi0/0 (outside)",
+      "ip": "203.0.113.2/30 (sec 0)"
+    },
+    {
+      "device": "ASA1",
+      "interface": "Gi0/1 (inside)",
+      "ip": "10.10.1.1/24 (sec 100)"
+    },
+    {
+      "device": "ASA1",
+      "interface": "Gi0/2 (dmz)",
+      "ip": "172.16.50.1/24 (sec 50)"
+    }
+  ],
+  "tasks": [
+    "Configura nameif y security-level (outside=0, dmz=50, inside=100) en ASA1.",
+    "Configura Dynamic PAT (nat (inside,outside) dynamic interface) para la LAN.",
+    "Publica la IP del servidor DMZ o crea una ACL inbound en outside permitiendo TCP 80/443 hacia DMZ.",
+    "Habilita inspección ICMP en global_policy (inspect icmp) para permitir pings con retorno."
+  ],
+  "checks": [
+    {
+      "device": "ASA1",
+      "command": "show nameif",
+      "contains": [
+        "outside",
+        "inside",
+        "dmz"
+      ],
+      "points": 45
+    },
+    {
+      "device": "ASA1",
+      "command": "show nat",
+      "contains": [
+        "inside",
+        "outside",
+        "dynamic"
+      ],
+      "points": 55
+    }
+  ]
+}

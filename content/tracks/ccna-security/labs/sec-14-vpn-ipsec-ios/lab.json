@@ -1,0 +1,115 @@
+{
+  "slug": "sec-14-vpn-ipsec-ios",
+  "order": 14,
+  "module": "sec-m5-vpn",
+  "title": "VPN IPsec sitio a sitio entre routers Cisco IOS",
+  "level": "avanzado",
+  "duration": 45,
+  "summary": "Configura ISAKMP Fase 1 (AES-256, SHA, DH Group 14), Transform-Set Fase 2 ESP, Crypto ACL y Crypto Map entre dos sedes.",
+  "examTopics": [
+    "IPsec Site-to-Site",
+    "ISAKMP Phase 1",
+    "Crypto Map"
+  ],
+  "free": false,
+  "credentials": {
+    "enable": "class",
+    "user": "admin",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -130,
+      "y": -40
+    },
+    {
+      "name": "R2",
+      "template": "vios-l3",
+      "x": 130,
+      "y": -40
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -130,
+      "y": 110
+    },
+    {
+      "name": "PC2",
+      "template": "vpcs",
+      "x": 130,
+      "y": 110
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "R2",
+      "bPort": 0
+    },
+    {
+      "a": "R1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    },
+    {
+      "a": "R2",
+      "aPort": 1,
+      "b": "PC2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0 (WAN)",
+      "ip": "198.51.100.1/30"
+    },
+    {
+      "device": "R1",
+      "interface": "Gi0/1 (LAN)",
+      "ip": "10.1.0.1/24"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/0 (WAN)",
+      "ip": "198.51.100.2/30"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/1 (LAN)",
+      "ip": "10.2.0.1/24"
+    }
+  ],
+  "tasks": [
+    "Configura crypto isakmp policy 10 con encr aes 256, hash sha256, authentication pre-share y group 14.",
+    "Define crypto isakmp key para el peer remoto.",
+    "Crea crypto ipsec transform-set TS-CORP esp-aes 256 esp-sha256-hmac.",
+    "Asocia Crypto Map CMAP-VPN a las interfaces WAN Gi0/0 en R1 y R2."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show crypto isakmp policy",
+      "contains": [
+        "AES",
+        "256",
+        "pre-shared"
+      ],
+      "points": 45
+    },
+    {
+      "device": "R1",
+      "command": "show crypto map",
+      "contains": [
+        "CMAP-VPN",
+        "198.51.100.2"
+      ],
+      "points": 55
+    }
+  ]
+}

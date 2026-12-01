@@ -1,0 +1,30 @@
+{
+  "slug": "linux-rhcsa",
+  "order": 4,
+  "title": "GNU/Linux & Preparación RHCSA EX200",
+  "subtitle": "Fundamentos Ubuntu 24.04 + 15 Labs RHCSA + Consola PowerShell 7",
+  "badge": "21 Laboratorios • Ubuntu & Enterprise Linux",
+  "color": "#fbbf24",
+  "description": "Administración práctica de servidores GNU/Linux: archivos, permisos octales/ACLs, usuarios/sudoers, grep/sed/awk, scripting Bash, procesos y prioridades, systemd/targets, journald/rsyslog, cron/timers, chrony/tuned, dnf/rpm, NFS/autofs, nmcli, firewalld, SSH por clave, Podman y PowerShell 7.",
+  "osNotes": "Nota de plataforma: Las prácticas de particiones físicas de disco, LVM de arranque, SELinux kernel boot y GRUB requieren VM completa dedicada; aquí cubrimos los 21 laboratorios completos ejecutables sobre noble-linux + red GNS3.",
+  "modules": [
+    {
+      "slug": "lnx-m1-fundamentos",
+      "order": 1,
+      "title": "Fundamentos GNU/Linux (Ubuntu 24.04 · Gratis)",
+      "description": "Los 5 laboratorios esenciales de línea de comandos."
+    },
+    {
+      "slug": "lnx-m2-rhcsa",
+      "order": 2,
+      "title": "Preparación RHCSA EX200 (Enterprise Linux)",
+      "description": "15 laboratorios de administración avanzada de sistemas."
+    },
+    {
+      "slug": "lnx-m3-powershell",
+      "order": 3,
+      "title": "Administración Cross-Platform (PowerShell 7)",
+      "description": "Automatización y pipelines de objetos con PowerShell 7."
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "slug": "lnx-13-cron-timers",
+  "order": 13,
+  "module": "lnx-m2-rhcsa",
+  "title": "Tareas programadas: cron, at y systemd timers",
+  "level": "intermedio",
+  "duration": 30,
+  "summary": "Programa ejecuciones periódicas mediante crontab/cron.d y temporizadores nativos systemd.",
+  "examTopics": [
+    "crontab",
+    "/etc/cron.d",
+    "systemd-timer"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu",
+    "enable": "class"
+  },
+  "devices": [
+    {
+      "name": "SRV1",
+      "template": "noble-linux",
+      "x": -110,
+      "y": 0
+    },
+    {
+      "name": "GW1",
+      "template": "vios-l3",
+      "x": 120,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SRV1",
+      "aPort": 0,
+      "b": "GW1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SRV1",
+      "interface": "ens3",
+      "ip": "192.168.100.10/24"
+    }
+  ],
+  "tasks": [
+    "Crea la entrada /etc/cron.d/ns_backup ejecutándose a las 02:30 todos los días."
+  ],
+  "checks": [
+    {
+      "device": "SRV1",
+      "command": "cat /etc/cron.d/ns_backup",
+      "contains": [
+        "30 2",
+        "root"
+      ],
+      "points": 100
+    }
+  ]
+}

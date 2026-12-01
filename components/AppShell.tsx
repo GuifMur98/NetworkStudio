@@ -1,0 +1,617 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Activity,
+  Award,
+  Bot,
+  Box,
+  Calculator,
+  ChevronRight,
+  Compass,
+  ExternalLink,
+  FileText,
+  Layers,
+  LayoutDashboard,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  RefreshCw,
+  Server,
+  Terminal,
+  X,
+  Settings,
+  ArrowUpCircle,
+  Rocket,
+} from "lucide-react";
+
+interface AppShellProps {
+  children: React.ReactNode;
+  totalLessons: number;
+  totalLabs: number;
+  totalManuals: number;
+}
+
+interface NavItem {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  badge?: string;
+}
+
+export function AppShell({
+  children,
+  totalLessons,
+  totalLabs,
+  totalManuals,
+}: AppShellProps) {
+  const pathname = usePathname();
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const [gns3Status, setGns3Status] = useState<{
+    online: boolean;
+    version?: string;
+    host?: string;
+    loading: boolean;
+  }>({ online: false, loading: true });
+
+  const [stats, setStats] = useState<{ completed: number; total: number }>({
+    completed: 0,
+    total: totalLessons + totalLabs,
+  });
+
+  const [needsSetup, setNeedsSetup] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<{
+    currentVersion: string;
+    latestVersion: string;
+    updateAvailable: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("ns_sidebar_collapsed");
+      if (saved === "1") setCollapsed(true);
+    } catch {}
+  }, []);
+
+  const toggleCollapse = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("ns_sidebar_collapsed", next ? "1" : "0");
+      } catch {}
+      return next;
+    });
+  };
+
+  const checkGns3 = async () => {
+    try {
+      setGns3Status((prev) => ({ ...prev, loading: true }));
+      const res = await fetch("/api/gns3/status");
+      const data = await res.json();
+      setGns3Status({
+        online: !!data.online,
+        version: data.version,
+        host: data.host,
+        loading: false,
+      });
+    } catch {
+      setGns3Status({ online: false, loading: false });
+    }
+  };
+
+  const fetchStats = async () => {
+    try {
+      const res = await fetch("/api/progress");
+      const data = await res.json();
+      if (data.overall) {
+        setStats({
+          completed: data.overall.completedItems,
+          total: data.overall.totalItems || totalLessons + totalLabs,
+        });
+      }
+    } catch {}
+  };
+
+  useEffect(() => {
+    checkGns3();
+    fetchStats();
+    fetch("/api/settings")
+      .then((r) => r.json())
+      .then((d) => setNeedsSetup(!!d.needsSetup))
+      .catch(() => {});
+    fetch("/api/updates")
+      .then((r) => r.json())
+      .then((u) => {
+        if (u.currentVersion) setUpdateInfo(u);
+      })
+      .catch(() => {});
+    const interval = setInterval(checkGns3, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    setMobileOpen(false);
+    fetchStats();
+  }, [pathname]);
+
+  const navGroups: { title: string; items: NavItem[] }[] = [
+    {
+      title: "Plataforma",
+      items: [
+        { href: "/", label: "Panel Principal", icon: LayoutDashboard },
+        { href: "/progress", label: "Analíticas y Progreso", icon: Activity },
+        { href: "/catalog", label: "Catálogo Completo", icon: Layers },
+      ],
+    },
+    {
+      title: "Rutas y Currículo",
+      items: [
+        {
+          href: "/ccna",
+          label: "CCNA 200-301",
+          icon: Compass,
+          badge: `${totalLessons}·${totalLabs}`,
+        },
+        {
+          href: "/tracks/ccna-security",
+          label: "CCNA Security",
+          icon: Server,
+          badge: "20",
+        },
+        {
+          href: "/tracks/fortigate",
+          label: "Fortinet FortiGate",
+          icon: Server,
+          badge: "8",
+        },
+        {
+          href: "/tracks/linux-rhcsa",
+          label: "Linux / RHCSA",
+          icon: Terminal,
+          badge: "21",
+        },
+        {
+          href: "/tracks/ccnp",
+          label: "CCNP ENCOR/SP",
+          icon: Layers,
+          badge: "34",
+        },
+        {
+          href: "/tracks/kali-linux",
+          label: "Kali Linux",
+          icon: Terminal,
+          badge: "9 ej",
+        },
+        {
+          href: "/manuals",
+          label: "Manuales Técnicos",
+          icon: FileText,
+          badge: `${totalManuals}`,
+        },
+      ],
+    },
+    {
+      title: "Laboratorio & Práctica",
+      items: [
+        { href: "/sandbox", label: "Sandbox GNS3", icon: Box },
+        { href: "/calculators", label: "8 Calculadoras IP", icon: Calculator },
+        { href: "/practice/subnetting", label: "Práctica Subneteo", icon: Terminal },
+        { href: "/exam/ccna", label: "Simulador Examen", icon: Award },
+      ],
+    },
+    {
+      title: "Sistema & Asistencia",
+      items: [
+        { href: "/assistant", label: "Tutor Técnico IA", icon: Bot },
+        {
+          href: "/settings",
+          label: "Configuración & Updates",
+          icon: Settings,
+          badge: updateInfo?.updateAvailable ? "NEW" : undefined,
+        },
+      ],
+    },
+  ];
+
+  const isRouteActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
+
+  const getCurrentLabel = () => {
+    if (pathname === "/") return "Panel de Control NOC";
+    if (pathname.startsWith("/ccna/labs/")) return "Estudio de Laboratorio GNS3";
+    if (pathname.startsWith("/ccna/study/")) return "Lector de Estudio Guiado";
+    if (pathname.startsWith("/ccna")) return "Ruta Cisco CCNA 200-301";
+    if (pathname.startsWith("/manuals")) return "Biblioteca de Manuales Técnicos";
+    if (pathname.startsWith("/catalog")) return "Catálogo de Certificaciones";
+    if (pathname.startsWith("/calculators")) return "Suite de 8 Calculadoras IP";
+    if (pathname.startsWith("/practice/subnetting")) return "Entrenador de Subneteo IPv4";
+    if (pathname.startsWith("/exam")) return "Simulador Oficial CCNA";
+    if (pathname.startsWith("/assistant")) return "Asistente Técnico IA";
+    if (pathname.startsWith("/sandbox")) return "Sandbox Libre en GNS3";
+    if (pathname.startsWith("/progress")) return "Analíticas y Progreso";
+    if (pathname.startsWith("/settings")) return "Configuración y Actualizaciones";
+    if (pathname.startsWith("/setup")) return "Asistente de Instalación";
+    return "NetworkStudio";
+  };
+
+  const pct =
+    stats.total > 0 ? Math.min(100, Math.round((stats.completed / stats.total) * 100)) : 0;
+
+  const cleanHost = gns3Status.host
+    ? gns3Status.host.replace(/^https?:\/\//, "").replace(/\/+$/, "")
+    : "Sin configurar";
+
+  const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => {
+    const isCompact = !isMobile && collapsed;
+
+    return (
+      <div className="flex h-full flex-col justify-between bg-[#070b14] text-slate-200 select-none">
+        {/* Top Brand + Collapse Control */}
+        <div>
+          <div
+            className={`flex h-14 items-center border-b border-slate-800/80 px-3 ${
+              isCompact ? "justify-center" : "justify-between"
+            }`}
+          >
+            <Link
+              href="/"
+              className="group flex items-center gap-2.5 overflow-hidden"
+              title="NetworkStudio"
+            >
+              <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-signal/35 bg-[#0d1524] shadow-glow transition group-hover:border-signal">
+                <Server className="h-4.5 w-4.5 text-signal" />
+                <span
+                  className={`absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border border-[#070b14] ${
+                    gns3Status.online ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
+                  }`}
+                />
+              </div>
+              {!isCompact && (
+                <div className="truncate">
+                  <div className="font-display text-sm font-extrabold tracking-tight text-white">
+                    Network<span className="text-signal">Studio</span>
+                  </div>
+                  <div className="font-mono text-[10px] tracking-wider text-slate-500">
+                    NOC WORKBENCH v2
+                  </div>
+                </div>
+              )}
+            </Link>
+
+            {isMobile ? (
+              <button
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800/70 hover:text-white"
+                aria-label="Cerrar menú"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            ) : (
+              !isCompact && (
+                <button
+                  onClick={toggleCollapse}
+                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-800/70 hover:text-slate-200 transition"
+                  title="Contraer barra lateral"
+                >
+                  <PanelLeftClose className="h-4 w-4" />
+                </button>
+              )
+            )}
+          </div>
+
+          {isCompact && !isMobile && (
+            <div className="flex justify-center border-b border-slate-800/60 py-2">
+              <button
+                onClick={toggleCollapse}
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-800/70 hover:text-signal transition"
+                title="Expandir barra lateral"
+              >
+                <PanelLeftOpen className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
+          {/* Navigation Groups */}
+          <nav className="space-y-5 px-2.5 py-4 overflow-y-auto max-h-[calc(100vh-250px)]">
+            {navGroups.map((group) => (
+              <div key={group.title} className="space-y-1">
+                {!isCompact && (
+                  <div className="px-2.5 pb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                    {group.title}
+                  </div>
+                )}
+
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = isRouteActive(item.href);
+
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      title={isCompact ? item.label : undefined}
+                      className={`group relative flex items-center gap-3 rounded-xl px-2.5 py-2 text-[13px] font-medium transition-all ${
+                        isCompact ? "justify-center" : "justify-between"
+                      } ${
+                        active
+                          ? "bg-[#101c2e] text-white shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] border border-signal/30"
+                          : "text-slate-400 hover:bg-slate-800/50 hover:text-slate-100 border border-transparent"
+                      }`}
+                    >
+                      {active && (
+                        <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-signal shadow-[0_0_10px_#38f0c8]" />
+                      )}
+
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Icon
+                          className={`h-4 w-4 shrink-0 transition ${
+                            active
+                              ? "text-signal"
+                              : "text-slate-400 group-hover:text-slate-200"
+                          }`}
+                        />
+                        {!isCompact && (
+                          <span className="truncate">{item.label}</span>
+                        )}
+                      </div>
+
+                      {!isCompact && item.badge && (
+                        <span
+                          className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                            active
+                              ? "bg-signal/15 text-signal"
+                              : "bg-slate-800/80 text-slate-400"
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
+          </nav>
+        </div>
+
+        {/* Bottom Telemetry Rack */}
+        <div className="border-t border-slate-800/80 p-3 space-y-2.5 bg-[#060911]">
+          {!isCompact ? (
+            <>
+              {/* CCNA Mastery Meter */}
+              <Link
+                href="/ccna"
+                className="block rounded-xl border border-slate-800/90 bg-[#0b1220] p-3 hover:border-signal/40 transition"
+              >
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="flex items-center gap-1.5 font-medium text-slate-300">
+                    <Activity className="h-3.5 w-3.5 text-signal" />
+                    Progreso CCNA
+                  </span>
+                  <span className="font-mono font-bold text-white">
+                    {stats.completed}/{stats.total}
+                  </span>
+                </div>
+                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-signal-dim to-signal transition-all duration-500"
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </Link>
+
+              {/* GNS3 Telemetry Status */}
+              <div
+                className={`rounded-xl border p-2.5 text-[11px] font-mono ${
+                  gns3Status.online
+                    ? "border-emerald-500/30 bg-emerald-950/20"
+                    : "border-rose-500/30 bg-rose-950/20"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        gns3Status.online
+                          ? "bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.85)]"
+                          : "bg-rose-400"
+                      }`}
+                    />
+                    <span
+                      className={
+                        gns3Status.online ? "font-bold text-emerald-300" : "font-bold text-rose-300"
+                      }
+                    >
+                      GNS3 {gns3Status.online ? `v${gns3Status.version || "OK"}` : "Offline"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {gns3Status.online && gns3Status.host && (
+                      <a
+                        href={gns3Status.host}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="rounded p-1 text-emerald-300/80 hover:bg-emerald-500/20 hover:text-emerald-200"
+                        title="Abrir GNS3 Web UI"
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                    <button
+                      onClick={checkGns3}
+                      className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                      title="Verificar conexión GNS3"
+                    >
+                      <RefreshCw
+                        className={`h-3 w-3 ${gns3Status.loading ? "animate-spin" : ""}`}
+                      />
+                    </button>
+                  </div>
+                </div>
+                <div className="mt-1 truncate text-[10px] text-slate-400">{cleanHost}</div>
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-col items-center gap-2">
+              <button
+                onClick={checkGns3}
+                title={`GNS3 ${gns3Status.online ? "Online" : "Offline"} (${cleanHost})`}
+                className={`flex h-9 w-9 items-center justify-center rounded-xl border ${
+                  gns3Status.online
+                    ? "border-emerald-500/40 bg-emerald-950/30 text-emerald-300"
+                    : "border-rose-500/40 bg-rose-950/30 text-rose-300"
+                }`}
+              >
+                <span
+                  className={`h-2.5 w-2.5 rounded-full ${
+                    gns3Status.online ? "bg-emerald-400 animate-pulse" : "bg-rose-400"
+                  }`}
+                />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="flex min-h-screen bg-ink-950 text-slate-100">
+      {/* Desktop Persistent Sidebar */}
+      <aside
+        className={`hidden lg:block shrink-0 border-r border-slate-800/80 transition-all duration-200 sticky top-0 h-screen z-40 ${
+          collapsed ? "w-[74px]" : "w-[264px]"
+        }`}
+      >
+        <SidebarContent />
+      </aside>
+
+      {/* Mobile Drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-black/75 backdrop-blur-sm"
+            onClick={() => setMobileOpen(false)}
+          />
+          <aside className="relative z-10 w-[276px] max-w-[85vw] border-r border-slate-800 shadow-2xl">
+            <SidebarContent isMobile />
+          </aside>
+        </div>
+      )}
+
+      {/* Main Content Area */}
+      <div className="flex min-w-0 flex-1 flex-col noc-canvas">
+        {/* Top Context Bar */}
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-800/80 bg-[#05080f]/85 px-4 sm:px-6 backdrop-blur-md">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              onClick={() => setMobileOpen(true)}
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-800 bg-[#0b1220] text-slate-300 hover:border-signal hover:text-signal lg:hidden"
+              aria-label="Abrir navegación"
+            >
+              <Menu className="h-4.5 w-4.5" />
+            </button>
+
+            <div className="flex items-center gap-2 text-xs min-w-0">
+              <span className="hidden sm:inline font-mono text-[11px] uppercase tracking-wider text-slate-500">
+                Workspace
+              </span>
+              <ChevronRight className="hidden sm:inline h-3.5 w-3.5 text-slate-600" />
+              <span className="truncate font-display text-sm font-semibold text-slate-100">
+                {getCurrentLabel()}
+              </span>
+            </div>
+          </div>
+
+          {/* Right Quick Actions */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <Link
+              href="/ccna#labs"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-[#0b1220] px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-signal/50 hover:text-signal transition"
+            >
+              <Terminal className="h-3.5 w-3.5 text-signal" />
+              <span>Labs GNS3 ({totalLabs})</span>
+            </Link>
+
+            <Link
+              href="/manuals"
+              className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-[#0b1220] px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-signal/50 hover:text-signal transition"
+            >
+              <FileText className="h-3.5 w-3.5 text-signal" />
+              <span>Manuales ({totalManuals})</span>
+            </Link>
+
+            {updateInfo?.updateAvailable && (
+              <Link
+                href="/settings#updates"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-[11px] font-mono font-bold text-amber-300 hover:bg-amber-500/25 transition"
+                title={`Nueva versión v${updateInfo.latestVersion} disponible`}
+              >
+                <ArrowUpCircle className="h-3.5 w-3.5" />
+                <span>v{updateInfo.latestVersion}</span>
+              </Link>
+            )}
+
+            <button
+              onClick={checkGns3}
+              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-mono transition ${
+                gns3Status.online
+                  ? "border-emerald-500/35 bg-emerald-950/30 text-emerald-300 hover:border-emerald-400"
+                  : "border-rose-500/35 bg-rose-950/30 text-rose-300 hover:border-rose-400"
+              }`}
+              title={`GNS3 ${cleanHost} — clic para verificar`}
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  gns3Status.online ? "bg-emerald-400 animate-pulse" : "bg-rose-400"
+                }`}
+              />
+              <span>{gns3Status.online ? "GNS3 Online" : "GNS3 Offline"}</span>
+            </button>
+          </div>
+        </header>
+
+        {/* Setup Onboarding Banner if unconfigured */}
+        {needsSetup && !pathname.startsWith("/setup") && !pathname.startsWith("/settings") && (
+          <div className="border-b border-signal/30 bg-signal/10 px-6 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-slate-200">
+              <Rocket className="h-4 w-4 text-signal shrink-0" />
+              <span>
+                Bienvenido a NetworkStudio. Configura la IP y credenciales de tu servidor GNS3 para habilitar los laboratorios.
+              </span>
+            </div>
+            <Link
+              href="/setup"
+              className="rounded-lg bg-signal px-3 py-1 font-bold text-ink-950 hover:bg-signal-dim transition"
+            >
+              Abrir Asistente (/setup)
+            </Link>
+          </div>
+        )}
+
+        {/* Page Viewport */}
+        <main className="flex-1">{children}</main>
+
+        {/* Minimal NOC Footer */}
+        <footer className="border-t border-slate-800/70 bg-[#05080f]/80 px-6 py-5 text-xs text-slate-500">
+          <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="font-display font-semibold text-slate-300">NetworkStudio</span>
+              <span className="text-slate-700">/</span>
+              <span>Laboratorio Personal Auto-Hospedado CCNA · FortiGate · Linux · CCNP</span>
+            </div>
+            <div className="font-mono text-[11px] text-slate-500">
+              {totalLessons} Temas · {totalLabs} Labs GNS3 · {totalManuals} Manuales
+            </div>
+          </div>
+        </footer>
+      </div>
+    </div>
+  );
+}

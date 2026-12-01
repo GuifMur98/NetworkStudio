@@ -1,0 +1,9 @@
+{
+  "slug": "m04-servicios-ip",
+  "order": 4,
+  "title": "Servicios IP",
+  "domain": "4.0 IP Services",
+  "weight": "10%",
+  "description": "NAT, DHCP, NTP, DNS, SNMP, Syslog, TFTP/FTP y calidad de servicio.",
+  "accent": "#fbbf24"
+}

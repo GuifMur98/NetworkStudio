@@ -1,0 +1,9 @@
+{
+  "slug": "m06-automatizacion",
+  "order": 6,
+  "title": "Automatización y programabilidad",
+  "domain": "6.0 Automation and Programmability",
+  "weight": "10%",
+  "description": "SDN, controladores, Cisco DNA Center, APIs REST, JSON y herramientas de gestión de configuración.",
+  "accent": "#34d399"
+}
