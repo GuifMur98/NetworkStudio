@@ -2,6 +2,12 @@
 
 Todos los cambios notables de **NetworkStudio** se documentan en este archivo siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/) y [Semantic Versioning](https://semver.org/).
 
+## [1.0.2] - 2026-12-01
+
+### Corregido
+- **Empaquetado CI en Windows (`scripts/build-exe.ps1`):** Añadido `--publish never` a `electron-builder --win` para evitar que `electron-builder` intente autopublicar con `GH_TOKEN` cuando `CI=true` en GitHub Actions, delegando limpiamente la publicación del Release a `softprops/action-gh-release@v2` (`GITHUB_TOKEN`).
+- **Workflow CI (`.github/workflows/ci.yml`):** Añadido disparador manual `workflow_dispatch`.
+
 ## [1.0.1] - 2026-12-01
 
 ### Añadido
