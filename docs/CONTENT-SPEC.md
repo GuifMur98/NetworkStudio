@@ -116,8 +116,9 @@ Reglas:
 }
 ```
 
-Plantillas GNS3 permitidas: `vios-l3`, `vios-l2`, `asav`, `vwlc`, `vpcs`.
+Plantillas GNS3 permitidas: `vios-l3`, `vios-l2`, `asav`, `fortigate`, `noble-linux`, `vwlc`, `vpcs` (además de nodos integrados `Ethernet switch`, `NAT`, `Cloud`).
 `aPort`/`bPort` son índices de adaptador empezando en 0 (Gi0/0 = 0). VPCS usa Ethernet0 = 0.
+Los tracks adicionales siguen el mismo formato bajo `content/tracks/<track-slug>/` y todo el conjunto se valida con `npm run validate` (`tools/validate-content.mjs`).
 
 `guide.md` debe incluir, en este orden:
 
