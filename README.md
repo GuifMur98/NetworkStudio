@@ -82,7 +82,7 @@ Todo el contenido reside en disco dentro de `content/` y se valida automáticame
 ### Opción A: Aplicación Desktop Windows (`.exe`) — Sin Terminal
 
 1. Descarga desde la sección **Releases** del repositorio (`https://github.com/GuifMur98/NetworkStudio/releases`):
-   - `NetworkStudio Setup <version>.exe` (Instalador NSIS con soporte de auto-actualización)
+   - `NetworkStudio-Setup-<version>.exe` (Instalador NSIS con soporte de auto-actualización)
    - o `NetworkStudio-Portable-<version>.exe` (Ejecutable portable sin instalación)
 2. Haz doble clic para iniciar **NetworkStudio**. La app levanta automáticamente su servidor interno en un puerto libre y abre la interfaz lista para usar.
 3. Si aún no tienes configurado tu servidor GNS3, el asistente inicial **`/setup`** te guiará paso a paso (incluyendo la descarga opcional de `GNS3 VM.ova`).
