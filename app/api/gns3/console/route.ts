@@ -330,12 +330,13 @@ export async function POST(req: Request) {
     const body = await req.json();
     const { port, action = "input", data = "" } = body;
 
-    if (!port) {
-      return NextResponse.json({ error: "port requerido" }, { status: 400 });
+    const portNum = Number(port);
+    if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) {
+      return NextResponse.json({ error: "Puerto Telnet inválido (debe ser 1–65535)" }, { status: 400 });
     }
 
     const host = getGns3Hostname();
-    const key = `${host}:${Number(port)}`;
+    const key = `${host}:${portNum}`;
 
     if (action === "disconnect") {
       const existing = sessions.get(key);
@@ -346,7 +347,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: true, connected: false });
     }
 
-    const session = getOrCreateSession(Number(port));
+    const session = getOrCreateSession(portNum);
     await waitForReady(session, 1500);
 
     if (action === "clear") {
@@ -364,15 +365,18 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: true, connected: session.connected });
     }
 
-    if (action === "paste") {
+    if (action === "paste" || action === "paste_lines") {
       if (session.socket.destroyed || !session.connected) {
         return NextResponse.json({ error: "Sesión Telnet no conectada" }, { status: 409 });
       }
-      const lines = String(data).replace(/\r\n/g, "\n").split("\n");
+      const rawLines = Array.isArray(data)
+        ? data.map((l) => String(l))
+        : String(data).replace(/\r\n/g, "\n").split("\n");
+      const lines = rawLines.slice(0, 500);
       for (const line of lines) {
         if (session.socket.destroyed) break;
         session.socket.write(`${line}\r\n`);
-        await new Promise((r) => setTimeout(r, 45));
+        await new Promise((r) => setTimeout(r, 50));
       }
       session.lastActivity = Date.now();
       return NextResponse.json({ success: true, linesSent: lines.length });

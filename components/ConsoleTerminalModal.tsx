@@ -27,10 +27,35 @@ export interface ConsoleTarget {
 
 interface Props {
   target: ConsoleTarget | null;
+  targets?: ConsoleTarget[];
+  onSwitchTarget?: (next: ConsoleTarget) => void;
   onClose: () => void;
 }
 
-export function ConsoleTerminalModal({ target, onClose }: Props) {
+function getQuickCommands(template: string): { label: string; cmd: string }[] {
+  const t = template.toLowerCase();
+  if (t.includes("forti")) {
+    return [
+      { label: "sys status", cmd: "get system status\r\n" },
+      { label: "fw policy", cmd: "show firewall policy\r\n" },
+      { label: "routing table", cmd: "get router info routing-table all\r\n" },
+    ];
+  }
+  if (t.includes("linux") || t.includes("noble") || t.includes("ubuntu") || t.includes("kali")) {
+    return [
+      { label: "ip addr", cmd: "ip -brief addr\r\n" },
+      { label: "ip route", cmd: "ip route\r\n" },
+      { label: "ss -tulnp", cmd: "ss -tulnp\r\n" },
+    ];
+  }
+  return [
+    { label: "sh ip int br", cmd: "show ip interface brief\r\n" },
+    { label: "sh ip route", cmd: "show ip route\r\n" },
+    { label: "sh run", cmd: "show running-config\r\n" },
+  ];
+}
+
+export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose }: Props) {
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -195,13 +220,14 @@ export function ConsoleTerminalModal({ target, onClose }: Props) {
     if (!pasteText.trim()) return;
     setPasting(true);
     try {
+      const lines = pasteText.split(/\r?\n/).filter((l) => l.length > 0);
       await fetch("/api/gns3/console", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           port: target.consolePort,
-          action: "paste",
-          data: pasteText,
+          action: "paste_lines",
+          data: lines,
         }),
       });
       setPasteText("");
@@ -313,6 +339,37 @@ export function ConsoleTerminalModal({ target, onClose }: Props) {
           </div>
         </div>
 
+        {/* Multi-device switcher tabs */}
+        {targets && targets.length > 1 && onSwitchTarget && (
+          <div className="flex items-center gap-1 overflow-x-auto border-b border-slate-800/80 bg-[#060a14] px-3 py-1.5">
+            <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-slate-500 shrink-0">
+              Equipos:
+            </span>
+            {targets.map((t) => {
+              const active = t.sessionKey === target.sessionKey;
+              return (
+                <button
+                  key={t.sessionKey}
+                  onClick={() => onSwitchTarget(t)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-[11px] transition shrink-0 ${
+                    active
+                      ? "border border-signal/50 bg-signal/15 font-bold text-signal"
+                      : "border border-slate-800 bg-[#05080f] text-slate-400 hover:border-slate-700 hover:text-white"
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      active ? "bg-signal animate-pulse" : "bg-emerald-400/70"
+                    }`}
+                  />
+                  <span>{t.deviceName}</span>
+                  <span className="text-[9px] text-slate-500">:{t.consolePort}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {/* Quick Command Ribbon */}
         <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-800/80 bg-[#070c16] px-4 py-2 font-mono text-[11px]">
           <button
@@ -353,33 +410,18 @@ export function ConsoleTerminalModal({ target, onClose }: Props) {
             Ctrl+^
           </button>
           <span className="h-4 w-px bg-slate-800 mx-0.5" />
-          <button
-            onClick={() => {
-              sendRaw("show ip interface brief\r\n");
-              xtermRef.current?.focus();
-            }}
-            className="rounded border border-slate-800 bg-[#05080f] px-2 py-1 text-signal/90 hover:border-signal transition"
-          >
-            sh ip int br
-          </button>
-          <button
-            onClick={() => {
-              sendRaw("show ip route\r\n");
-              xtermRef.current?.focus();
-            }}
-            className="rounded border border-slate-800 bg-[#05080f] px-2 py-1 text-signal/90 hover:border-signal transition"
-          >
-            sh ip route
-          </button>
-          <button
-            onClick={() => {
-              sendRaw("show running-config\r\n");
-              xtermRef.current?.focus();
-            }}
-            className="rounded border border-slate-800 bg-[#05080f] px-2 py-1 text-signal/90 hover:border-signal transition"
-          >
-            sh run
-          </button>
+          {getQuickCommands(target.template).map((qc) => (
+            <button
+              key={qc.label}
+              onClick={() => {
+                sendRaw(qc.cmd);
+                xtermRef.current?.focus();
+              }}
+              className="rounded border border-slate-800 bg-[#05080f] px-2 py-1 text-signal/90 hover:border-signal transition"
+            >
+              {qc.label}
+            </button>
+          ))}
           <div className="ml-auto flex items-center gap-1.5">
             <button
               onClick={() => handleAction("wake")}

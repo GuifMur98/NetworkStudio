@@ -417,7 +417,7 @@ async function startDesktopApp() {
     }
   });
 
-  await waitForServer(`${localUrl}/api/gns3/status`, 30000);
+  await waitForServer(`${localUrl}/api/health`, 30000);
 
   mainWindow = new BrowserWindow({
     width: 1400,

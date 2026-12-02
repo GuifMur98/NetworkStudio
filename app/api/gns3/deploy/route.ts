@@ -270,6 +270,49 @@ async function applyBaseLabConfigs(hostname: string, lab: Lab, nodes: GNS3Node[]
           lines.push("no shutdown");
         }
         lines.push("end");
+      } else if (dev.template.toLowerCase().includes("fortigate")) {
+        lines.push("config system interface");
+        for (const a of devAddrs) {
+          if (!a.interface || a.interface.toLowerCase().includes("dhcp")) continue;
+          const parsed = parseIpAndMask(a.ip);
+          if (parsed && !parsed.isV6 && /^\d+\.\d+\.\d+\.\d+$/.test(parsed.ip)) {
+            lines.push(`edit "${a.interface}"`);
+            lines.push(`set ip ${parsed.ip} ${parsed.mask}`);
+            lines.push("set allowaccess ping ssh https");
+            lines.push("next");
+          }
+        }
+        lines.push("end");
+      } else if (dev.template.toLowerCase().includes("asa")) {
+        lines.push("enable");
+        if (lab.credentials?.enable) lines.push(lab.credentials.enable);
+        lines.push("configure terminal");
+        lines.push(`hostname ${dev.name}`);
+        devAddrs.forEach((a, idx) => {
+          if (!a.interface || a.interface.toLowerCase().includes("dhcp")) return;
+          const parsed = parseIpAndMask(a.ip);
+          if (parsed && !parsed.isV6 && /^\d+\.\d+\.\d+\.\d+$/.test(parsed.ip)) {
+            const isInside = a.ip.startsWith("192.168.") || a.ip.startsWith("10.") || idx > 0;
+            lines.push(`interface ${a.interface}`);
+            lines.push(`nameif ${isInside ? "inside" : "outside"}`);
+            lines.push(`security-level ${isInside ? 100 : 0}`);
+            lines.push(`ip address ${parsed.ip} ${parsed.mask}`);
+            lines.push("no shutdown");
+          }
+        });
+        lines.push("end");
+      } else if (dev.template.toLowerCase().includes("linux") || dev.template.toLowerCase().includes("noble")) {
+        for (const a of devAddrs) {
+          if (!a.interface || a.interface.toLowerCase().includes("dhcp")) continue;
+          const cleaned = a.ip.trim().split(" ")[0];
+          if (cleaned) {
+            lines.push(`sudo ip addr replace ${cleaned} dev ${a.interface}`);
+            lines.push(`sudo ip link set ${a.interface} up`);
+            if (a.gateway && a.gateway !== "—") {
+              lines.push(`sudo ip route replace default via ${a.gateway}`);
+            }
+          }
+        }
       }
     }
 

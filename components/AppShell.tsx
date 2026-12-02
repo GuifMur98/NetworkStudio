@@ -25,13 +25,18 @@ import {
   Settings,
   ArrowUpCircle,
   Rocket,
+  Search,
 } from "lucide-react";
+import { CommandPalette } from "@/components/CommandPalette";
 
 interface AppShellProps {
   children: React.ReactNode;
   totalLessons: number;
   totalLabs: number;
   totalManuals: number;
+  ccnaLessons?: number;
+  ccnaLabs?: number;
+  trackCounts?: Record<string, { lessons: number; labs: number }>;
 }
 
 interface NavItem {
@@ -46,10 +51,14 @@ export function AppShell({
   totalLessons,
   totalLabs,
   totalManuals,
+  ccnaLessons,
+  ccnaLabs,
+  trackCounts,
 }: AppShellProps) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const [gns3Status, setGns3Status] = useState<{
     online: boolean;
@@ -129,13 +138,27 @@ export function AppShell({
         if (u.currentVersion) setUpdateInfo(u);
       })
       .catch(() => {});
+    const onProgressUpdated = () => {
+      fetchStats();
+    };
+    const onGlobalKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("ns:progress-updated", onProgressUpdated);
+    window.addEventListener("keydown", onGlobalKey);
     const interval = setInterval(checkGns3, 30000);
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("ns:progress-updated", onProgressUpdated);
+      window.removeEventListener("keydown", onGlobalKey);
+    };
   }, []);
 
   useEffect(() => {
     setMobileOpen(false);
-    fetchStats();
   }, [pathname]);
 
   const navGroups: { title: string; items: NavItem[] }[] = [
@@ -154,37 +177,47 @@ export function AppShell({
           href: "/ccna",
           label: "CCNA 200-301",
           icon: Compass,
-          badge: `${totalLessons}·${totalLabs}`,
+          badge: `${ccnaLessons ?? totalLessons}·${ccnaLabs ?? totalLabs}`,
         },
         {
           href: "/tracks/ccna-security",
           label: "CCNA Security",
           icon: Server,
-          badge: "20",
+          badge: trackCounts?.["ccna-security"]
+            ? `${trackCounts["ccna-security"].lessons}·${trackCounts["ccna-security"].labs}`
+            : "20",
         },
         {
           href: "/tracks/fortigate",
           label: "Fortinet FortiGate",
           icon: Server,
-          badge: "8",
+          badge: trackCounts?.["fortigate"]
+            ? `${trackCounts["fortigate"].lessons}·${trackCounts["fortigate"].labs}`
+            : "8",
         },
         {
           href: "/tracks/linux-rhcsa",
           label: "Linux / RHCSA",
           icon: Terminal,
-          badge: "21",
+          badge: trackCounts?.["linux-rhcsa"]
+            ? `${trackCounts["linux-rhcsa"].lessons}·${trackCounts["linux-rhcsa"].labs}`
+            : "21",
         },
         {
           href: "/tracks/ccnp",
           label: "CCNP ENCOR/SP",
           icon: Layers,
-          badge: "34",
+          badge: trackCounts?.["ccnp"]
+            ? `${trackCounts["ccnp"].lessons}·${trackCounts["ccnp"].labs}`
+            : "34",
         },
         {
           href: "/tracks/kali-linux",
           label: "Kali Linux",
           icon: Terminal,
-          badge: "9 ej",
+          badge: trackCounts?.["kali-linux"]
+            ? `${trackCounts["kali-linux"].lessons}·${trackCounts["kali-linux"].labs}`
+            : "9 ej",
         },
         {
           href: "/manuals",
@@ -531,6 +564,18 @@ export function AppShell({
 
           {/* Right Quick Actions */}
           <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              onClick={() => setSearchOpen(true)}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-800 bg-[#0b1220] px-2.5 py-1.5 text-xs text-slate-300 hover:border-signal/60 hover:text-signal transition"
+              title="Buscador rápido (Ctrl+K)"
+            >
+              <Search className="h-3.5 w-3.5 text-signal" />
+              <span className="hidden sm:inline">Buscar</span>
+              <kbd className="hidden md:inline rounded border border-slate-700 bg-[#05080f] px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+                Ctrl+K
+              </kbd>
+            </button>
+
             <Link
               href="/ccna#labs"
               className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-[#0b1220] px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-signal/50 hover:text-signal transition"
@@ -612,6 +657,7 @@ export function AppShell({
           </div>
         </footer>
       </div>
+      <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>
   );
 }

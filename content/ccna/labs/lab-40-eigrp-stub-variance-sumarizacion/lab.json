@@ -1,0 +1,133 @@
+{
+  "slug": "lab-40-eigrp-stub-variance-sumarizacion",
+  "order": 40,
+  "module": "m03-conectividad-ip",
+  "title": "EIGRP Avanzado: Stub Router, Variance y Sumarización Manual",
+  "level": "Avanzado",
+  "duration": 50,
+  "summary": "Optimiza consultas DUAL SIA en sucursales declarando R3 como EIGRP Stub, balancea carga desigual con Variance y resume múltiples Loopbacks hacia el Core.",
+  "examTopics": [
+    "3.1",
+    "3.4"
+  ],
+  "devices": [
+    {
+      "name": "CORE",
+      "template": "vios-l3",
+      "x": -180,
+      "y": 0
+    },
+    {
+      "name": "DIST",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -110
+    },
+    {
+      "name": "BRANCH",
+      "template": "vios-l3",
+      "x": 180,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "CORE",
+      "aPort": 0,
+      "b": "DIST",
+      "bPort": 0
+    },
+    {
+      "a": "DIST",
+      "aPort": 1,
+      "b": "BRANCH",
+      "bPort": 0
+    },
+    {
+      "a": "CORE",
+      "aPort": 1,
+      "b": "BRANCH",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "CORE",
+      "interface": "Gi0/0",
+      "ip": "10.1.1.1/30"
+    },
+    {
+      "device": "CORE",
+      "interface": "Gi0/1",
+      "ip": "10.1.2.1/30"
+    },
+    {
+      "device": "DIST",
+      "interface": "Gi0/0",
+      "ip": "10.1.1.2/30"
+    },
+    {
+      "device": "DIST",
+      "interface": "Gi0/1",
+      "ip": "10.1.3.1/30"
+    },
+    {
+      "device": "BRANCH",
+      "interface": "Gi0/0",
+      "ip": "10.1.3.2/30"
+    },
+    {
+      "device": "BRANCH",
+      "interface": "Gi0/1",
+      "ip": "10.1.2.2/30"
+    },
+    {
+      "device": "BRANCH",
+      "interface": "Loopback1",
+      "ip": "172.20.0.1/24"
+    },
+    {
+      "device": "BRANCH",
+      "interface": "Loopback2",
+      "ip": "172.20.1.1/24"
+    }
+  ],
+  "tasks": [
+    "Configurar EIGRP AS 100 entre CORE, DIST y BRANCH con no auto-summary.",
+    "Declarar BRANCH como 'eigrp stub connected summary'.",
+    "Configurar sumarización manual 'ip summary-address eigrp 100 172.20.0.0 255.255.252.0' hacia CORE y DIST.",
+    "Habilitar balanceo desigual 'variance 2' en CORE."
+  ],
+  "checks": [
+    {
+      "device": "CORE",
+      "command": "show ip eigrp neighbors detail",
+      "contains": [
+        "Stub Peer Advertising"
+      ],
+      "points": 30
+    },
+    {
+      "device": "CORE",
+      "command": "show ip route eigrp",
+      "contains": [
+        "172.20.0.0/22"
+      ],
+      "points": 30
+    },
+    {
+      "device": "CORE",
+      "command": "show ip protocols",
+      "contains": [
+        "maximum variance is 2"
+      ],
+      "points": 20
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

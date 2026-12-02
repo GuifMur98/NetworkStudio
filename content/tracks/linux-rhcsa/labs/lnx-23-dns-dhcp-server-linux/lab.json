@@ -1,0 +1,76 @@
+{
+  "slug": "lnx-23-dns-dhcp-server-linux",
+  "order": 23,
+  "module": "lnx-m2-rhcsa",
+  "title": "Servicios de Red Linux: Servidor DHCP + DNS Local con dnsmasq",
+  "level": "Intermedio",
+  "duration": 45,
+  "summary": "Configura un servidor Ubuntu Linux ejecutando dnsmasq para entregar IPs DHCP a un cliente VPCS en GNS3 y resolver registros DNS internos .lab.local.",
+  "examTopics": [
+    "RHCSA-3.1"
+  ],
+  "devices": [
+    {
+      "name": "NET-SRV",
+      "template": "noble-linux",
+      "x": -140,
+      "y": 0
+    },
+    {
+      "name": "CLIENT-PC",
+      "template": "vpcs",
+      "x": 140,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "NET-SRV",
+      "aPort": 0,
+      "b": "CLIENT-PC",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "NET-SRV",
+      "interface": "eth0",
+      "ip": "192.168.85.1/24"
+    },
+    {
+      "device": "CLIENT-PC",
+      "interface": "Ethernet0",
+      "ip": "DHCP 192.168.85.0/24",
+      "gateway": "192.168.85.1"
+    }
+  ],
+  "tasks": [
+    "Configurar 192.168.85.1/24 en NET-SRV.",
+    "Configurar rango DHCP 192.168.85.50-100 y registro estático host-record en /etc/dnsmasq.conf.",
+    "Solicitar IP desde CLIENT-PC ('ip dhcp') y verificar asignación."
+  ],
+  "checks": [
+    {
+      "device": "CLIENT-PC",
+      "command": "show ip",
+      "contains": [
+        "192.168.85."
+      ],
+      "points": 45
+    },
+    {
+      "device": "NET-SRV",
+      "command": "ss -ulnp",
+      "contains": [
+        ":67"
+      ],
+      "points": 35
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

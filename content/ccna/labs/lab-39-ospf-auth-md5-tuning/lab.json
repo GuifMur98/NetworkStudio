@@ -1,0 +1,118 @@
+{
+  "slug": "lab-39-ospf-auth-md5-tuning",
+  "order": 39,
+  "module": "m03-conectividad-ip",
+  "title": "OSPFv2 con Autenticación MD5, Reference-Bandwidth y Passive-Interface",
+  "level": "Intermedio",
+  "duration": 50,
+  "summary": "Asegura adyacencias OSPFv2 mediante llaves MD5 por área/interfaz, silencia interfaces LAN con passive-interface default y calibra costos con reference-bandwidth 10000.",
+  "examTopics": [
+    "3.4",
+    "5.3"
+  ],
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -170,
+      "y": 0
+    },
+    {
+      "name": "R2",
+      "template": "vios-l3",
+      "x": 170,
+      "y": 0
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -170,
+      "y": 140
+    },
+    {
+      "name": "PC2",
+      "template": "vpcs",
+      "x": 170,
+      "y": 140
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "R2",
+      "bPort": 0
+    },
+    {
+      "a": "R1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    },
+    {
+      "a": "R2",
+      "aPort": 1,
+      "b": "PC2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "10.0.12.1/30"
+    },
+    {
+      "device": "R1",
+      "interface": "Gi0/1",
+      "ip": "192.168.1.1/24"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/0",
+      "ip": "10.0.12.2/30"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/1",
+      "ip": "192.168.2.1/24"
+    }
+  ],
+  "tasks": [
+    "Activar OSPFv2 Área 0 entre R1 y R2 usando passive-interface default y no passive-interface Gi0/0.",
+    "Configurar auto-cost reference-bandwidth 10000 en ambos routers.",
+    "Habilitar autenticación MD5 OSPF ('ip ospf authentication message-digest' e 'ip ospf message-digest-key 1 md5 OspfClave2026')."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show ip ospf neighbor",
+      "contains": [
+        "FULL"
+      ],
+      "points": 30
+    },
+    {
+      "device": "R1",
+      "command": "show ip ospf interface GigabitEthernet0/0",
+      "contains": [
+        "Cryptographic authentication enabled"
+      ],
+      "points": 30
+    },
+    {
+      "device": "R1",
+      "command": "show ip route ospf",
+      "contains": [
+        "192.168.2.0"
+      ],
+      "points": 20
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

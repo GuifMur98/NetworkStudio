@@ -215,11 +215,26 @@ export async function POST(req: Request) {
       const devOutput =
         manualConfigs[targetDev] || liveOutputs[targetDev]?.[check.command] || "";
 
-      const missingContains = check.contains.filter(
+      const missingContains = (check.contains || []).filter(
         (sub: string) => !devOutput.toLowerCase().includes(sub.toLowerCase())
       );
 
-      const passed = missingContains.length === 0 && devOutput.trim().length > 0;
+      const missingRegex = (check.regex || []).filter((pat: string) => {
+        try {
+          return !new RegExp(pat, "im").test(devOutput);
+        } catch {
+          return true;
+        }
+      });
+
+      const anyOfList = check.anyOf || [];
+      const anyOfOk =
+        anyOfList.length === 0 ||
+        anyOfList.some((opt: string) => devOutput.toLowerCase().includes(opt.toLowerCase()));
+      const missingAnyOf = anyOfOk ? [] : [`uno de: ${anyOfList.join(" | ")}`];
+
+      const allMissing = [...missingContains, ...missingRegex, ...missingAnyOf];
+      const passed = allMissing.length === 0 && devOutput.trim().length > 0;
       const earned = passed ? check.points : 0;
       if (passed) {
         earnedPoints += check.points;
@@ -233,7 +248,7 @@ export async function POST(req: Request) {
         passed,
         points: earned,
         maxPoints: check.points,
-        missing: missingContains,
+        missing: allMissing,
         outputPreview: devOutput.trim().slice(-320),
       });
     }

@@ -1,0 +1,99 @@
+{
+  "slug": "sec-23-ipsg-dai-snooping",
+  "order": 23,
+  "module": "sec-m3-capa2",
+  "title": "Tríada Defensiva L2: DHCP Snooping + DAI + IP Source Guard",
+  "level": "Intermedio",
+  "duration": 45,
+  "summary": "Implementa protección completa contra Rogue DHCP, ARP Spoofing e IP Spoofing en puertos de acceso del switch corporativo.",
+  "examTopics": [
+    "SEC-3.1",
+    "SEC-3.2"
+  ],
+  "devices": [
+    {
+      "name": "SW-SEC",
+      "template": "vios-l2",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "R-DHCP",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -130
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -150,
+      "y": 110
+    }
+  ],
+  "links": [
+    {
+      "a": "SW-SEC",
+      "aPort": 0,
+      "b": "R-DHCP",
+      "bPort": 0
+    },
+    {
+      "a": "SW-SEC",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R-DHCP",
+      "interface": "Gi0/0",
+      "ip": "10.23.0.1/24"
+    },
+    {
+      "device": "PC1",
+      "interface": "Ethernet0",
+      "ip": "DHCP 10.23.0.0/24",
+      "gateway": "10.23.0.1"
+    }
+  ],
+  "tasks": [
+    "Configurar pool DHCP en R-DHCP y habilitar 'ip dhcp snooping vlan 1' (+ no ip dhcp snooping information option) en SW-SEC.",
+    "Marcar Gi0/0 como 'ip dhcp snooping trust' e 'ip arp inspection trust'.",
+    "Habilitar 'ip arp inspection vlan 1' e 'ip verify source' en Gi0/1."
+  ],
+  "checks": [
+    {
+      "device": "SW-SEC",
+      "command": "show ip dhcp snooping",
+      "contains": [
+        "Switch DHCP snooping is enabled",
+        "Gi0/0"
+      ],
+      "points": 30
+    },
+    {
+      "device": "SW-SEC",
+      "command": "show ip arp inspection",
+      "contains": [
+        "Vlan : 1",
+        "Enabled"
+      ],
+      "points": 25
+    },
+    {
+      "device": "SW-SEC",
+      "command": "show ip verify source",
+      "contains": [
+        "Gi0/1"
+      ],
+      "points": 25
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

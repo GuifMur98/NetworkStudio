@@ -1,0 +1,104 @@
+{
+  "slug": "sec-22-asav-ios-ipsec-vpn",
+  "order": 22,
+  "module": "sec-m5-vpn",
+  "title": "VPN IPsec Site-to-Site Multi-Vendor: Cisco ASAv ↔ Cisco IOS (vios-l3)",
+  "level": "Avanzado",
+  "duration": 60,
+  "summary": "Interconecta una sede protegida por Cisco ASAv con una sucursal Cisco IOS mediante un túnel IPsec Crypto-Map con bypass de NAT (NAT Exempt).",
+  "examTopics": [
+    "SEC-5.1",
+    "SEC-5.2"
+  ],
+  "devices": [
+    {
+      "name": "ASA-HQ",
+      "template": "asav",
+      "x": -180,
+      "y": 0
+    },
+    {
+      "name": "ISP",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -90
+    },
+    {
+      "name": "R-BRANCH",
+      "template": "vios-l3",
+      "x": 180,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "ASA-HQ",
+      "aPort": 0,
+      "b": "ISP",
+      "bPort": 0
+    },
+    {
+      "a": "ISP",
+      "aPort": 1,
+      "b": "R-BRANCH",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "ASA-HQ",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.2/30"
+    },
+    {
+      "device": "ISP",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.1/30"
+    },
+    {
+      "device": "ISP",
+      "interface": "Gi0/1",
+      "ip": "198.51.100.1/30"
+    },
+    {
+      "device": "R-BRANCH",
+      "interface": "Gi0/0",
+      "ip": "198.51.100.2/30"
+    },
+    {
+      "device": "R-BRANCH",
+      "interface": "Loopback0",
+      "ip": "10.22.0.1/24"
+    }
+  ],
+  "tasks": [
+    "Asegurar alcanzabilidad WAN vía ISP entre 203.0.113.2 y 198.51.100.2.",
+    "Configurar política IKEv1/IKEv2 (AES-256, SHA, DH14) y tunnel-group PSK en ASA-HQ.",
+    "Configurar crypto isakmp/ipsec crypto-map espejo en R-BRANCH y validar SAs establecidas."
+  ],
+  "checks": [
+    {
+      "device": "ASA-HQ",
+      "command": "show crypto ikev1 sa",
+      "contains": [
+        "IKE"
+      ],
+      "points": 40
+    },
+    {
+      "device": "R-BRANCH",
+      "command": "show crypto map",
+      "contains": [
+        "10.22.0.0",
+        "203.0.113.2"
+      ],
+      "points": 40
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

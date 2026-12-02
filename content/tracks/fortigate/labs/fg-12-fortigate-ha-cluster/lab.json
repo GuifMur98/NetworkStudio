@@ -1,0 +1,96 @@
+{
+  "slug": "fg-12-fortigate-ha-cluster",
+  "order": 12,
+  "module": "fg-m3-ha-troubleshooting",
+  "title": "Cluster Alta Disponibilidad FortiGate FGCP Active-Passive",
+  "level": "Avanzado",
+  "duration": 55,
+  "summary": "Despliega dos instancias FortiGate en GNS3 configurando enlaces Heartbeat dedicados, prioridades diferenciadas, port-monitoring y sincronización de estado FGCP.",
+  "examTopics": [
+    "FG-6.1",
+    "FG-6.2"
+  ],
+  "devices": [
+    {
+      "name": "FGT-PRI",
+      "template": "fortigate",
+      "x": -140,
+      "y": -60
+    },
+    {
+      "name": "FGT-SEC",
+      "template": "fortigate",
+      "x": 140,
+      "y": -60
+    },
+    {
+      "name": "LAN-SW",
+      "template": "vios-l2",
+      "x": 0,
+      "y": 100
+    }
+  ],
+  "links": [
+    {
+      "a": "FGT-PRI",
+      "aPort": 3,
+      "b": "FGT-SEC",
+      "bPort": 3
+    },
+    {
+      "a": "FGT-PRI",
+      "aPort": 1,
+      "b": "LAN-SW",
+      "bPort": 0
+    },
+    {
+      "a": "FGT-SEC",
+      "aPort": 1,
+      "b": "LAN-SW",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FGT-PRI",
+      "interface": "port2",
+      "ip": "10.50.0.1/24"
+    },
+    {
+      "device": "FGT-SEC",
+      "interface": "port2",
+      "ip": "10.50.0.1/24 (HA Sync)"
+    }
+  ],
+  "tasks": [
+    "Configurar modo HA a-p con group-id 20, hbdev port4 y session-pickup enable en ambos FortiGate.",
+    "Definir priority 200 en FGT-PRI y priority 100 en FGT-SEC.",
+    "Verificar estado del cluster mediante 'get system ha status'."
+  ],
+  "checks": [
+    {
+      "device": "FGT-PRI",
+      "command": "get system ha status",
+      "contains": [
+        "HA Health Status",
+        "Active-Passive"
+      ],
+      "points": 50
+    },
+    {
+      "device": "FGT-PRI",
+      "command": "show system ha",
+      "contains": [
+        "group-id 20",
+        "session-pickup enable"
+      ],
+      "points": 30
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

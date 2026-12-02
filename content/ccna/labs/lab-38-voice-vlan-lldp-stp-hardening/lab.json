@@ -1,0 +1,123 @@
+{
+  "slug": "lab-38-voice-vlan-lldp-stp-hardening",
+  "order": 38,
+  "module": "m02-acceso-a-la-red",
+  "title": "Voice VLAN, LLDP-MED, PortFast y BPDU Guard en Acceso Campus",
+  "level": "Intermedio",
+  "duration": 45,
+  "summary": "Configura VLAN 10 (Datos), VLAN 20 (Voz), habilita LLDP globalmente y protege puertos de usuario con Spanning-Tree PortFast y BPDU Guard.",
+  "examTopics": [
+    "2.1",
+    "2.3",
+    "2.5"
+  ],
+  "devices": [
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 0,
+      "y": -60
+    },
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -180
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -160,
+      "y": 90
+    },
+    {
+      "name": "PC2",
+      "template": "vpcs",
+      "x": 160,
+      "y": 90
+    }
+  ],
+  "links": [
+    {
+      "a": "SW1",
+      "aPort": 0,
+      "b": "R1",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 2,
+      "b": "PC2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0.10",
+      "ip": "10.10.10.1/24"
+    },
+    {
+      "device": "R1",
+      "interface": "Gi0/0.20",
+      "ip": "10.10.20.1/24"
+    },
+    {
+      "device": "PC1",
+      "interface": "Ethernet0",
+      "ip": "10.10.10.10/24",
+      "gateway": "10.10.10.1"
+    },
+    {
+      "device": "PC2",
+      "interface": "Ethernet0",
+      "ip": "10.10.20.10/24",
+      "gateway": "10.10.20.1"
+    }
+  ],
+  "tasks": [
+    "Crear VLAN 10 (DATOS) y VLAN 20 (VOZ) en SW1 y habilitar 'lldp run'.",
+    "Configurar Gi0/1 en SW1 con access vlan 10, voice vlan 20, spanning-tree portfast y bpduguard enable.",
+    "Configurar Gi0/0 como trunk 802.1Q hacia R1 (Router-on-a-Stick) y levantar subinterfaces .10 y .20 en R1."
+  ],
+  "checks": [
+    {
+      "device": "SW1",
+      "command": "show interfaces GigabitEthernet0/1 switchport",
+      "contains": [
+        "10 (DATOS)",
+        "20 (VOZ)"
+      ],
+      "points": 30
+    },
+    {
+      "device": "SW1",
+      "command": "show lldp",
+      "contains": [
+        "Status: ACTIVE"
+      ],
+      "points": 25
+    },
+    {
+      "device": "SW1",
+      "command": "show spanning-tree interface GigabitEthernet0/1 detail",
+      "contains": [
+        "portfast",
+        "Bpdu guard"
+      ],
+      "points": 25
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

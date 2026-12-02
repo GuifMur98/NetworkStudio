@@ -16,7 +16,7 @@ import {
   Play,
   Activity,
 } from "lucide-react";
-import { getAllModules, getAllLabs, getAllManuals } from "@/lib/content";
+import { getAllModules, getAllLabs, getAllManuals, getPlatformTotals } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 
@@ -24,8 +24,7 @@ export default function HomePage() {
   const modules = getAllModules();
   const labs = getAllLabs();
   const manuals = getAllManuals();
-
-  const totalLessons = modules.reduce((acc, m) => acc + m.lessons.length, 0);
+  const totals = getPlatformTotals();
   const featuredLabs = [
     labs.find((l) => l.slug === "lab-01-configuracion-basica"),
     labs.find((l) => l.slug === "lab-11-ospf-area-unica"),
@@ -51,8 +50,8 @@ export default function HomePage() {
             </h1>
             <p className="text-sm sm:text-[15px] text-slate-300 leading-relaxed">
               Plataforma personal auto-hospedada con{" "}
-              <strong className="text-white">{totalLessons} lecciones</strong> guiadas,{" "}
-              <strong className="text-white">{labs.length} laboratorios</strong> listos para
+              <strong className="text-white">{totals.totalLessons} lecciones</strong> guiadas,{" "}
+              <strong className="text-white">{totals.totalLabs} laboratorios</strong> listos para
               desplegar en tu servidor GNS3,{" "}
               <strong className="text-white">{manuals.length} manuales</strong> técnicos
               completos, 8 calculadoras IP y evaluador CLI automático.
@@ -103,8 +102,8 @@ export default function HomePage() {
                 <span className="text-white font-semibold">GNS3 REST API v2</span>
               </div>
               <div className="flex justify-between text-slate-400">
-                <span>Credenciales:</span>
-                <span className="text-emerald-400 font-semibold">Aisladas en .env</span>
+                <span>Configuración:</span>
+                <span className="text-emerald-400 font-semibold">SQLite + /settings</span>
               </div>
               <div className="flex justify-between text-slate-400">
                 <span>Imágenes QEMU:</span>
@@ -144,18 +143,18 @@ export default function HomePage() {
             <BookOpen className="h-4 w-4 text-signal" />
           </div>
           <div className="mt-2 font-display text-2xl font-extrabold text-white group-hover:text-signal transition">
-            {totalLessons} Temas
+            {totals.totalLessons} Temas
           </div>
-          <div className="mt-1 text-[11px] text-slate-400">6 módulos · audio + quiz</div>
+          <div className="mt-1 text-[11px] text-slate-400">CCNA + 5 Tracks · audio + quiz</div>
         </Link>
 
-        <Link href="/ccna#labs" className="noc-panel rounded-xl p-4 hover:border-signal/50 transition group">
+        <Link href="/catalog" className="noc-panel rounded-xl p-4 hover:border-signal/50 transition group">
           <div className="flex items-center justify-between text-xs font-mono text-slate-400">
             <span>LABS PRÁCTICOS</span>
             <Terminal className="h-4 w-4 text-emerald-400" />
           </div>
           <div className="mt-2 font-display text-2xl font-extrabold text-white group-hover:text-emerald-300 transition">
-            {labs.length} Labs GNS3
+            {totals.totalLabs} Labs GNS3
           </div>
           <div className="mt-1 text-[11px] text-slate-400">Despliegue 1 clic + evaluación</div>
         </Link>

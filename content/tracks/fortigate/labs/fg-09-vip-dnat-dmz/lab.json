@@ -1,0 +1,100 @@
+{
+  "slug": "fg-09-vip-dnat-dmz",
+  "order": 9,
+  "module": "fg-m1-fundamentos",
+  "title": "Publicación Web en DMZ con Virtual IP (DNAT / Port Forwarding)",
+  "level": "Intermedio",
+  "duration": 45,
+  "summary": "Publica un servidor web Linux en zona DMZ detrás de FortiGate usando Virtual IP con traducción de puerto 8080->80 y política WAN->DMZ sin SNAT.",
+  "examTopics": [
+    "FG-1.3",
+    "FG-1.4"
+  ],
+  "devices": [
+    {
+      "name": "FGT1",
+      "template": "fortigate",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "ISP-CLIENT",
+      "template": "vios-l3",
+      "x": -180,
+      "y": -60
+    },
+    {
+      "name": "DMZ-SRV",
+      "template": "noble-linux",
+      "x": 180,
+      "y": 60
+    }
+  ],
+  "links": [
+    {
+      "a": "FGT1",
+      "aPort": 0,
+      "b": "ISP-CLIENT",
+      "bPort": 0
+    },
+    {
+      "a": "FGT1",
+      "aPort": 1,
+      "b": "DMZ-SRV",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FGT1",
+      "interface": "port1",
+      "ip": "203.0.113.2/30"
+    },
+    {
+      "device": "FGT1",
+      "interface": "port2",
+      "ip": "172.16.50.1/24"
+    },
+    {
+      "device": "ISP-CLIENT",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.1/30"
+    },
+    {
+      "device": "DMZ-SRV",
+      "interface": "eth0",
+      "ip": "172.16.50.10/24",
+      "gateway": "172.16.50.1"
+    }
+  ],
+  "tasks": [
+    "Configurar port1 (WAN) y port2 (DMZ) en FGT1 con allowaccess apropiado.",
+    "Crear VIP 'VIP_DMZ_WEB' mapeando 203.0.113.2:8080 -> 172.16.50.10:80.",
+    "Crear política port1 -> port2 usando dstaddr VIP_DMZ_WEB sin SNAT."
+  ],
+  "checks": [
+    {
+      "device": "FGT1",
+      "command": "show firewall vip",
+      "contains": [
+        "VIP_DMZ_WEB",
+        "172.16.50.10"
+      ],
+      "points": 40
+    },
+    {
+      "device": "FGT1",
+      "command": "show firewall policy",
+      "contains": [
+        "VIP_DMZ_WEB"
+      ],
+      "points": 40
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

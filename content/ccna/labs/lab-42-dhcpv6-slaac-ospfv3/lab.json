@@ -1,0 +1,107 @@
+{
+  "slug": "lab-42-dhcpv6-slaac-ospfv3",
+  "order": 42,
+  "module": "m04-servicios-ip",
+  "title": "DHCPv6 Stateless (SLAAC + RDNSS) + OSPFv3 y RA Guard",
+  "level": "Intermedio",
+  "duration": 50,
+  "summary": "Implementa autoconfiguración SLAAC combinada con DHCPv6 Stateless (O-flag) para parámetros DNS, enruta prefijos IPv6 vía OSPFv3 y protege puertos de switch con RA Guard.",
+  "examTopics": [
+    "1.9",
+    "3.4",
+    "4.3"
+  ],
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -140,
+      "y": -60
+    },
+    {
+      "name": "R2",
+      "template": "vios-l3",
+      "x": 140,
+      "y": -60
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": -140,
+      "y": 100
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "R2",
+      "bPort": 0
+    },
+    {
+      "a": "R1",
+      "aPort": 1,
+      "b": "SW1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "2001:DB8:12::1/64"
+    },
+    {
+      "device": "R1",
+      "interface": "Gi0/1",
+      "ip": "2001:DB8:10::1/64"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/0",
+      "ip": "2001:DB8:12::2/64"
+    },
+    {
+      "device": "R2",
+      "interface": "Loopback0",
+      "ip": "2001:DB8:200::1/64"
+    }
+  ],
+  "tasks": [
+    "Activar 'ipv6 unicast-routing' y configurar OSPFv3 (proceso 1, área 0) entre R1 y R2.",
+    "Crear un pool DHCPv6 stateless DNS_V6 y activar 'ipv6 nd other-config-flag' en Gi0/1 de R1.",
+    "Configurar política 'ipv6 nd raguard policy HOST_POL' en SW1."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show ipv6 ospf neighbor",
+      "contains": [
+        "FULL"
+      ],
+      "points": 30
+    },
+    {
+      "device": "R1",
+      "command": "show ipv6 route ospf",
+      "contains": [
+        "2001:DB8:200::/64"
+      ],
+      "points": 25
+    },
+    {
+      "device": "R1",
+      "command": "show ipv6 interface GigabitEthernet0/1",
+      "contains": [
+        "Other stateful configuration"
+      ],
+      "points": 25
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

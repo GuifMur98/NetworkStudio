@@ -1,0 +1,1690 @@
+{
+  "ccnp": {
+    "id": "ccnp",
+    "title": "Simulador CCNP Enterprise (350-401) & Service Provider (350-501)",
+    "description": "30 preguntas calibradas sobre BGP avanzado, OSPF Stub/NSSA, redistribución con tags, QoS MQC, VRF/DMVPN/VXLAN, NETCONF/YANG, MPLS L3VPN y Segment Routing.",
+    "durationMinutes": 45,
+    "passingScore": 825,
+    "maxScore": 1000,
+    "domains": [
+      {
+        "id": "1.0",
+        "name": "Advanced Routing (BGP/OSPF/EIGRP)",
+        "weight": 35
+      },
+      {
+        "id": "2.0",
+        "name": "Infrastructure, QoS & Virtualization",
+        "weight": 25
+      },
+      {
+        "id": "3.0",
+        "name": "Security, Telemetry & Automation",
+        "weight": 20
+      },
+      {
+        "id": "4.0",
+        "name": "MPLS L3VPN & Segment Routing",
+        "weight": 20
+      }
+    ],
+    "questions": [
+      {
+        "id": 1,
+        "domain": "1.0",
+        "question": "En BGP Best-Path Selection sobre Cisco IOS, ¿qué atributo se evalúa inmediatamente después de Weight?",
+        "options": [
+          "Local Preference",
+          "MED",
+          "AS-Path",
+          "Origin"
+        ],
+        "answer": 0,
+        "explanation": "Weight (local) -> Local Preference (todo el AS) -> Locally Originated -> AS-Path -> Origin -> MED."
+      },
+      {
+        "id": 2,
+        "domain": "1.0",
+        "question": "¿Qué dos atributos previenen bucles de actualización cuando existen múltiples Route Reflectors iBGP?",
+        "options": [
+          "ORIGINATOR_ID y CLUSTER_LIST",
+          "Weight y Local Preference",
+          "MED y Next-Hop-Self",
+          "Metric y Tag"
+        ],
+        "answer": 0,
+        "explanation": "ORIGINATOR_ID identifica al router originador original y CLUSTER_LIST registra cada RR atravesado."
+      },
+      {
+        "id": 3,
+        "domain": "1.0",
+        "question": "¿Qué tipo de área OSPF bloquea LSA Type 3, 4 y 5 generando ruta por defecto automática en el ABR mientras permite redistribución interna mediante LSA Type 7?",
+        "options": [
+          "Totally NSSA",
+          "Stub",
+          "Área 0",
+          "Totally Stubby"
+        ],
+        "answer": 0,
+        "explanation": "Totally NSSA ('area X nssa no-summary') bloquea Type 3/4/5 y conserva ASBR internos generando Type 7."
+      },
+      {
+        "id": 4,
+        "domain": "1.0",
+        "question": "¿Cómo evita un Route Tag en redistribución mutua de 2 puntos que una ruta OSPF aprendida vía EIGRP regrese nuevamente a OSPF (routing loop)?",
+        "options": [
+          "Denegando en el Route-Map de entrada las rutas marcadas con el Tag asignado al dominio contrario",
+          "Aumentando el MTU a 9000",
+          "Activando passive-interface default",
+          "Usando siempre áreas stub"
+        ],
+        "answer": 0,
+        "explanation": "Cada ASBR etiqueta las rutas redistribuidas y bloquea en dirección inversa el Tag originado en el mismo protocolo."
+      },
+      {
+        "id": 5,
+        "domain": "1.0",
+        "question": "¿Qué community BGP instruye al par eBGP remoto que NO propague el prefijo fuera de su propio Sistema Autónomo?",
+        "options": [
+          "no-export",
+          "no-advertise",
+          "internet",
+          "local-as"
+        ],
+        "answer": 0,
+        "explanation": "no-export permite difusión iBGP dentro del AS receptor sin re-exportar hacia eBGP externos."
+      },
+      {
+        "id": 6,
+        "domain": "1.0",
+        "question": "¿Qué comando es imprescindible en router BGP Cisco IOS para enviar Standard/Extended Communities hacia un vecino?",
+        "options": [
+          "neighbor <IP> send-community both",
+          "bgp always-compare-med",
+          "no synchronization",
+          "maximum-paths 4"
+        ],
+        "answer": 0,
+        "explanation": "Por defecto Cisco IOS omite Communities al enviar actualizaciones BGP hasta configurar send-community."
+      },
+      {
+        "id": 7,
+        "domain": "1.0",
+        "question": "En BGP Dual-Homed hacia dos ISPs, ¿qué atributo permite influir en el tráfico ENTRANTE sugiriendo al AS vecino que este enlace es menos preferido?",
+        "options": [
+          "AS-Path Prepend saliente (o MED entre pares al mismo AS)",
+          "Local Preference",
+          "Weight",
+          "Administrative Distance"
+        ],
+        "answer": 0,
+        "explanation": "Weight y Local Preference solo afectan tráfico saliente dentro de tu AS; AS-Path Prepend afecta la decisión externa de retorno."
+      },
+      {
+        "id": 8,
+        "domain": "1.0",
+        "question": "Al redistribuir OSPF dentro de EIGRP sin usar default-metric ni parámetro metric, ¿qué ocurre con las rutas externas?",
+        "options": [
+          "Quedan con métrica infinita y NO se instalan/anuncian en EIGRP",
+          "Se anuncian con métrica 1",
+          "Se convierten en rutas estáticas",
+          "Apagan el proceso OSPF"
+        ],
+        "answer": 0,
+        "explanation": "EIGRP exige semilla K-values explícita para rutas redistribuidas."
+      },
+      {
+        "id": 9,
+        "domain": "1.0",
+        "question": "¿Qué LSA genera un ABR hacia el área Backbone anunciando cómo alcanzar un ASBR situado en otra área?",
+        "options": [
+          "LSA Type 4 (ASBR Summary)",
+          "LSA Type 1",
+          "LSA Type 2",
+          "LSA Type 7"
+        ],
+        "answer": 0,
+        "explanation": "LSA Type 4 informa el Router-ID del ASBR hacia otras áreas."
+      },
+      {
+        "id": 10,
+        "domain": "1.0",
+        "question": "¿Por qué MP-BGP IPv6 Unicast exige definir explícitamente 'bgp router-id <IPv4>' cuando un router solo tiene interfaces IPv6?",
+        "options": [
+          "Porque BGP utiliza un identificador de 32 bits estilo IPv4 y falla sin direcciones IPv4 configuradas",
+          "Porque IPv6 no soporta AS de 4 bytes",
+          "Porque BGP usa UDP 179 en IPv6",
+          "Para activar RIPng"
+        ],
+        "answer": 0,
+        "explanation": "Todo router BGP necesita un Router-ID de 32 bits aunque el transporte sea exclusivamente IPv6."
+      },
+      {
+        "id": 11,
+        "domain": "2.0",
+        "question": "¿Qué protocolo resuelve direcciones públicas NBMA dinámicas de los Spokes en DMVPN?",
+        "options": [
+          "NHRP (Next Hop Resolution Protocol)",
+          "LDP",
+          "ARP Proxy",
+          "STP"
+        ],
+        "answer": 0,
+        "explanation": "NHRP registra mapeos túnel-IP -> pública NBMA en el Hub (NHS) y habilita túneles directos Spoke-to-Spoke."
+      },
+      {
+        "id": 12,
+        "domain": "2.0",
+        "question": "¿Qué par de comandos DMVPN diferencia Phase 3 permitiendo sumarización en el Hub junto a túneles directos Spoke-to-Spoke?",
+        "options": [
+          "ip nhrp redirect (Hub) e ip nhrp shortcut (Spoke)",
+          "ip ospf network broadcast",
+          "tunnel mode gre ip",
+          "no ip split-horizon"
+        ],
+        "answer": 0,
+        "explanation": "NHRP redirect/shortcut reemplazan la limitación de Phase 2 cuando el Hub sumariza."
+      },
+      {
+        "id": 13,
+        "domain": "2.0",
+        "question": "En QoS Modular (MQC), ¿qué mecanismo provee cola de prioridad estricta con baja latencia/jitter para voz VoIP?",
+        "options": [
+          "Low Latency Queueing (priority percent dentro de policy-map)",
+          "Random-detect (WRED)",
+          "Traffic Shaping solamente",
+          "FIFO clásico"
+        ],
+        "answer": 0,
+        "explanation": "LLQ atiende paquetes prioritarios antes que el resto de colas CBWFQ."
+      },
+      {
+        "id": 14,
+        "domain": "2.0",
+        "question": "¿Cuál es la diferencia fundamental entre Traffic Policing y Traffic Shaping?",
+        "options": [
+          "Policing descarta o remarca exceso al instante; Shaping encola en buffer el exceso suavizando ráfagas",
+          "Shaping solo aplica de entrada (ingress)",
+          "Policing añade latencia sin descartar jamás",
+          "Son idénticos"
+        ],
+        "answer": 0,
+        "explanation": "Shaping retiene en buffer de salida para ajustarse a CIR; Policing recorta picos instantáneamente."
+      },
+      {
+        "id": 15,
+        "domain": "2.0",
+        "question": "¿Qué parámetro en MSTP (802.1s) debe coincidir exactamente en todos los switches de una misma región MST?",
+        "options": [
+          "Nombre de región, número de revisión y mapeo VLAN-a-Instancia",
+          "Únicamente la dirección MAC del Root",
+          "La IP Loopback de gestión",
+          "El hostname"
+        ],
+        "answer": 0,
+        "explanation": "Cualquier diferencia separa los switches en regiones MST distintas (CIST boundary)."
+      },
+      {
+        "id": 16,
+        "domain": "2.0",
+        "question": "¿Qué protocolo acelera la detección de fallo de enlace para OSPF/BGP a decenas de milisegundos independientemente del IGP?",
+        "options": [
+          "BFD (Bidirectional Forwarding Detection)",
+          "HSRP Timers por defecto",
+          "UDLD Normal",
+          "CDP"
+        ],
+        "answer": 0,
+        "explanation": "BFD intercambia paquetes ligeros en hardware/software y notifica inmediatamente a los protocolos clientes."
+      },
+      {
+        "id": 17,
+        "domain": "2.0",
+        "question": "En Cisco SD-Access, ¿qué protocolos conforman Control Plane y Data Plane del fabric Overlay?",
+        "options": [
+          "LISP (Control Plane) y VXLAN (Data Plane)",
+          "RIP y Frame-Relay",
+          "VTP y Telnet",
+          "LDP y Token Ring"
+        ],
+        "answer": 0,
+        "explanation": "LISP resuelve EID->RLOC y VXLAN encapsula L2/L3 con etiquetas SGT."
+      },
+      {
+        "id": 18,
+        "domain": "2.0",
+        "question": "Al configurar VRF-Lite Route Leaking mediante MP-BGP en un mismo router, ¿qué atributo controla qué rutas se comparten entre VRFs?",
+        "options": [
+          "Route Target (RT) import/export",
+          "TTL Security",
+          "VLAN Native ID",
+          "OSPF Cost"
+        ],
+        "answer": 0,
+        "explanation": "Route Distinguisher vuelve única la ruta; Route Target controla qué VRFs importan o exportan cada prefijo."
+      },
+      {
+        "id": 19,
+        "domain": "3.0",
+        "question": "¿Qué transporte, puerto y codificación usa NETCONF estándar frente a RESTCONF?",
+        "options": [
+          "NETCONF usa SSH (830) con XML; RESTCONF usa HTTPS (443) con JSON o XML",
+          "NETCONF usa UDP 161",
+          "RESTCONF usa Telnet 23",
+          "Ambos usan SNMPv3"
+        ],
+        "answer": 0,
+        "explanation": "Ambos consumen modelos YANG, diferenciándose en protocolo de transporte y formato."
+      },
+      {
+        "id": 20,
+        "domain": "3.0",
+        "question": "¿Qué variante de port mirroring encapsula el tráfico copiado en GRE para cruzar redes enrutadas L3 hacia un sensor remoto?",
+        "options": [
+          "ERSPAN",
+          "SPAN Local",
+          "RSPAN",
+          "PVLAN"
+        ],
+        "answer": 0,
+        "explanation": "ERSPAN encapsula tramas dentro de paquetes IP/GRE alcanzando colectores remotos por L3."
+      },
+      {
+        "id": 21,
+        "domain": "3.0",
+        "question": "¿Qué protege Control Plane Policing (CoPP) aplicado bajo 'control-plane' en IOS?",
+        "options": [
+          "La CPU del router frente a inundaciones de tráfico dirigido al propio equipo",
+          "Solo el ancho de banda de clientes PC",
+          "La memoria flash de boot",
+          "Los puertos Trunk de switches externos"
+        ],
+        "answer": 0,
+        "explanation": "CoPP tasa y clasifica el tráfico hacia la CPU del router priorizando BGP/OSPF frente a tráfico no deseado."
+      },
+      {
+        "id": 22,
+        "domain": "3.0",
+        "question": "En modelos de datos YANG, ¿qué significa declarar una hoja como 'config false'?",
+        "options": [
+          "Estado operativo de solo lectura (ej. contadores, estado vecino)",
+          "Parámetro escribible vía PATCH",
+          "Error de sintaxis",
+          "Puerto apagado"
+        ],
+        "answer": 0,
+        "explanation": "'config false' expone telemetría operativa read-only."
+      },
+      {
+        "id": 23,
+        "domain": "3.0",
+        "question": "¿Qué ventaja ofrece Streaming Telemetry (gRPC/gNMI) frente a SNMP polling clásico?",
+        "options": [
+          "El equipo empuja métricas estructuradas YANG continuamente (push) evitando sobrecarga de sondeos periódicos",
+          "No requiere red IP",
+          "Usa texto plano UDP 161",
+          "Funciona solo cada 24 horas"
+        ],
+        "answer": 0,
+        "explanation": "Telemetry push reduce latencia de monitoreo a sub-segundo sin walks SNMP costosos."
+      },
+      {
+        "id": 24,
+        "domain": "3.0",
+        "question": "¿Qué comando en BGP exige TTL entrante mínimo (GTSM) de 254/255 para mitigar ataques spoofing multi-salto?",
+        "options": [
+          "neighbor <IP> ttl-security hops 1",
+          "neighbor <IP> ebgp-multihop 255",
+          "ip verify unicast loose",
+          "no bgp enforce-first-as"
+        ],
+        "answer": 0,
+        "explanation": "ttl-security verifica TTL=255-hops en el paquete entrante bloqueando paquetes originados remotamente."
+      },
+      {
+        "id": 25,
+        "domain": "4.0",
+        "question": "¿Cuántas etiquetas MPLS lleva un paquete de cliente L3VPN cuando cruza un router central P (BGP-free)?",
+        "options": [
+          "2 etiquetas: externa de transporte (LDP/SR) e interna de servicio VPN (MP-BGP VPNv4)",
+          "0 etiquetas",
+          "4 etiquetas 802.1Q",
+          "Solo 1 etiqueta"
+        ],
+        "answer": 0,
+        "explanation": "P conmuta solo la etiqueta externa hacia PE destino sin ver rutas privadas del cliente."
+      },
+      {
+        "id": 26,
+        "domain": "4.0",
+        "question": "¿Qué optimización realiza Penultimate Hop Popping (PHP) un salto antes del PE de salida?",
+        "options": [
+          "Hace POP de la etiqueta externa (Implicit Null 3) para que el PE haga un único lookup sobre la etiqueta VPN",
+          "Agrega 2 etiquetas extra",
+          "Descarta tráfico IPv6",
+          "Apaga LDP"
+        ],
+        "answer": 0,
+        "explanation": "PHP evita un doble lookup en LFIB/FIB en el router Egress PE."
+      },
+      {
+        "id": 27,
+        "domain": "4.0",
+        "question": "¿Qué protocolo elimina Segment Routing (SR-MPLS) del plano de control al codificar SIDs en IS-IS / OSPF?",
+        "options": [
+          "LDP (y RSVP-TE en muchos diseños)",
+          "MP-BGP VPNv4",
+          "IGP",
+          "CEF"
+        ],
+        "answer": 0,
+        "explanation": "SR distribuye Prefix-SIDs y Adjacency-SIDs dentro de extensiones IGP."
+      },
+      {
+        "id": 28,
+        "domain": "4.0",
+        "question": "¿Qué cobertura de conmutación rápida (< 50 ms) logra TI-LFA frente a LFA tradicional?",
+        "options": [
+          "100% libre de bucles para cualquier topología física siguiendo la ruta post-convergencia real",
+          "Solo enlaces directos sin anillos",
+          "Tarda 40 segundos",
+          "Solo funciona en Ethernet 10 Mbps"
+        ],
+        "answer": 0,
+        "explanation": "TI-LFA calcula una pila de reparación SR alineada exactamente con la ruta post-SPF."
+      },
+      {
+        "id": 29,
+        "domain": "4.0",
+        "question": "¿Qué ventaja ofrece EVPN frente a VPLS clásico en datacenters?",
+        "options": [
+          "Aprendizaje MAC/IP en plano de control vía MP-BGP (Type 2) habilitando Active-Active multihoming sin STP",
+          "Elimina BGP",
+          "Usa solo flooding ARP",
+          "No soporta VXLAN"
+        ],
+        "answer": 0,
+        "explanation": "EVPN controla MACs y hosts en MP-BGP reduciendo flooding y permitiendo ESI All-Active."
+      },
+      {
+        "id": 30,
+        "domain": "4.0",
+        "question": "¿Qué puerto TCP/UDP emplea LDP para descubrimiento Hello y sesión de etiquetas respectivamente?",
+        "options": [
+          "UDP 646 (multicast 224.0.0.2) y TCP 646",
+          "TCP 179 y UDP 520",
+          "TCP 830 y HTTPS 443",
+          "UDP 500 y ESP 50"
+        ],
+        "answer": 0,
+        "explanation": "LDP descubre pares en UDP 646 y negocia etiquetas sobre sesión TCP 646."
+      }
+    ]
+  },
+  "fortigate": {
+    "id": "fortigate",
+    "title": "Simulador Fortinet FortiGate (FortiOS 7.x / NSE4-FCP)",
+    "description": "30 preguntas técnicas sobre evaluación de políticas, SNAT/VIP/Central NAT, RPF, UTM/Deep SSL, IPsec Route-Based, SD-WAN SLA, cluster HA FGCP y troubleshooting debug flow/sniffer.",
+    "durationMinutes": 40,
+    "passingScore": 800,
+    "maxScore": 1000,
+    "domains": [
+      {
+        "id": "1.0",
+        "name": "Arquitectura, Políticas & NAT/VIP",
+        "weight": 30
+      },
+      {
+        "id": "2.0",
+        "name": "Perfiles NGFW UTM & Deep SSL",
+        "weight": 20
+      },
+      {
+        "id": "3.0",
+        "name": "Routing, IPsec VPN & SD-WAN",
+        "weight": 30
+      },
+      {
+        "id": "4.0",
+        "name": "Alta Disponibilidad HA & CLI Debug",
+        "weight": 20
+      }
+    ],
+    "questions": [
+      {
+        "id": 1,
+        "domain": "1.0",
+        "question": "¿Cómo determina FortiOS qué Firewall Policy aplica cuando coinciden varias reglas?",
+        "options": [
+          "Secuencia top-down en la tabla (First Match); el número de ID no decide la prioridad",
+          "Siempre el ID numérico menor",
+          "Máscara IP más larga",
+          "Orden alfabético del nombre"
+        ],
+        "answer": 0,
+        "explanation": "El orden visual superior en policy table gana; el Policy ID es solo identificador único."
+      },
+      {
+        "id": 2,
+        "domain": "1.0",
+        "question": "¿Qué comando en FortiOS confirma cambios dentro de un bloque 'config ... edit ...' saliendo completamente al root CLI?",
+        "options": [
+          "end",
+          "commit",
+          "write memory",
+          "copy run start"
+        ],
+        "answer": 0,
+        "explanation": "'next' guarda la entrada actual y sigue en el bloque; 'end' guarda y sale; 'abort' cancela."
+      },
+      {
+        "id": 3,
+        "domain": "1.0",
+        "question": "¿Qué objeto de FortiGate traduce una IP pública entrante hacia un servidor privado en DMZ?",
+        "options": [
+          "Virtual IP (firewall vip)",
+          "IP Pool",
+          "Dynamic VLAN",
+          "SD-WAN Member"
+        ],
+        "answer": 0,
+        "explanation": "VIP ejecuta DNAT entrante; IP Pool ejecuta SNAT saliente."
+      },
+      {
+        "id": 4,
+        "domain": "1.0",
+        "question": "Si habilitas 'set nat enable' en una política entrante WAN -> DMZ usando VIP, ¿qué efecto lateral ocurre?",
+        "options": [
+          "Reemplaza la IP pública real del cliente por la IP DMZ del firewall en los logs del servidor",
+          "Desactiva el VIP",
+          "Bloquea TCP 443",
+          "Borra la ruta por defecto"
+        ],
+        "answer": 0,
+        "explanation": "En políticas hacia VIP DMZ suele dejarse NAT deshabilitado para conservar la IP cliente en logs internos."
+      },
+      {
+        "id": 5,
+        "domain": "1.0",
+        "question": "¿Qué parámetro de interfaz en FortiOS habilita acceso HTTPS/SSH/PING al propio firewall?",
+        "options": [
+          "set allowaccess",
+          "set role wan",
+          "set nat enable",
+          "set stp-forward"
+        ],
+        "answer": 0,
+        "explanation": "Sin allowaccess, las consultas destinadas a la IP de esa interfaz son descartadas."
+      },
+      {
+        "id": 6,
+        "domain": "1.0",
+        "question": "En Policy-NAT clásico, si el objeto VIP se llama 'VIP_WEB', ¿qué debes colocar normalmente en 'dstaddr' de la política entrante?",
+        "options": [
+          "El objeto VIP_WEB explícito (salvo activar match-vip)",
+          "'all' siempre sin excepción",
+          "El IP Pool",
+          "Una loopback"
+        ],
+        "answer": 0,
+        "explanation": "Con Policy-NAT predeterminado, 'all' no hace match con VIPs para prevenir aperturas accidentales."
+      },
+      {
+        "id": 7,
+        "domain": "1.0",
+        "question": "¿Qué ocurre entre dos interfaces dentro de una misma Zona de Seguridad en FortiGate por defecto?",
+        "options": [
+          "El tráfico intra-zona está bloqueado salvo activar 'set intrazone allow'",
+          "Todo tráfico intra-zona fluye abierto",
+          "Se vuelve modo bridge",
+          "Se aplica SNAT obligatorio"
+        ],
+        "answer": 0,
+        "explanation": "FortiOS protege comunicación entre interfaces de la misma zona salvo configurar intrazone allow."
+      },
+      {
+        "id": 8,
+        "domain": "1.0",
+        "question": "¿Qué diferencia hay entre 'show' y 'get' en CLI de FortiOS?",
+        "options": [
+          "show lista valores modificados respecto al default; get lista todos los parámetros incluidos los valores por defecto",
+          "get edita configuración y show la borra",
+          "Son exactamente idénticos",
+          "show solo existe en modo HA"
+        ],
+        "answer": 0,
+        "explanation": "'show' es ideal para ver tu config personalizada y 'get' muestra el estado/valores completos."
+      },
+      {
+        "id": 9,
+        "domain": "2.0",
+        "question": "¿Qué limitación tiene 'certificate-inspection' frente a 'deep-inspection' sobre tráfico HTTPS?",
+        "options": [
+          "Solo inspecciona SNI/certificado TLS y no puede ver el payload HTTP cifrado para AV/IPS",
+          "Descifra todo sin instalar CA",
+          "Bloquea TLS 1.3 siempre",
+          "Convierte HTTPS a FTP"
+        ],
+        "answer": 0,
+        "explanation": "Inspeccionar el cuerpo cifrado requiere Deep SSL Inspection con certificado CA del firewall instalado en endpoints."
+      },
+      {
+        "id": 10,
+        "domain": "2.0",
+        "question": "¿Qué diferencia hay entre modo de inspección 'flow-based' vs 'proxy-based'?",
+        "options": [
+          "Flow analiza al vuelo con máxima velocidad/baja memoria; Proxy reconstruye el stream permitiendo análisis profundo y reemplazo HTTP",
+          "Proxy desactiva IPS",
+          "Flow solo funciona en IPsec",
+          "No existe diferencia"
+        ],
+        "answer": 0,
+        "explanation": "Flow-based es el predeterminado en FortiOS 7.x; Proxy-based aporta buffering completo."
+      },
+      {
+        "id": 11,
+        "domain": "2.0",
+        "question": "¿Qué perfil UTM identifica y controla apps L7 como YouTube o BitTorrent aunque corran por puerto 443?",
+        "options": [
+          "Application Control",
+          "IP Pool",
+          "VIP",
+          "Local-In Policy"
+        ],
+        "answer": 0,
+        "explanation": "Application Control inspecciona firmas de capa 7 sin depender del número de puerto."
+      },
+      {
+        "id": 12,
+        "domain": "2.0",
+        "question": "¿Qué diferencia a Antivirus de IPS en FortiOS?",
+        "options": [
+          "Antivirus escanea archivos descargados; IPS detecta exploits y ataques de protocolo sobre paquetes de red",
+          "IPS configura rutas estáticas",
+          "Antivirus filtra solo DNS",
+          "Ambos son iguales"
+        ],
+        "answer": 0,
+        "explanation": "IPS frena vulnerabilidades de red y exploits CVE incluso sin archivos adjuntos."
+      },
+      {
+        "id": 13,
+        "domain": "2.0",
+        "question": "¿Por qué en licencias de evaluación FortiGate KVM en laboratorio los perfiles de firmas actualizadas AV/IPS no descargan definiciones FortiGuard?",
+        "options": [
+          "La licencia trial carece de suscripción FortiGuard activa para updates en la nube",
+          "Porque GNS3 bloquea TCP",
+          "Porque FortiOS no soporta KVM",
+          "Porque falta OSPF"
+        ],
+        "answer": 0,
+        "explanation": "Las VMs trial sirven para aprender arquitectura/políticas locales aunque sin feeds FortiGuard pagados."
+      },
+      {
+        "id": 14,
+        "domain": "2.0",
+        "question": "¿Qué perfil permite bloquear páginas por categoría (ej. Apuestas, Redes Sociales) leyendo SNI incluso sin Deep Inspection?",
+        "options": [
+          "Web Filter con certificate-inspection",
+          "Routing Policy",
+          "HA Heartbeat",
+          "DHCP Relay"
+        ],
+        "answer": 0,
+        "explanation": "Web Filter aprovecha SNI/CN de certificate-inspection para clasificar dominios HTTPS."
+      },
+      {
+        "id": 15,
+        "domain": "3.0",
+        "question": "¿Por qué FortiOS puede descartar tráfico entrante válido cuando hay dos rutas distintas (asimetría WAN)?",
+        "options": [
+          "Fallo en Reverse Path Forwarding (RPF) al no existir ruta activa de regreso por esa interfaz de entrada",
+          "Porque DHCP está apagado",
+          "Porque SD-WAN bloquea TCP",
+          "Porque NAT expira cada 2 segundos"
+        ],
+        "answer": 0,
+        "explanation": "FortiGate valida RPF en el primer paquete de sesión; con rutas ECMP/SD-WAN consistentes no ocurre el bloqueo."
+      },
+      {
+        "id": 16,
+        "domain": "3.0",
+        "question": "¿Por qué Route-Based IPsec es preferido sobre Policy-Based IPsec en FortiGate?",
+        "options": [
+          "Crea una interfaz virtual enrutable compatible con rutas estáticas, OSPF, BGP y SD-WAN",
+          "Elimina Phase 1 y Phase 2",
+          "No cifra ESP",
+          "Solo usa IKEv1"
+        ],
+        "answer": 0,
+        "explanation": "Con interfaz lógica de túnel puedes enrutar dinámicamente y usar políticas limpias."
+      },
+      {
+        "id": 17,
+        "domain": "3.0",
+        "question": "En VPN IPsec Route-Based, ¿qué regla de ruta previene fugas privadas hacia Internet si el túnel cae?",
+        "options": [
+          "Ruta blackhole de la subred remota con distancia administrativa alta (ej. 254)",
+          "Activar NAT en el túnel",
+          "Borrar la ruta por defecto WAN",
+          "Cambiar MTU a 500"
+        ],
+        "answer": 0,
+        "explanation": "Si el túnel VPN cae, la ruta blackhole absorbe el tráfico privado evitando que salga por 0.0.0.0/0 hacia el ISP."
+      },
+      {
+        "id": 18,
+        "domain": "3.0",
+        "question": "¿Qué requisito impone FortiOS antes de poder añadir port1 o port2 como miembros de SD-WAN?",
+        "options": [
+          "Eliminar cualquier referencia directa a esas interfaces en rutas y firewall policies existentes",
+          "Formatear la flash",
+          "Desactivar DNS",
+          "Cambiar a Transparent Mode"
+        ],
+        "answer": 0,
+        "explanation": "Si la interfaz sigue atada a una política o ruta previa, FortiOS impide moverla a SD-WAN."
+      },
+      {
+        "id": 19,
+        "domain": "3.0",
+        "question": "¿Qué métricas evalúa continuamente un Performance SLA en FortiGate SD-WAN?",
+        "options": [
+          "Latencia, Jitter y Packet Loss",
+          "Solo Link UP/DOWN físico",
+          "Uso de RAM",
+          "Número de sesiones DNS"
+        ],
+        "answer": 0,
+        "explanation": "Los probes detectan degradación lógica del ISP sin esperar caída física del puerto."
+      },
+      {
+        "id": 20,
+        "domain": "3.0",
+        "question": "¿Qué comando consulta el resumen de adyacencias BGP en FortiGate CLI?",
+        "options": [
+          "get router info bgp summary",
+          "show ip bgp summary",
+          "diagnose firewall bgp",
+          "execute bgp status"
+        ],
+        "answer": 0,
+        "explanation": "Los comandos de diagnóstico RIB/OSPF/BGP en FortiOS usan 'get router info ...'."
+      },
+      {
+        "id": 21,
+        "domain": "3.0",
+        "question": "¿Dónde se definen los selectores de red local/remota en un túnel IPsec FortiGate?",
+        "options": [
+          "En config vpn ipsec phase2-interface",
+          "En config system dns",
+          "En config firewall vip",
+          "En config system ha"
+        ],
+        "answer": 0,
+        "explanation": "Phase 1 negocia el gateway IKE y credenciales; Phase 2 define selectores de subred y cifrado ESP."
+      },
+      {
+        "id": 22,
+        "domain": "3.0",
+        "question": "Tras crear Phase1, Phase2 y la ruta hacia la interfaz VPN en FortiGate, ¿qué más falta para que fluya tráfico?",
+        "options": [
+          "Crear Firewall Policies permitiendo tráfico LAN -> Túnel y Túnel -> LAN sin NAT",
+          "Habilitar central-nat",
+          "Activar BGP obligatorio",
+          "Reiniciar el hipervisor"
+        ],
+        "answer": 0,
+        "explanation": "Sin firewall policy bidireccional explícita hacia la interfaz VPN, Implicit Deny bloquea el tráfico."
+      },
+      {
+        "id": 23,
+        "domain": "3.0",
+        "question": "En una regla SD-WAN configurada en modo 'Lowest Cost (SLA)', ¿qué ocurre cuando el enlace principal viola el SLA?",
+        "options": [
+          "El tráfico conmuta al siguiente miembro en lista que sí cumple los umbrales SLA",
+          "Se apaga la interfaz para siempre",
+          "Se borra el Performance SLA",
+          "El firewall se reinicia"
+        ],
+        "answer": 0,
+        "explanation": "SD-WAN desvía sesiones hacia enlaces saludables manteniendo disponibilidad."
+      },
+      {
+        "id": 24,
+        "domain": "3.0",
+        "question": "En OSPF entre FortiGate y Cisco IOS, si ambos quedan en EXSTART/EXCHANGE, ¿qué suele fallar?",
+        "options": [
+          "Diferencia de MTU IP entre ambas interfaces",
+          "Nombre de hostname distinto",
+          "Falta de licencia UTM",
+          "Diferente contraseña de admin"
+        ],
+        "answer": 0,
+        "explanation": "EXSTART/EXCHANGE permanente es el síntoma clásico de MTU desigual."
+      },
+      {
+        "id": 25,
+        "domain": "4.0",
+        "question": "¿En qué se diferencia HA Active-Passive de Active-Active en FGCP?",
+        "options": [
+          "Active-Passive procesa tráfico solo en el primario con failover rápido; Active-Active además distribuye inspección UTM al secundario",
+          "Active-Active no sincroniza configuración",
+          "Active-Passive necesita dos IPs LAN distintas",
+          "Active-Active admite firmwares distintos"
+        ],
+        "answer": 0,
+        "explanation": "El primario siempre recibe tramas con MAC virtual FGCP y en A-A delega carga UTM."
+      },
+      {
+        "id": 26,
+        "domain": "4.0",
+        "question": "¿Qué parámetro habilita sincronización en caliente de sesiones TCP/UDP establecidas hacia el nodo HA secundario?",
+        "options": [
+          "set session-pickup enable",
+          "set override enable",
+          "set allowaccess sync",
+          "set nat enable"
+        ],
+        "answer": 0,
+        "explanation": "session-pickup evita corte de sesiones TCP vivas durante failover."
+      },
+      {
+        "id": 27,
+        "domain": "4.0",
+        "question": "¿Qué comando revela paso a paso si un paquete fue aceptado, nateado o rechazado (policy 0, RPF fail) por el kernel FortiOS?",
+        "options": [
+          "diagnose debug flow",
+          "get system status",
+          "execute ping",
+          "show full-configuration"
+        ],
+        "answer": 0,
+        "explanation": "debug flow traza cada etapa de decisión del paquete en el firewall."
+      },
+      {
+        "id": 28,
+        "domain": "4.0",
+        "question": "En 'diagnose sniffer packet any \"host 10.1.1.5 and icmp\" 4', ¿qué información clave muestra el nivel 4?",
+        "options": [
+          "Cabecera del paquete junto con el nombre de interfaz entrante y saliente",
+          "Dump hexadecimal completo sin interfaz",
+          "Solo conteo numérico",
+          "Logs HTTP únicamente"
+        ],
+        "answer": 0,
+        "explanation": "Verbosidad 4 agrega el nombre de interfaz (ej. port2 in / port1 out)."
+      },
+      {
+        "id": 29,
+        "domain": "4.0",
+        "question": "¿Por qué es peligroso ejecutar 'diagnose sys session clear' sin usar antes 'diagnose sys session filter'?",
+        "options": [
+          "Borra TODAS las sesiones activas en todo el firewall provocando microcortes globales",
+          "Borra la flash",
+          "Reinicia OSPF solamente",
+          "Desactiva DHCP"
+        ],
+        "answer": 0,
+        "explanation": "Siempre filtra por IP/puerto destino antes de limpiar sesiones cacheadas."
+      },
+      {
+        "id": 30,
+        "domain": "4.0",
+        "question": "¿Qué protege 'set trusthost1' dentro de 'config system admin'?",
+        "options": [
+          "Restringe las IPs origen permitidas para iniciar sesión administrativa con ese usuario en FortiGate",
+          "Permite acceso abierto mundial",
+          "Aumenta la prioridad HA",
+          "Activa Deep SSL"
+        ],
+        "answer": 0,
+        "explanation": "Trusthost y Local-In Policy protegen el Management Plane del firewall."
+      }
+    ]
+  },
+  "ccna-security": {
+    "id": "ccna-security",
+    "title": "Simulador CCNA Security & Ciberseguridad Perimetral",
+    "description": "30 preguntas prácticas sobre AAA TACACS+/RADIUS, Hardening IOS, ACLs anti-spoofing, DHCP Snooping/DAI/IPSG, ZPF, Cisco ASAv, IKEv2/PKI y Hardening Linux.",
+    "durationMinutes": 40,
+    "passingScore": 800,
+    "maxScore": 1000,
+    "domains": [
+      {
+        "id": "1.0",
+        "name": "AAA, Hardening & ACLs",
+        "weight": 30
+      },
+      {
+        "id": "2.0",
+        "name": "Seguridad Capa 2",
+        "weight": 25
+      },
+      {
+        "id": "3.0",
+        "name": "Firewalls (ZPF/ASA) & VPN IPsec",
+        "weight": 30
+      },
+      {
+        "id": "4.0",
+        "name": "Hardening Linux",
+        "weight": 15
+      }
+    ],
+    "questions": [
+      {
+        "id": 1,
+        "domain": "1.0",
+        "question": "¿Qué diferencia fundamental de seguridad separa TACACS+ de RADIUS?",
+        "options": [
+          "TACACS+ cifra todo el paquete sobre TCP 49; RADIUS usa UDP 1812/1813 cifrando solo la contraseña",
+          "RADIUS cifra todo sobre TCP 49",
+          "Ambos envían claves en claro",
+          "TACACS+ es exclusivo Wi-Fi"
+        ],
+        "answer": 0,
+        "explanation": "TACACS+ separa Autenticación, Autorización y Contabilidad y cifra el payload completo."
+      },
+      {
+        "id": 2,
+        "domain": "1.0",
+        "question": "¿Qué función cumple incluir 'local' al final de 'aaa authentication login VTY_LIST group TACACS local'?",
+        "options": [
+          "Actúa como respaldo solo si los servidores TACACS+ están inalcanzables",
+          "Autentica doblemente siempre",
+          "Ignora TACACS+",
+          "Deshabilita consola"
+        ],
+        "answer": 0,
+        "explanation": "Si TACACS+ rechaza contraseña inválida no consulta local; solo recurre a local cuando hay timeout."
+      },
+      {
+        "id": 3,
+        "domain": "1.0",
+        "question": "¿Qué comando Cisco IOS mitiga fuerza bruta bloqueando logins VTY tras intentos fallidos repetidos?",
+        "options": [
+          "login block-for 120 attempts 3 within 60",
+          "service password-encryption",
+          "enable secret",
+          "ip routing"
+        ],
+        "answer": 0,
+        "explanation": "Activa Quiet-Mode frente a ataques de diccionario SSH."
+      },
+      {
+        "id": 4,
+        "domain": "1.0",
+        "question": "¿Por qué conviene desactivar 'ip http server' y 'cdp run' en interfaces WAN públicas?",
+        "options": [
+          "Reduce vectores administrativos expuestos y fuga de información de topología/versión",
+          "Acelera GigabitEthernet",
+          "Activa DHCPv6",
+          "Aumenta NVRAM"
+        ],
+        "answer": 0,
+        "explanation": "Minimizar servicios expuestos y banners/CDP externos endurece el plano de gestión."
+      },
+      {
+        "id": 5,
+        "domain": "1.0",
+        "question": "¿Qué bloques debe denegar en entrada WAN una ACL anti-spoofing según BCP 38 / RFC 2827?",
+        "options": [
+          "RFC 1918 (10/8, 172.16/12, 192.168/16), 127.0.0.0/8, multicast y tus propias IPs públicas",
+          "Solo puerto 443",
+          "Únicamente DNS 8.8.8.8",
+          "Todo tráfico ICMP Echo Reply siempre"
+        ],
+        "answer": 0,
+        "explanation": "Paquetes externos no deben traer direcciones privadas ni origen falsificado de tu red."
+      },
+      {
+        "id": 6,
+        "domain": "1.0",
+        "question": "¿Qué verifica uRPF Strict Mode ('ip verify unicast source reachable-via rx')?",
+        "options": [
+          "Que la ruta FIB de regreso hacia la IP origen salga por la misma interfaz donde ingresó el paquete",
+          "Que el MAC sea multicast",
+          "Que el puerto tenga SSH",
+          "Que haya DHCP"
+        ],
+        "answer": 0,
+        "explanation": "Detiene IP Spoofing descartando paquetes cuya IP origen no es alcanzable por esa interfaz."
+      },
+      {
+        "id": 7,
+        "domain": "1.0",
+        "question": "¿Qué limitación tiene el keyword 'established' en ACLs extendidas clásicas frente a un firewall stateful?",
+        "options": [
+          "Solo inspecciona flags ACK/RST TCP y no protege UDP ni ICMP con tabla de sesiones",
+          "Cifra la conexión",
+          "Bloquea HTTP",
+          "Requiere PKI"
+        ],
+        "answer": 0,
+        "explanation": "Flags TCP pueden falsificarse fácilmente; las sesiones stateful reales requieren ZPF/ASA/FortiGate."
+      },
+      {
+        "id": 8,
+        "domain": "1.0",
+        "question": "¿Para qué sirven los 'object-group' en ACLs de Cisco IOS y ASA?",
+        "options": [
+          "Agrupan redes y servicios reutilizables manteniendo políticas limpias y legibles",
+          "Habilitan BGP",
+          "Cambian VLAN nativa",
+          "Cifran Telnet"
+        ],
+        "answer": 0,
+        "explanation": "Reducen exponencialmente el número de ACEs repetitivas."
+      },
+      {
+        "id": 9,
+        "domain": "1.0",
+        "question": "¿Cuál es el algoritmo recomendado para 'enable secret' y usuarios locales en IOS moderno?",
+        "options": [
+          "scrypt ('enable algorithm-type scrypt secret ...')",
+          "MD5 legado tipo 5",
+          "Vigenère tipo 7",
+          "Texto claro"
+        ],
+        "answer": 0,
+        "explanation": "Scrypt/SHA256 resisten ataques GPU mucho mejor que MD5 o el obsoleto XOR tipo 7."
+      },
+      {
+        "id": 10,
+        "domain": "2.0",
+        "question": "¿Qué tabla construye DHCP Snooping y sirve de base a DAI e IP Source Guard?",
+        "options": [
+          "DHCP Snooping Binding Table (MAC - IP - VLAN - Puerto)",
+          "Tabla OSPF LSDB",
+          "Tabla BGP RIB",
+          "Tabla NAT"
+        ],
+        "answer": 0,
+        "explanation": "Sin DHCP Snooping habilitado primero, DAI e IPSG carecen de bindings dinámicos confiables."
+      },
+      {
+        "id": 11,
+        "domain": "2.0",
+        "question": "¿Qué puertos deben marcarse 'ip dhcp snooping trust' e 'ip arp inspection trust'?",
+        "options": [
+          "Los uplinks conectados hacia servidores DHCP legítimos y routers",
+          "Todos los puertos de usuario PC",
+          "Ninguno",
+          "Solo puertos en err-disabled"
+        ],
+        "answer": 0,
+        "explanation": "Si olvidas marcar trust el uplink al servidor DHCP, ningún cliente obtendrá IP."
+      },
+      {
+        "id": 12,
+        "domain": "2.0",
+        "question": "¿Qué evita ejecutar 'no ip dhcp snooping information option' en switches de acceso L2?",
+        "options": [
+          "Evita inserción de DHCP Option 82 (con giaddr=0.0.0.0) que muchos servidores DHCP rechazan",
+          "Desactiva DHCP Snooping por completo",
+          "Habilita STP PortFast",
+          "Cambia VLAN 1 a 10"
+        ],
+        "answer": 0,
+        "explanation": "Previene descartes innecesarios cuando el switch no es un DHCP Relay L3."
+      },
+      {
+        "id": 13,
+        "domain": "2.0",
+        "question": "¿Qué protege IP Source Guard ('ip verify source') que DAI por sí solo no bloquea?",
+        "options": [
+          "Paquetes IPv4 con IP origen falseada (IP Spoofing) incluso sin falsificar mensajes ARP",
+          "Ataques físicos al rack",
+          "Fuerza bruta HTTPS",
+          "Flooding de beacons Wi-Fi"
+        ],
+        "answer": 0,
+        "explanation": "IPSG filtra por hardware cada paquete IP entrante en el puerto."
+      },
+      {
+        "id": 14,
+        "domain": "2.0",
+        "question": "¿Qué ataque mitiga 'ipv6 nd raguard' en puertos de acceso?",
+        "options": [
+          "Router Advertisements falsos (Rogue RA / MITM IPv6)",
+          "Overflow de tabla NAT",
+          "Bucle Spanning-Tree",
+          "Sniffing SSH"
+        ],
+        "answer": 0,
+        "explanation": "Bloquea anuncios RA enviados por hosts maliciosos."
+      },
+      {
+        "id": 15,
+        "domain": "2.0",
+        "question": "¿Qué modos de violación Port-Security mantienen el puerto operativo sin pasar a err-disabled mientras descartan MACs no autorizadas?",
+        "options": [
+          "Protect y Restrict (Restrict además genera log/SNMP)",
+          "Shutdown únicamente",
+          "Trunk mode",
+          "Errdisable recovery"
+        ],
+        "answer": 0,
+        "explanation": "Shutdown apaga el puerto; Protect y Restrict descartan en silencio/con alerta."
+      },
+      {
+        "id": 16,
+        "domain": "2.0",
+        "question": "¿Qué protege 'spanning-tree bpduguard enable' sobre puertos configurados con PortFast?",
+        "options": [
+          "Deshabilita el puerto (err-disabled) si recibe una BPDU evitando que alguien conecte un switch no autorizado",
+          "Acelera DHCP",
+          "Bloquea VLAN 1",
+          "Desactiva LACP"
+        ],
+        "answer": 0,
+        "explanation": "Impide alteraciones maliciosas o accidentales de la topología Root Bridge."
+      },
+      {
+        "id": 17,
+        "domain": "3.0",
+        "question": "En Zone-Based Firewall (ZPF), ¿qué ocurre entre dos interfaces asignadas a zonas distintas sin zone-pair configurado?",
+        "options": [
+          "Todo tráfico entre ellas es denegado por defecto",
+          "Todo tráfico pasa abierto",
+          "Se aplica NAT automático",
+          "Ambas caen"
+        ],
+        "answer": 0,
+        "explanation": "ZPF aplica deny-by-default entre zonas diferentes."
+      },
+      {
+        "id": 18,
+        "domain": "3.0",
+        "question": "¿Qué representa la zona 'self' en Cisco IOS ZPF?",
+        "options": [
+          "El tráfico cuyo origen o destino es el propio router (SSH, BGP, ICMP al router)",
+          "La red DMZ",
+          "Un túnel GRE",
+          "Una VLAN de invitados"
+        ],
+        "answer": 0,
+        "explanation": "La zona self modela el plano de control/gestión del propio router."
+      },
+      {
+        "id": 19,
+        "domain": "3.0",
+        "question": "En Cisco ASA clásico sin ACL explícita, ¿qué flujo se permite por defecto entre inside (100) y outside (0)?",
+        "options": [
+          "De mayor a menor security-level (inside -> outside) creando entrada de estado",
+          "De menor a mayor (outside -> inside)",
+          "Ninguno",
+          "Ambos abiertos"
+        ],
+        "answer": 0,
+        "explanation": "Tráfico hacia security-level menor está permitido por defecto; entrante hacia mayor nivel requiere ACL."
+      },
+      {
+        "id": 20,
+        "domain": "3.0",
+        "question": "¿Qué línea suele faltar en Cisco ASAv cuando pasan sesiones TCP pero el ping de prueba falla al cruzar el firewall?",
+        "options": [
+          "inspect icmp dentro de policy-map global_policy",
+          "ip routing",
+          "enable secret",
+          "no shut en loopback"
+        ],
+        "answer": 0,
+        "explanation": "Sin inspect icmp, ASA bloquea el Echo Reply de retorno aunque permita la ida."
+      },
+      {
+        "id": 21,
+        "domain": "3.0",
+        "question": "¿Qué ventaja ofrece IKEv2 frente a IKEv1 en túneles VPN IPsec?",
+        "options": [
+          "Negocia en 4 mensajes con NAT-T/DPD nativos y autenticación flexible (PSK/Cert/EAP)",
+          "No requiere cifrado",
+          "Usa UDP 53",
+          "Solo funciona en Windows"
+        ],
+        "answer": 0,
+        "explanation": "IKEv2 reemplaza Main/Aggressive mode con intercambio más rápido y seguro."
+      },
+      {
+        "id": 22,
+        "domain": "3.0",
+        "question": "¿Qué provee Perfect Forward Secrecy (PFS) en Phase 2 / Child SA?",
+        "options": [
+          "Fuerza un nuevo intercambio Diffie-Hellman por cada clave de datos para que un compromiso futuro no descifre tráfico pasado",
+          "Desactiva AES",
+          "Comprime el túnel",
+          "Elimina Phase 1"
+        ],
+        "answer": 0,
+        "explanation": "PFS garantiza independencia criptográfica de cada clave efímera."
+      },
+      {
+        "id": 23,
+        "domain": "3.0",
+        "question": "¿Qué protocolo consulta en tiempo real si un certificado X.509 fue revocado sin descargar toda la lista CRL?",
+        "options": [
+          "OCSP (Online Certificate Status Protocol)",
+          "TACACS+",
+          "SCEP",
+          "SNMP"
+        ],
+        "answer": 0,
+        "explanation": "OCSP responde puntualmente el estado revocado/válido de un certificado."
+      },
+      {
+        "id": 24,
+        "domain": "3.0",
+        "question": "¿Qué hace el algoritmo AEAD 'AES-GCM' frente a 'AES-CBC' clásico?",
+        "options": [
+          "Proporciona simultáneamente cifrado e integridad autenticada optimizados por hardware",
+          "Solo hace hashing sin cifrar",
+          "Usa claves de 56 bits",
+          "Es obsoleto"
+        ],
+        "answer": 0,
+        "explanation": "AES-GCM es el estándar moderno recomendado tanto en TLS 1.3 como IPsec IKEv2."
+      },
+      {
+        "id": 25,
+        "domain": "3.0",
+        "question": "En Crypto Map / VPN Site-to-Site detrás de NAT Overload corporativo, ¿qué se debe configurar sobre tráfico VPN?",
+        "options": [
+          "NAT Exemption (no traducir paquetes cuya pareja origen->destino pertenezca al túnel VPN)",
+          "Doble SNAT siempre",
+          "Apagar Phase 1",
+          "Cambiar PSK cada minuto"
+        ],
+        "answer": 0,
+        "explanation": "Si NAT traduce antes de crypto map, el paquete no coincide con la ACL de tráfico interesante."
+      },
+      {
+        "id": 26,
+        "domain": "4.0",
+        "question": "¿Qué archivo y directiva en Linux OpenSSH deshabilita login directo de root y acceso por contraseña?",
+        "options": [
+          "/etc/ssh/sshd_config con PermitRootLogin no y PasswordAuthentication no",
+          "/etc/hosts",
+          "/etc/fstab",
+          "/etc/resolv.conf"
+        ],
+        "answer": 0,
+        "explanation": "Debe verificarse antes acceso por clave pública ~/.ssh/authorized_keys."
+      },
+      {
+        "id": 27,
+        "domain": "4.0",
+        "question": "¿Qué permisos exige OpenSSH sobre `~/.ssh` y `~/.ssh/authorized_keys` para aceptar clave pública?",
+        "options": [
+          "700 para ~/.ssh y 600 para ~/.ssh/authorized_keys",
+          "777 para ambos",
+          "644 para ~/.ssh",
+          "444 para todo /home"
+        ],
+        "answer": 0,
+        "explanation": "Permisos demasiado permisivos hacen que sshd ignore authorized_keys por seguridad."
+      },
+      {
+        "id": 28,
+        "domain": "4.0",
+        "question": "¿Cómo aplicas en caliente una regla añadida con 'firewall-cmd --permanent'?",
+        "options": [
+          "Ejecutando firewall-cmd --reload",
+          "Reiniciando el kernel",
+          "Editando /etc/passwd",
+          "Con chmod +x"
+        ],
+        "answer": 0,
+        "explanation": "Las reglas --permanent requieren --reload para activarse en runtime."
+      },
+      {
+        "id": 29,
+        "domain": "4.0",
+        "question": "¿Qué modo de SELinux bloquea accesos no autorizados registrando avisos AVC en audit.log?",
+        "options": [
+          "Enforcing",
+          "Permissive",
+          "Disabled",
+          "Passive"
+        ],
+        "answer": 0,
+        "explanation": "Enforcing aplica la política activamente; Permissive solo audita avisos."
+      },
+      {
+        "id": 30,
+        "domain": "4.0",
+        "question": "¿Qué comando revisa intentos fallidos recientes de login SSH en servidores basados en systemd?",
+        "options": [
+          "journalctl -u sshd (o /var/log/auth.log / secure según distro)",
+          "ss -s",
+          "ifconfig",
+          "uptime"
+        ],
+        "answer": 0,
+        "explanation": "journalctl permite correlacionar IPs atacantes y usuarios objetivo rápidamente."
+      }
+    ]
+  },
+  "linux-rhcsa": {
+    "id": "linux-rhcsa",
+    "title": "Simulador GNU/Linux & Preparación RHCSA (EX200)",
+    "description": "30 preguntas prácticas alineadas con RHCSA EX200: permisos octales y ACLs POSIX, SELinux, systemd/journald, cron, redes nmcli/ss/sysctl, DNS/TLS, Podman rootless y automatización SSH.",
+    "durationMinutes": 40,
+    "passingScore": 800,
+    "maxScore": 1000,
+    "domains": [
+      {
+        "id": "1.0",
+        "name": "Permisos, ACLs POSIX & SELinux",
+        "weight": 25
+      },
+      {
+        "id": "2.0",
+        "name": "systemd, Logs, Procesos & Cron",
+        "weight": 25
+      },
+      {
+        "id": "3.0",
+        "name": "Redes nmcli, Servicios & Firewalld",
+        "weight": 30
+      },
+      {
+        "id": "4.0",
+        "name": "Podman Rootless & Automatización",
+        "weight": 20
+      }
+    ],
+    "questions": [
+      {
+        "id": 1,
+        "domain": "1.0",
+        "question": "¿Qué permiso octal otorga rwx al dueño, rws/r-x heredado SGID al grupo (2) y ningún permiso a otros en un directorio compartido?",
+        "options": [
+          "2750",
+          "4750",
+          "1777",
+          "0755"
+        ],
+        "answer": 0,
+        "explanation": "2 en la primera cifra activa SGID (herencia de grupo en nuevos archivos), 7=rwx dueño, 5=r-x grupo, 0=otros."
+      },
+      {
+        "id": 2,
+        "domain": "1.0",
+        "question": "¿Qué hace el bit Sticky (1777) en directorios como /tmp?",
+        "options": [
+          "Solo el dueño del archivo, dueño del dir o root pueden eliminarlo",
+          "Cifra archivos automáticamente",
+          "Hereda grupo",
+          "Ejecuta binarios como root"
+        ],
+        "answer": 0,
+        "explanation": "Previene borrado de ficheros ajenos en carpetas compartidas de escritura pública."
+      },
+      {
+        "id": 3,
+        "domain": "1.0",
+        "question": "¿Qué comando aplica permisos ACL adicionales `rwx` al usuario `ana` sobre `/srv/docs`?",
+        "options": [
+          "setfacl -m u:ana:rwx /srv/docs",
+          "chown ana /srv/docs",
+          "chmod 700 /srv/docs",
+          "chgrp ana /srv/docs"
+        ],
+        "answer": 0,
+        "explanation": "setfacl añade reglas granulares ACL POSIX visibles luego con getfacl."
+      },
+      {
+        "id": 4,
+        "domain": "1.0",
+        "question": "¿Por qué mover (`mv`) un HTML desde `/home/user` a `/var/www/html` suele fallar en Nginx/Apache bajo SELinux Enforcing?",
+        "options": [
+          "Porque `mv` conserva la etiqueta SELinux fuente (user_home_t) en lugar de heredar `httpd_sys_content_t`",
+          "Porque mv comprime el HTML",
+          "Porque Apache prohíbe archivos en /var/www",
+          "Porque chmod se pone en 000"
+        ],
+        "answer": 0,
+        "explanation": "restorecon -Rv /var/www/html restaura el contexto correcto definido por la política."
+      },
+      {
+        "id": 5,
+        "domain": "1.0",
+        "question": "¿Qué par de comandos registra permanentemente una regla SELinux de directorio y la aplica al instante?",
+        "options": [
+          "semanage fcontext -a -t ... y restorecon -Rv ...",
+          "setenforce 0 y reboot",
+          "chcon solamente",
+          "chmod +t"
+        ],
+        "answer": 0,
+        "explanation": "chcon temporal se pierde tras relabel; semanage + restorecon lo hacen persistente."
+      },
+      {
+        "id": 6,
+        "domain": "1.0",
+        "question": "¿Qué opción de `setfacl` crea reglas heredadas automáticamente para futuros subarchivos dentro de un directorio?",
+        "options": [
+          "El prefijo `d:` (default ACL), ej. setfacl -m d:g:noc:rx /dir",
+          "-R solamente",
+          "--test",
+          "-b"
+        ],
+        "answer": 0,
+        "explanation": "Las default ACL (`d:`) aplican a elementos creados posteriormente dentro del directorio."
+      },
+      {
+        "id": 7,
+        "domain": "1.0",
+        "question": "¿Qué muestra el signo `+` al final de `-rwxrwx---+` en la salida de `ls -l`?",
+        "options": [
+          "Que el archivo o directorio tiene ACLs POSIX extendidas configuradas",
+          "Que es un enlace simbólico",
+          "Que está corrupto",
+          "Que tiene SUID"
+        ],
+        "answer": 0,
+        "explanation": "El '+' indica presencia de ACLs adicionales inspeccionables con getfacl."
+      },
+      {
+        "id": 8,
+        "domain": "2.0",
+        "question": "¿Cuál es la diferencia entre `systemctl disable sshd` y `systemctl mask sshd`?",
+        "options": [
+          "disable desactiva arranque en boot pero permite inicio manual/por socket; mask apunta a /dev/null impidiendo todo arranque",
+          "mask borra el paquete",
+          "disable borra /etc/ssh",
+          "Son idénticas"
+        ],
+        "answer": 0,
+        "explanation": "Mask bloquea completamente la activación manual o automática de la unidad."
+      },
+      {
+        "id": 9,
+        "domain": "2.0",
+        "question": "¿Qué target systemd corresponde al entorno multiusuario CLI sin servidor gráfico?",
+        "options": [
+          "multi-user.target",
+          "graphical.target",
+          "rescue.target",
+          "emergency.target"
+        ],
+        "answer": 0,
+        "explanation": "multi-user.target reemplaza el clásico runlevel 3 en servidores Linux."
+      },
+      {
+        "id": 10,
+        "domain": "2.0",
+        "question": "¿Qué comando filtra errores en el log de journald únicamente para el servicio `nginx` en el arranque actual?",
+        "options": [
+          "journalctl -u nginx -b -p err",
+          "dmesg -c",
+          "cat /etc/nginx/nginx.conf",
+          "systemctl restart nginx"
+        ],
+        "answer": 0,
+        "explanation": "-u unidad, -b arranque actual, -p err nivel de severidad."
+      },
+      {
+        "id": 11,
+        "domain": "2.0",
+        "question": "¿Cómo se habilita la persistencia de logs journald entre reinicios en Rocky Linux / Ubuntu?",
+        "options": [
+          "Creando /var/log/journal o fijando Storage=persistent en journald.conf",
+          "Cambiando /etc/hosts",
+          "Usando cron cada segundo",
+          "Con chmod 777 /var/log"
+        ],
+        "answer": 0,
+        "explanation": "Sin /var/log/journal, systemd guarda logs únicamente en /run/log/journal (volátil en RAM)."
+      },
+      {
+        "id": 12,
+        "domain": "2.0",
+        "question": "¿Qué valor `nice` otorga MAYOR prioridad de CPU en Linux?",
+        "options": [
+          "-20 (el rango va de -20 máxima a +19 mínima)",
+          "+19",
+          "100",
+          "0 siempre"
+        ],
+        "answer": 0,
+        "explanation": "Menor valor numérico nice = mayor prioridad de planificación CPU; valores negativos requieren root."
+      },
+      {
+        "id": 13,
+        "domain": "2.0",
+        "question": "¿Qué comando modifica la prioridad de un proceso que YA está ejecutándose con PID 2450?",
+        "options": [
+          "renice -n -5 -p 2450",
+          "nice -n -5 2450",
+          "kill -9 2450",
+          "ps aux 2450"
+        ],
+        "answer": 0,
+        "explanation": "nice lanza comandos nuevos; renice ajusta PIDs ya activos."
+      },
+      {
+        "id": 14,
+        "domain": "2.0",
+        "question": "¿Qué significa la programación cron `30 4 * * 0`?",
+        "options": [
+          "Todos los domingos a las 04:30 AM",
+          "Todos los días cada 30 minutos",
+          "El día 30 de abril",
+          "Cada 4 horas"
+        ],
+        "answer": 0,
+        "explanation": "Min=30, Hora=4, Día=*, Mes=*, DíaSemana=0 (domingo)."
+      },
+      {
+        "id": 15,
+        "domain": "2.0",
+        "question": "¿Qué herramienta gestiona temporizadores nativos alternativos a cron dentro de systemd con dependencias y journal integrado?",
+        "options": [
+          "systemd timers (.timer + .service)",
+          "atd únicamente",
+          "initd",
+          "fstab"
+        ],
+        "answer": 0,
+        "explanation": "Los timers de systemd permiten calendarios flexibles OnCalendar y registro directo en journalctl."
+      },
+      {
+        "id": 16,
+        "domain": "3.0",
+        "question": "¿Qué herramienta modifica configuración IP de forma persistente en servidores Enterprise Linux basados en NetworkManager?",
+        "options": [
+          "nmcli",
+          "ip addr add temporal únicamente",
+          "arp -s",
+          "ping"
+        ],
+        "answer": 0,
+        "explanation": "nmcli escribe perfiles NetworkManager persistentes ante reinicios; iproute2 es volátil."
+      },
+      {
+        "id": 17,
+        "domain": "3.0",
+        "question": "¿Qué flags de `ss` listan puertos TCP/UDP abiertos en escucha con número de puerto y PID/programa?",
+        "options": [
+          "ss -tulnp",
+          "ss -s",
+          "ss -r",
+          "ip link"
+        ],
+        "answer": 0,
+        "explanation": "Reemplaza al antiguo netstat -tulnp en distribuciones modernas."
+      },
+      {
+        "id": 18,
+        "domain": "3.0",
+        "question": "Si `ss -tulnp` muestra un servidor web escuchando en `127.0.0.1:8080`, ¿por qué fallan las conexiones desde otro host de la LAN?",
+        "options": [
+          "Porque está ligado exclusivamente a loopback en lugar de `0.0.0.0:8080` o la IP de red",
+          "Porque DNS está apagado",
+          "Porque HTTPS usa 443",
+          "Porque STP bloquea"
+        ],
+        "answer": 0,
+        "explanation": "Los servicios accesibles por red deben escuchar en 0.0.0.0 o la IP de la NIC externa."
+      },
+      {
+        "id": 19,
+        "domain": "3.0",
+        "question": "¿Dónde se configura de forma persistente `net.ipv4.ip_forward = 1` para que un servidor Linux enrute paquetes entre dos interfaces?",
+        "options": [
+          "/etc/sysctl.d/99-forwarding.conf (aplicando con sysctl --system)",
+          "/etc/hosts",
+          "/etc/resolv.conf",
+          "~/.profile"
+        ],
+        "answer": 0,
+        "explanation": "sysctl.d mantiene parámetros del kernel entre reinicios."
+      },
+      {
+        "id": 20,
+        "domain": "3.0",
+        "question": "¿Qué archivo local consulta el resolver antes que DNS externo si `/etc/nsswitch.conf` tiene `files dns`?",
+        "options": [
+          "/etc/hosts",
+          "/etc/passwd",
+          "/etc/group",
+          "/etc/crontab"
+        ],
+        "answer": 0,
+        "explanation": "/etc/hosts mapea nombres locales -> IP antes de consultar servidores en /etc/resolv.conf."
+      },
+      {
+        "id": 21,
+        "domain": "3.0",
+        "question": "¿Qué comando abre permanentemente el puerto TCP 8443 en la zona activa de `firewalld`?",
+        "options": [
+          "firewall-cmd --permanent --add-port=8443/tcp && firewall-cmd --reload",
+          "iptables -F",
+          "chmod 755 /etc/firewalld",
+          "nmcli con down"
+        ],
+        "answer": 0,
+        "explanation": "--permanent exige --reload para entrar en vigor en runtime."
+      },
+      {
+        "id": 22,
+        "domain": "3.0",
+        "question": "¿Qué servicio compacto integra servidor DHCPv4 y DNS local ampliamente usado en laboratorios GNS3/Linux?",
+        "options": [
+          "dnsmasq",
+          "rsyslog",
+          "tuned",
+          "chronyd"
+        ],
+        "answer": 0,
+        "explanation": "dnsmasq provee DHCP, DNS local e incluso PXE TFTP en un binario ligero."
+      },
+      {
+        "id": 23,
+        "domain": "3.0",
+        "question": "¿Qué comando OpenSSL genera rápidamente un certificado X.509 autofirmado y clave RSA 2048 en un paso?",
+        "options": [
+          "openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout ... -out ...",
+          "ssh-keygen -t rsa",
+          "gpg --export",
+          "curl -I"
+        ],
+        "answer": 0,
+        "explanation": "Útil para probar HTTPS en servidores web internos de laboratorio."
+      },
+      {
+        "id": 24,
+        "domain": "4.0",
+        "question": "¿Qué ventaja de arquitectura ofrece Podman sobre Docker clásico?",
+        "options": [
+          "No requiere daemon root persistente y corre contenedores rootless bajo usuario normal",
+          "Solo funciona en macOS",
+          "Usa máquinas VMware",
+          "No soporta volúmenes"
+        ],
+        "answer": 0,
+        "explanation": "Cada usuario normal puede lanzar contenedores aislados de forma segura."
+      },
+      {
+        "id": 25,
+        "domain": "4.0",
+        "question": "¿Qué sufijo en `-v /ruta/host:/ruta/cont` re-etiqueta el volumen con SELinux privado para ese contenedor Podman?",
+        "options": [
+          ":Z",
+          ":X",
+          "--root",
+          "--loop"
+        ],
+        "answer": 0,
+        "explanation": ":Z aplica etiqueta privada al contenedor y :z permite compartir entre varios contenedores."
+      },
+      {
+        "id": 26,
+        "domain": "4.0",
+        "question": "¿Qué comando genera automáticamente un archivo de unidad systemd para administrar un contenedor Podman como servicio?",
+        "options": [
+          "podman generate systemd (o archivos Quadlet .container en versiones recientes)",
+          "systemctl create-docker",
+          "rpm -qa",
+          "dnf install"
+        ],
+        "answer": 0,
+        "explanation": "Permite gestionar contenedores junto a systemd (`systemctl --user enable --now`)."
+      },
+      {
+        "id": 27,
+        "domain": "4.0",
+        "question": "¿Por qué un usuario no-root en Linux falla al ejecutar `podman run -p 80:80 nginx` por defecto?",
+        "options": [
+          "Los puertos menores a 1024 son privilegiados; debe mapear >=1024 (ej. -p 8080:80)",
+          "Podman no soporta TCP",
+          "Nginx exige 80 GB de RAM",
+          "Falta BGP"
+        ],
+        "answer": 0,
+        "explanation": "A menos que se ajuste sysctl net.ipv4.ip_unprivileged_port_start, los puertos < 1024 requieren privilegios."
+      },
+      {
+        "id": 28,
+        "domain": "4.0",
+        "question": "¿Qué comando copia de forma idempotente tu clave pública SSH hacia un servidor remoto?",
+        "options": [
+          "ssh-copy-id usuario@host",
+          "scp ~/.ssh/id_ed25519 usuario@host:/tmp",
+          "ping usuario@host",
+          "telnet host 22"
+        ],
+        "answer": 0,
+        "explanation": "ssh-copy-id añade la clave en authorized_keys asegurando permisos correctos."
+      },
+      {
+        "id": 29,
+        "domain": "4.0",
+        "question": "¿Qué herramienta CLI permite comprobar sintaxis válida de `/etc/ssh/sshd_config` antes de reiniciar el servicio?",
+        "options": [
+          "sshd -t",
+          "ssh -v",
+          "ss -t",
+          "systemctl mask sshd"
+        ],
+        "answer": 0,
+        "explanation": "sshd -t detecta errores de configuración antes de cortar la sesión SSH vigente."
+      },
+      {
+        "id": 30,
+        "domain": "4.0",
+        "question": "¿Para qué sirve `chronyc sources` en Enterprise Linux (Rocky 9 / RHEL)?",
+        "options": [
+          "Verificar fuentes NTP sincronizadas y desplazamiento temporal del reloj del sistema",
+          "Listar volúmenes LVM",
+          "Revisar reglas firewalld",
+          "Crear contenedores Podman"
+        ],
+        "answer": 0,
+        "explanation": "chronyd sustituye al antiguo ntpd para sincronización horaria moderna."
+      }
+    ]
+  }
+}

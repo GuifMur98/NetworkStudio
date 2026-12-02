@@ -1,0 +1,77 @@
+{
+  "slug": "lnx-24-linux-ansible-ssh-cisco",
+  "order": 24,
+  "module": "lnx-m2-rhcsa",
+  "title": "Automatización NetOps desde Linux hacia Router Cisco vía SSH/Python",
+  "level": "Avanzado",
+  "duration": 50,
+  "summary": "Conecta un servidor Linux de gestión con un router Cisco IOS en GNS3, configura SSHv2 en Cisco y ejecuta un script automatizado de inventario y respaldo desde Linux.",
+  "examTopics": [
+    "RHCSA-4.2",
+    "ENCOR-6.3"
+  ],
+  "devices": [
+    {
+      "name": "MGMT-LINUX",
+      "template": "noble-linux",
+      "x": -150,
+      "y": 0
+    },
+    {
+      "name": "R1-CORE",
+      "template": "vios-l3",
+      "x": 150,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "MGMT-LINUX",
+      "aPort": 0,
+      "b": "R1-CORE",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "MGMT-LINUX",
+      "interface": "eth0",
+      "ip": "10.88.0.10/24"
+    },
+    {
+      "device": "R1-CORE",
+      "interface": "Gi0/0",
+      "ip": "10.88.0.1/24"
+    }
+  ],
+  "tasks": [
+    "Habilitar SSHv2 en R1-CORE (domain-name, crypto key generate rsa modulus 2048, usuario admin privilege 15).",
+    "Probar acceso SSH desde MGMT-LINUX hacia 10.88.0.1.",
+    "Guardar running-config en MGMT-LINUX mediante script Python/SSH."
+  ],
+  "checks": [
+    {
+      "device": "R1-CORE",
+      "command": "show ip ssh",
+      "contains": [
+        "SSH Enabled",
+        "version 2"
+      ],
+      "points": 40
+    },
+    {
+      "device": "MGMT-LINUX",
+      "command": "ls -la /tmp/backup-r1.cfg",
+      "contains": [
+        "backup-r1.cfg"
+      ],
+      "points": 40
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

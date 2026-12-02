@@ -13,7 +13,7 @@ import {
   BookOpen,
   Box,
 } from "lucide-react";
-import { getAllModules, getAllLabs, getAllManuals } from "@/lib/content";
+import { getAllModules, getAllLabs, getAllManuals, getAllTracks } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +27,20 @@ export default function CatalogPage() {
   const modules = getAllModules();
   const labs = getAllLabs();
   const manuals = getAllManuals();
+  const trackMap = new Map(getAllTracks().map((t) => [t.slug, t]));
   const totalLessons = modules.reduce((acc, m) => acc + m.lessons.length, 0);
+
+  const countTrack = (slug: string) => {
+    const t = trackMap.get(slug);
+    const lessons = t ? t.modules.reduce((acc, m) => acc + (m.lessons?.length || 0), 0) : 0;
+    const tLabs = t ? t.labs.length : 0;
+    return { lessons, labs: tLabs, modules: t ? t.modules.length : 0 };
+  };
+  const secC = countTrack("ccna-security");
+  const ccnpC = countTrack("ccnp");
+  const fgtC = countTrack("fortigate");
+  const lnxC = countTrack("linux-rhcsa");
+  const kaliC = countTrack("kali-linux");
 
   const tracks = [
     {
@@ -51,20 +64,20 @@ export default function CatalogPage() {
     {
       id: "security",
       title: "CCNA Security / Ciberseguridad",
-      badge: "20 Laboratorios • 7 Módulos",
+      badge: `${secC.lessons} Lecciones • ${secC.labs} Labs • ${secC.modules} Módulos`,
       color: "#f87171",
       description:
         "Seguridad perimetral y de infraestructura: Endurecimiento de routers (OSPF MD5, SSH, Syslog), AAA con TACACS+ y RADIUS, mitigación de ataques de borde con ACLs, seguridad L2 (Port Security, DAI, DHCP Snooping), Firewalls ZPF, Cisco ASA, FortiGate 7.6 y VPNs IPsec.",
-      labsCount: 20,
-      studyCount: 7,
+      labsCount: secC.labs,
+      studyCount: secC.lessons,
       link: "/tracks/ccna-security",
-      actionText: "Abrir 20 Labs de Seguridad",
+      actionText: `Abrir ${secC.labs} Labs de Seguridad`,
       features: [
         "Módulo 1: Routers seguros y AAA (TACACS+/RADIUS)",
         "Módulo 2: ACLs extendidas, anti-DoS e IPv6",
         "Módulo 3: Seguridad Capa 2 (STP guard, DAI, DHCP Snooping)",
         "Módulo 4: Firewalls ZPF, Cisco ASA y FortiGate 7.6",
-        "Módulo 5: VPNs IPsec sitio a sitio entre routers",
+        "Módulo 5: VPNs IPsec sitio a sitio entre routers y ASAv",
         "Módulo 6: Servidores Linux (Permisos, SSH por clave, firewalld)",
         "Módulo 7: Desafío Integrador multi-tecnología",
       ],
@@ -72,76 +85,76 @@ export default function CatalogPage() {
     {
       id: "ccnp",
       title: "Cisco CCNP Enterprise & Service Provider",
-      badge: "34 Laboratorios (23 ENCOR + 11 SPCOR)",
+      badge: `${ccnpC.lessons} Lecciones • ${ccnpC.labs} Labs (ENCOR + SPCOR)`,
       color: "#60a5fa",
       description:
-        "Laboratorios de nivel profesional avanzado: eBGP multihoming con dos proveedores, OSPF multiárea con filtros de ruta, MST y BPDU Guard, QoS con MQC, VRF-lite y GRE sobre IPsec, NETCONF/RESTCONF con YANG, y núcleo MPLS con L3VPN y Segment Routing.",
-      labsCount: 34,
-      studyCount: 14,
+        "Laboratorios de nivel profesional avanzado: eBGP multihoming con dos proveedores, redistribución mutua, OSPF multiárea y NSSA, MST y BPDU Guard, QoS con MQC, VRF-lite y GRE sobre IPsec, NETCONF/RESTCONF con YANG, y núcleo MPLS con L3VPN y Segment Routing.",
+      labsCount: ccnpC.labs,
+      studyCount: ccnpC.lessons,
       link: "/tracks/ccnp",
-      actionText: "Abrir 34 Labs CCNP ENCOR/SPCOR",
+      actionText: `Abrir ${ccnpC.labs} Labs CCNP ENCOR/SPCOR`,
       features: [
-        "eBGP con dos ISPs: Selección de mejor camino y atributos",
-        "OSPFv2 y OSPFv3: Áreas, resúmenes LSA y filtros",
+        "eBGP con dos ISPs: Selección de mejor camino, Route-Maps y atributos",
+        "OSPFv2 y OSPFv3: Áreas Stub/NSSA, Virtual-Link y filtros LSA",
         "QoS MQC: Clasificación, marcado DSCP y colas prioritarias",
         "Automatización con modelos YANG, NETCONF y RESTCONF",
-        "Núcleo de telecomunicaciones MPLS, VRF y L3VPN",
+        "Núcleo de telecomunicaciones MPLS, VRF, L3VPN y Segment Routing",
       ],
     },
     {
       id: "fortigate",
       title: "Fortinet FortiGate (FortiOS 7.x)",
-      badge: "8 Laboratorios + 16 Manuales",
+      badge: `${fgtC.lessons} Lecciones • ${fgtC.labs} Labs + 16 Manuales`,
       color: "#34d399",
       description:
-        "Capacitación en el firewall de nueva generación (NGFW) más implementado: Despliegue de FortiOS 7.x en GNS3, políticas de firewall con NAT, objetos de dirección, VPN IPsec sitio a sitio, SD-WAN con doble enlace ascendente y filtrado web.",
-      labsCount: 8,
-      studyCount: 16,
+        "Capacitación en el firewall de nueva generación (NGFW) más implementado: Despliegue de FortiOS 7.x en GNS3, políticas de firewall con NAT/VIP, BGP/OSPF, VPN IPsec sitio a sitio, SD-WAN con doble enlace ascendente, Alta Disponibilidad HA y filtrado UTM.",
+      labsCount: fgtC.labs,
+      studyCount: fgtC.lessons,
       link: "/tracks/fortigate",
-      actionText: "Abrir 8 Labs FortiGate en GNS3",
+      actionText: `Abrir ${fgtC.labs} Labs FortiGate en GNS3`,
       features: [
-        "Primeros pasos, GUI y CLI de FortiOS",
-        "Políticas de Firewall, NAT estático y PAT",
-        "VPN IPsec sitio a sitio con Cisco IOS",
-        "SD-WAN con monitoreo de SLA y balanceo de tráfico",
-        "Autenticación FSSO, Antivirus e IPS",
+        "Primeros pasos, GUI y CLI de FortiOS + Diagnóstico debug flow",
+        "Políticas de Firewall, NAT estático/VIP y PAT",
+        "VPN IPsec sitio a sitio y eBGP con Cisco IOS",
+        "SD-WAN con monitoreo de SLA y cluster HA Active-Passive",
+        "Autenticación FSSO, Antivirus, SSL Inspection e IPS",
       ],
     },
     {
       id: "linux",
       title: "GNU/Linux & Preparación RHCSA EX200",
-      badge: "21 Laboratorios • Rocky Linux 9 & Ubuntu",
+      badge: `${lnxC.lessons} Lecciones • ${lnxC.labs} Labs • Rocky Linux 9 & Ubuntu`,
       color: "#fbbf24",
       description:
-        "Administración integral de servidores Linux empresariales: Manejo de texto, scripting en Bash, permisos octales y ACLs POSIX, usuarios, sudoers, procesos y prioridades, servicios systemd, logs journald/rsyslog, crontab, redes con nmcli, firewalld y contenedores Podman.",
-      labsCount: 21,
-      studyCount: 10,
+        "Administración integral de servidores Linux empresariales: Manejo de texto, scripting en Bash, permisos octales y ACLs POSIX, SELinux, usuarios, sudoers, systemd, journald, crontab, redes con nmcli, firewalld, Nginx/DNS/DHCP y contenedores Podman.",
+      labsCount: lnxC.labs,
+      studyCount: lnxC.lessons,
       link: "/tracks/linux-rhcsa",
-      actionText: "Abrir 21 Labs Linux / RHCSA",
+      actionText: `Abrir ${lnxC.labs} Labs Linux / RHCSA`,
       features: [
         "Fundamentos en Ubuntu 24.04 (Archivos, permisos, procesos, bash)",
         "Preparación RHCSA en Rocky Linux 9 (systemd, crontab, journald)",
-        "Almacenamiento y redes con nmcli y firewalld",
+        "Almacenamiento y redes con nmcli, firewalld, Nginx TLS y DNS/DHCP",
         "Contenedores OCI con Podman sin daemon root",
-        "Práctica en consola PowerShell 7",
+        "Automatización SSH/Python hacia routers Cisco y PowerShell 7",
       ],
     },
     {
       id: "kali",
       title: "Kali Linux: Reconocimiento y Auditoría de Red",
-      badge: "1 Lab Maestro con 9 Ejercicios",
+      badge: `${kaliC.lessons} Lecciones • ${kaliC.labs} Labs (10+ Ejercicios)`,
       color: "#c084fc",
       description:
-        "Auditoría técnica de seguridad en topología Cisco: Descubrimiento de red con Nmap, trazado de rutas ICMP/UDP, fingerprinting web con WhatWeb, escaneo con Nikto, enumeración con Gobuster, análisis de paquetes Telnet con Wireshark y mitigación con ACLs en router de borde.",
-      labsCount: 1,
-      studyCount: 9,
+        "Auditoría técnica de seguridad en topología Cisco y FortiGate: Descubrimiento de red con Nmap, traceroute ICMP/UDP, fingerprinting web, Nikto, Gobuster, Wireshark y mitigación Blue Team con ACLs y firewall.",
+      labsCount: kaliC.labs,
+      studyCount: kaliC.lessons,
       link: "/tracks/kali-linux",
-      actionText: "Abrir Lab Maestro (9 Ejercicios)",
+      actionText: "Abrir Auditoría y Blue Team",
       features: [
-        "Ejercicio 1-2: Conoce tu red y descubre hosts con Nmap",
-        "Ejercicio 3-4: Traceroute y escaneo de versiones de servicios",
-        "Ejercicio 5-7: Huella web, Nikto y fuerza bruta con Gobuster",
-        "Ejercicio 8-9: Demostración de Telnet inseguro y defensa con ACLs",
+        "Metodología Pentesting Red Team vs Defensa Blue Team",
+        "Descubrimiento de hosts y versiones de servicios con Nmap",
+        "Huella web, Nikto y enumeración con Gobuster",
+        "Captura de credenciales en claro y defensa activa con ACLs/FortiGate",
       ],
     },
   ];

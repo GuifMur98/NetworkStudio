@@ -1,0 +1,101 @@
+{
+  "slug": "fg-13-troubleshooting-debug-flow",
+  "order": 13,
+  "module": "fg-m3-ha-troubleshooting",
+  "title": "Troubleshooting CLI Avanzado: Packet Sniffer, Debug Flow y Sesiones",
+  "level": "Intermedio",
+  "duration": 45,
+  "summary": "Aísla un fallo simulado de política faltante o RPF en FortiGate utilizando 'diagnose sniffer packet', 'diagnose debug flow' y tabla de sesiones.",
+  "examTopics": [
+    "FG-7.1",
+    "FG-7.2"
+  ],
+  "devices": [
+    {
+      "name": "FGT1",
+      "template": "fortigate",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -170,
+      "y": 60
+    },
+    {
+      "name": "R-REM",
+      "template": "vios-l3",
+      "x": 170,
+      "y": -60
+    }
+  ],
+  "links": [
+    {
+      "a": "FGT1",
+      "aPort": 0,
+      "b": "R-REM",
+      "bPort": 0
+    },
+    {
+      "a": "FGT1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FGT1",
+      "interface": "port1",
+      "ip": "10.0.13.1/30"
+    },
+    {
+      "device": "FGT1",
+      "interface": "port2",
+      "ip": "192.168.13.1/24"
+    },
+    {
+      "device": "R-REM",
+      "interface": "Gi0/0",
+      "ip": "10.0.13.2/30"
+    },
+    {
+      "device": "PC1",
+      "interface": "Ethernet0",
+      "ip": "192.168.13.10/24",
+      "gateway": "192.168.13.1"
+    }
+  ],
+  "tasks": [
+    "Configurar interfaces y ruta hacia 10.0.13.0/30 sin política todavía para observar el drop con debug flow.",
+    "Ejecutar 'diagnose debug flow filter addr 192.168.13.10' y comprobar el mensaje policy 0 drop al lanzar ping desde PC1.",
+    "Crear la política ALLOW port2 -> port1 con NAT habilitado y verificar flujo permitido."
+  ],
+  "checks": [
+    {
+      "device": "FGT1",
+      "command": "show firewall policy",
+      "contains": [
+        "set action accept",
+        "port2",
+        "port1"
+      ],
+      "points": 40
+    },
+    {
+      "device": "FGT1",
+      "command": "get router info routing-table all",
+      "contains": [
+        "192.168.13.0/24"
+      ],
+      "points": 40
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

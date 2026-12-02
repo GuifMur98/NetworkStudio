@@ -342,6 +342,7 @@ export function LabClientStudio({
 
       setEvalResult(data);
       setActiveTab("eval");
+      window.dispatchEvent(new Event("ns:progress-updated"));
     } catch (e: any) {
       alert(`Error de evaluación: ${e.message}`);
     } finally {
@@ -970,6 +971,20 @@ export function LabClientStudio({
       {/* Modal de Consola CLI Interactiva */}
       <ConsoleTerminalModal
         target={consoleTarget}
+        targets={(deployedProject?.devices || [])
+          .filter((d) => !!d.consolePort)
+          .map((d) => {
+            const spec = lab.devices.find((x) => x.name === d.name);
+            return {
+              deviceName: d.name,
+              template: spec?.template || "vios-l3",
+              consolePort: d.consolePort!,
+              gns3Host: deployedProject?.gns3Host || "localhost",
+              webConsoleUrl: d.webConsoleUrl,
+              sessionKey: `${lab.slug}-${d.name}-${d.consolePort}`,
+            };
+          })}
+        onSwitchTarget={setConsoleTarget}
         onClose={() => setConsoleTarget(null)}
       />
 

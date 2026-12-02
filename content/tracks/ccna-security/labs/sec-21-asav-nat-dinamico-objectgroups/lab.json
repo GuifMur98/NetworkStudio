@@ -1,0 +1,108 @@
+{
+  "slug": "sec-21-asav-nat-dinamico-objectgroups",
+  "order": 21,
+  "module": "sec-m4-firewalls",
+  "title": "Cisco ASAv Firewall: Object-Groups, Dynamic PAT y ACLs DMZ",
+  "level": "Intermedio",
+  "duration": 50,
+  "summary": "Configura interfaces inside/outside/dmz con security-levels en Cisco ASAv, define Object-Groups de red/servicio y aplica Dynamic Auto-NAT.",
+  "examTopics": [
+    "SEC-4.2"
+  ],
+  "devices": [
+    {
+      "name": "ASA1",
+      "template": "asav",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "LAN-PC",
+      "template": "vpcs",
+      "x": -180,
+      "y": 70
+    },
+    {
+      "name": "OUT-R",
+      "template": "vios-l3",
+      "x": 180,
+      "y": -70
+    }
+  ],
+  "links": [
+    {
+      "a": "ASA1",
+      "aPort": 0,
+      "b": "OUT-R",
+      "bPort": 0
+    },
+    {
+      "a": "ASA1",
+      "aPort": 1,
+      "b": "LAN-PC",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "ASA1",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.2/30"
+    },
+    {
+      "device": "ASA1",
+      "interface": "Gi0/1",
+      "ip": "192.168.21.1/24"
+    },
+    {
+      "device": "OUT-R",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.1/30"
+    },
+    {
+      "device": "LAN-PC",
+      "interface": "Ethernet0",
+      "ip": "192.168.21.10/24",
+      "gateway": "192.168.21.1"
+    }
+  ],
+  "tasks": [
+    "Configurar Gi0/0 (nameif outside, security-level 0) y Gi0/1 (nameif inside, security-level 100) en ASA1.",
+    "Crear object network OBJ_LAN 192.168.21.0/24 con nat (inside,outside) dynamic interface.",
+    "Añadir 'inspect icmp' en global_policy y verificar ping desde LAN-PC hacia 203.0.113.1."
+  ],
+  "checks": [
+    {
+      "device": "ASA1",
+      "command": "show nameif",
+      "contains": [
+        "outside",
+        "inside"
+      ],
+      "points": 30
+    },
+    {
+      "device": "ASA1",
+      "command": "show nat",
+      "contains": [
+        "OBJ_LAN",
+        "dynamic interface"
+      ],
+      "points": 30
+    },
+    {
+      "device": "ASA1",
+      "command": "show running-config policy-map",
+      "contains": [
+        "inspect icmp"
+      ],
+      "points": 20
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

@@ -86,6 +86,7 @@ export function QuizWidget({
         completed: passed || !!prev?.completed,
         score: Math.max(score, prev?.score || 0),
       }));
+      window.dispatchEvent(new Event("ns:progress-updated"));
       onCompleted?.(score);
     } catch (e) {
       console.error("Error saving lesson progress:", e);

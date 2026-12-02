@@ -1,0 +1,131 @@
+{
+  "slug": "lab-44-desafio-noc-troubleshooting",
+  "order": 44,
+  "module": "m03-conectividad-ip",
+  "title": "Desafío NOC Troubleshooting: Aislamiento y Reparación Multi-Capa",
+  "level": "Avanzado",
+  "duration": 65,
+  "summary": "Resuelve fallos combinados de Capa 2 (VLAN/Trunk), OSPF (timers/passive-interface) y ACLs de retorno para restablecer la conectividad entre PC1 y el servidor Loopback en R2.",
+  "examTopics": [
+    "1.11",
+    "2.1",
+    "3.4",
+    "5.6"
+  ],
+  "devices": [
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": -180,
+      "y": 40
+    },
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -60
+    },
+    {
+      "name": "R2",
+      "template": "vios-l3",
+      "x": 180,
+      "y": -60
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -180,
+      "y": 170
+    }
+  ],
+  "links": [
+    {
+      "a": "PC1",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 1
+    },
+    {
+      "a": "SW1",
+      "aPort": 0,
+      "b": "R1",
+      "bPort": 0
+    },
+    {
+      "a": "R1",
+      "aPort": 1,
+      "b": "R2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0.10",
+      "ip": "192.168.10.1/24"
+    },
+    {
+      "device": "R1",
+      "interface": "Gi0/1",
+      "ip": "10.0.12.1/30"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/0",
+      "ip": "10.0.12.2/30"
+    },
+    {
+      "device": "R2",
+      "interface": "Loopback0",
+      "ip": "172.16.99.1/32"
+    },
+    {
+      "device": "PC1",
+      "interface": "Ethernet0",
+      "ip": "192.168.10.10/24",
+      "gateway": "192.168.10.1"
+    }
+  ],
+  "initialConfigs": {
+    "R1": "enable\nconfigure terminal\nhostname R1\ninterface GigabitEthernet0/0\nno shutdown\ninterface GigabitEthernet0/0.10\nencapsulation dot1Q 10\nip address 192.168.10.1 255.255.255.0\ninterface GigabitEthernet0/1\nip address 10.0.12.1 255.255.255.252\nip ospf hello-interval 20\nno shutdown\nrouter ospf 1\nnetwork 192.168.10.0 0.0.0.255 area 0\nnetwork 10.0.12.0 0.0.0.3 area 0\nend",
+    "R2": "enable\nconfigure terminal\nhostname R2\ninterface GigabitEthernet0/0\nip address 10.0.12.2 255.255.255.252\nno shutdown\ninterface Loopback0\nip address 172.16.99.1 255.255.255.255\nrouter ospf 1\nnetwork 10.0.12.0 0.0.0.3 area 0\nnetwork 172.16.99.1 0.0.0.0 area 0\nend"
+  },
+  "tasks": [
+    "Configurar VLAN 10 en SW1 (Gi0/1 access vlan 10, Gi0/0 trunk dot1q hacia R1).",
+    "Diagnosticar y corregir por qué R1 y R2 no forman adyacencia OSPF (revisa timers Hello/Dead en Gi0/1 de R1).",
+    "Verificar con 'show ip route ospf' que R1 aprende 172.16.99.1/32 y hacer ping desde PC1 hacia 172.16.99.1."
+  ],
+  "checks": [
+    {
+      "device": "SW1",
+      "command": "show interfaces trunk",
+      "contains": [
+        "Gi0/0",
+        "802.1q"
+      ],
+      "points": 25
+    },
+    {
+      "device": "R1",
+      "command": "show ip ospf neighbor",
+      "contains": [
+        "FULL"
+      ],
+      "points": 30
+    },
+    {
+      "device": "R1",
+      "command": "show ip route ospf",
+      "contains": [
+        "172.16.99.1"
+      ],
+      "points": 25
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

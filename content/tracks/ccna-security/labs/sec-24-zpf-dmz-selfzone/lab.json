@@ -1,0 +1,107 @@
+{
+  "slug": "sec-24-zpf-dmz-selfzone",
+  "order": 24,
+  "module": "sec-m4-firewalls",
+  "title": "Zone-Based Firewall (ZPF) Multi-Zona: LAN, DMZ, WAN y Self-Zone",
+  "level": "Avanzado",
+  "duration": 55,
+  "summary": "Segmenta un router Cisco IOS en tres zonas ZPF (Z_LAN, Z_DMZ, Z_WAN) controlando qué tráfico HTTP entra a DMZ y restringiendo SSH hacia la zona self.",
+  "examTopics": [
+    "SEC-4.1"
+  ],
+  "devices": [
+    {
+      "name": "ZPF-R1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "LAN-PC",
+      "template": "vpcs",
+      "x": -180,
+      "y": 80
+    },
+    {
+      "name": "DMZ-SRV",
+      "template": "noble-linux",
+      "x": 0,
+      "y": 140
+    },
+    {
+      "name": "WAN-R",
+      "template": "vios-l3",
+      "x": 180,
+      "y": -80
+    }
+  ],
+  "links": [
+    {
+      "a": "ZPF-R1",
+      "aPort": 0,
+      "b": "WAN-R",
+      "bPort": 0
+    },
+    {
+      "a": "ZPF-R1",
+      "aPort": 1,
+      "b": "LAN-PC",
+      "bPort": 0
+    },
+    {
+      "a": "ZPF-R1",
+      "aPort": 2,
+      "b": "DMZ-SRV",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "ZPF-R1",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.2/30"
+    },
+    {
+      "device": "ZPF-R1",
+      "interface": "Gi0/1",
+      "ip": "10.24.1.1/24"
+    },
+    {
+      "device": "ZPF-R1",
+      "interface": "Gi0/2",
+      "ip": "172.16.24.1/24"
+    }
+  ],
+  "tasks": [
+    "Definir Z_WAN, Z_LAN y Z_DMZ y asignar Gi0/0, Gi0/1 y Gi0/2 respectivamente.",
+    "Crear zone-pair ZP_LAN_WAN permitiendo TCP/UDP/ICMP con inspect.",
+    "Crear zone-pair ZP_WAN_DMZ permitiendo únicamente HTTP hacia DMZ."
+  ],
+  "checks": [
+    {
+      "device": "ZPF-R1",
+      "command": "show zone security",
+      "contains": [
+        "Z_WAN",
+        "Z_LAN",
+        "Z_DMZ"
+      ],
+      "points": 35
+    },
+    {
+      "device": "ZPF-R1",
+      "command": "show zone-pair security",
+      "contains": [
+        "ZP_LAN_WAN",
+        "ZP_WAN_DMZ"
+      ],
+      "points": 45
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

@@ -44,13 +44,22 @@ interface PastAttempt {
   created_at: string;
 }
 
-type ExamMode = "15" | "60" | "90";
+type ExamMode = "15" | "30" | "60" | "90";
 
 const MODE_META: Record<ExamMode, { count: number; mins: number; label: string }> = {
-  "15": { count: 15, mins: 30, label: "Rápido (15P · 30 min)" },
+  "15": { count: 15, mins: 25, label: "Rápido (15P · 25 min)" },
+  "30": { count: 30, mins: 45, label: "Track Completo (30P · 45 min)" },
   "60": { count: 60, mins: 90, label: "Simulacro Oficial (60P · 90 min)" },
   "90": { count: 90, mins: 120, label: "Banco Maestro (90P · 120 min)" },
 };
+
+const BANK_LABELS: { id: string; label: string }[] = [
+  { id: "ccna", label: "CCNA 200-301" },
+  { id: "ccnp", label: "CCNP ENCOR/SPCOR" },
+  { id: "fortigate", label: "FortiGate" },
+  { id: "ccna-security", label: "CCNA Security" },
+  { id: "linux-rhcsa", label: "Linux RHCSA" },
+];
 
 function selectQuestionsForMode(pool: ExamQuestion[], count: number): ExamQuestion[] {
   if (count >= pool.length) return [...pool];
@@ -83,7 +92,20 @@ function selectQuestionsForMode(pool: ExamQuestion[], count: number): ExamQuesti
   return picked;
 }
 
-export function ExamSimulatorClient({ exam }: { exam: ExamData }) {
+export function ExamSimulatorClient({
+  exam: ccnaExam,
+  trackExams = {},
+}: {
+  exam: ExamData;
+  trackExams?: Record<string, ExamData>;
+}) {
+  const allBanks: Record<string, ExamData> = { ccna: ccnaExam, ...trackExams };
+  const [bankId, setBankId] = useState<string>("ccna");
+  const exam = allBanks[bankId] || ccnaExam;
+
+  const availableModes: ExamMode[] =
+    exam.questions.length >= 90 ? ["15", "60", "90"] : exam.questions.length >= 30 ? ["15", "30"] : ["15"];
+
   const [mode, setMode] = useState<ExamMode>("15");
   const [activeQuestions, setActiveQuestions] = useState<ExamQuestion[]>(() =>
     exam.questions.slice(0, 15)
@@ -111,16 +133,24 @@ export function ExamSimulatorClient({ exam }: { exam: ExamData }) {
     loadHistory();
   }, [exam.questions, loadHistory]);
 
-  const startMode = (nextMode: ExamMode) => {
+  const startMode = (nextMode: ExamMode, targetExam: ExamData = exam) => {
     const meta = MODE_META[nextMode];
     setMode(nextMode);
-    setActiveQuestions(selectQuestionsForMode(exam.questions, meta.count));
+    setActiveQuestions(selectQuestionsForMode(targetExam.questions, meta.count));
     setSelectedAnswers({});
     setFlagged({});
     setSubmitted(false);
     setCurrentIdx(0);
     setTimeLeft(meta.mins * 60);
     setTimerActive(true);
+  };
+
+  const switchBank = (nextId: string) => {
+    const nextExam = allBanks[nextId];
+    if (!nextExam) return;
+    setBankId(nextId);
+    const defaultMode: ExamMode = "15";
+    startMode(defaultMode, nextExam);
   };
 
   const handleSubmitExam = useCallback(async () => {
@@ -159,7 +189,7 @@ export function ExamSimulatorClient({ exam }: { exam: ExamData }) {
         body: JSON.stringify({
           type: "exam",
           payload: {
-            examSlug: `ccna-practice-${mode}q`,
+            examSlug: `${bankId}-practice-${mode}q`,
             score,
             maxScore: exam.maxScore,
             passed,
@@ -169,6 +199,7 @@ export function ExamSimulatorClient({ exam }: { exam: ExamData }) {
         }),
       });
       loadHistory();
+      window.dispatchEvent(new Event("ns:progress-updated"));
     } catch (e) {
       console.error("Error saving exam result:", e);
     }
@@ -225,12 +256,32 @@ export function ExamSimulatorClient({ exam }: { exam: ExamData }) {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+      {/* Bank Selector Tabs */}
+      <div className="flex flex-wrap gap-2">
+        {BANK_LABELS.filter((b) => !!allBanks[b.id]).map((b) => (
+          <button
+            key={b.id}
+            onClick={() => switchBank(b.id)}
+            className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+              bankId === b.id
+                ? "border-signal/60 bg-signal/15 text-signal shadow-glow"
+                : "border-slate-800 bg-[#070b14] text-slate-300 hover:border-slate-600 hover:text-white"
+            }`}
+          >
+            {b.label}{" "}
+            <span className="ml-1 font-mono text-[10px] opacity-80">
+              ({allBanks[b.id].questions.length}P)
+            </span>
+          </button>
+        ))}
+      </div>
+
       {/* Top Exam Bar */}
       <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 border-b border-ink-800 pb-4">
         <div>
           <div className="inline-flex items-center gap-2 rounded-full border border-signal/30 bg-signal/10 px-3 py-1 text-xs font-semibold text-signal">
             <Award className="h-3.5 w-3.5" />
-            Simulador Oficial Cisco CCNA 200-301 • Banco de {exam.questions.length} preguntas
+            Simulador Oficial • Banco de {exam.questions.length} preguntas
           </div>
           <h1 className="text-2xl font-bold text-white tracking-tight mt-1">{exam.title}</h1>
         </div>
@@ -238,7 +289,7 @@ export function ExamSimulatorClient({ exam }: { exam: ExamData }) {
         {/* Mode selector + Timer + Submit */}
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="flex rounded-xl border border-slate-700 bg-[#05080f] p-1 text-[11px] font-semibold">
-            {(["15", "60", "90"] as ExamMode[]).map((m) => (
+            {availableModes.map((m) => (
               <button
                 key={m}
                 onClick={() => startMode(m)}

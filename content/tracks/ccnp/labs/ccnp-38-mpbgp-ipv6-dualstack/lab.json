@@ -1,0 +1,86 @@
+{
+  "slug": "ccnp-38-mpbgp-ipv6-dualstack",
+  "order": 38,
+  "module": "ccnp-m1-routing",
+  "title": "MP-BGP IPv6 Unicast (Address-Family IPv6) sobre Dual-Stack",
+  "level": "Avanzado",
+  "duration": 50,
+  "summary": "Implementa address-family ipv6 unicast en MP-BGP intercambiando prefijos globales IPv6 entre dos sistemas autónomos mediante route-maps con next-hop IPv6 válido.",
+  "examTopics": [
+    "ENCOR-3.2",
+    "SPCOR-2.1"
+  ],
+  "devices": [
+    {
+      "name": "R1-AS100",
+      "template": "vios-l3",
+      "x": -150,
+      "y": 0
+    },
+    {
+      "name": "R2-AS200",
+      "template": "vios-l3",
+      "x": 150,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "R1-AS100",
+      "aPort": 0,
+      "b": "R2-AS200",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1-AS100",
+      "interface": "Gi0/0",
+      "ip": "2001:DB8:12::1/64"
+    },
+    {
+      "device": "R1-AS100",
+      "interface": "Loopback0",
+      "ip": "2001:DB8:100::1/64"
+    },
+    {
+      "device": "R2-AS200",
+      "interface": "Gi0/0",
+      "ip": "2001:DB8:12::2/64"
+    },
+    {
+      "device": "R2-AS200",
+      "interface": "Loopback0",
+      "ip": "2001:DB8:200::1/64"
+    }
+  ],
+  "tasks": [
+    "Habilitar ipv6 unicast-routing en R1-AS100 y R2-AS200.",
+    "Definir BGP router-id IPv4 explícito y activar address-family ipv6 unicast sobre peering IPv6 directo.",
+    "Anunciar Loopback0 en ambos equipos y comprobar rutas BGP IPv6."
+  ],
+  "checks": [
+    {
+      "device": "R1-AS100",
+      "command": "show bgp ipv6 unicast summary",
+      "contains": [
+        "2001:DB8:12::2"
+      ],
+      "points": 40
+    },
+    {
+      "device": "R1-AS100",
+      "command": "show ipv6 route bgp",
+      "contains": [
+        "2001:DB8:200::/64"
+      ],
+      "points": 40
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

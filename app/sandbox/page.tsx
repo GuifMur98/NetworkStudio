@@ -1084,6 +1084,20 @@ export default function SandboxPage() {
 
       <ConsoleTerminalModal
         target={consoleTarget}
+        targets={(deployedData?.devices || [])
+          .filter((d) => !!d.consolePort)
+          .map((d) => {
+            const spec = displayDevices.find((x) => x.name === d.name);
+            return {
+              deviceName: d.name,
+              template: spec?.template || "node",
+              consolePort: d.consolePort!,
+              gns3Host: deployedData?.gns3Host || "localhost",
+              webConsoleUrl: d.webConsoleUrl,
+              sessionKey: `sandbox-${activeSlug}:${d.name}`,
+            };
+          })}
+        onSwitchTarget={setConsoleTarget}
         onClose={() => setConsoleTarget(null)}
       />
     </div>

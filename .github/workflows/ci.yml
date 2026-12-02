@@ -33,6 +33,9 @@ jobs:
       - name: Validate curriculum content & labs JSON
         run: npm run validate
 
+      - name: Run unit & curriculum integration tests
+        run: npm test
+
       - name: TypeScript typecheck
         run: npx tsc --noEmit
 

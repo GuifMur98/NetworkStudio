@@ -1,11 +1,12 @@
 {
     "name":  "network-studio",
-    "version":  "1.0.2",
+    "version":  "1.0.3",
     "private":  true,
     "scripts":  {
                     "dev":  "next dev",
                     "build":  "next build",
                     "start":  "next start",
+                    "test":  "node --test tests/core.test.mjs",
                     "validate":  "node tools/validate-content.mjs",
                     "dist:win":  "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-exe.ps1",
                     "gns3:setup":  "python tools/gns3/setup_templates.py",
