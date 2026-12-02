@@ -47,7 +47,7 @@ export default async function LessonPage({ params }: Props) {
   const associatedLab = lesson.meta.lab ? getLab(lesson.meta.lab) : null;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
       {/* Breadcrumbs */}
       <nav className="flex items-center gap-2 text-xs text-slate-500 font-mono">
         <Link href="/" className="hover:text-signal transition">

@@ -284,20 +284,16 @@ export function AppShell({
     const isCompact = !isMobile && collapsed;
 
     return (
-      <div className="flex h-full flex-col justify-between bg-[#070b14] text-slate-200 select-none">
-        {/* Top Brand + Collapse Control */}
-        <div>
-          <div
-            className={`flex h-14 items-center border-b border-slate-800/80 px-3 ${
-              isCompact ? "justify-center" : "justify-between"
-            }`}
-          >
+      <div className="flex h-full w-full flex-col justify-between bg-[#070b14] text-slate-200 select-none overflow-hidden">
+        {/* Top Brand (Consistent h-14 Header — toggle button anchored on desktop seam) */}
+        <div className="min-w-0">
+          <div className="flex h-14 items-center justify-between border-b border-slate-800/80 px-3.5">
             <Link
               href="/"
-              className="group flex items-center gap-2.5 overflow-hidden"
+              className="group flex items-center gap-2.5 overflow-hidden min-w-0"
               title="NetworkStudio"
             >
-              <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-signal/35 bg-[#0d1524] shadow-glow transition group-hover:border-signal">
+              <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-signal/35 bg-[#0d1524] shadow-glow transition-colors duration-200 group-hover:border-signal">
                 <Server className="h-4.5 w-4.5 text-signal" />
                 <span
                   className={`absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border border-[#070b14] ${
@@ -305,60 +301,44 @@ export function AppShell({
                   }`}
                 />
               </div>
-              {!isCompact && (
-                <div className="truncate">
-                  <div className="font-display text-sm font-extrabold tracking-tight text-white">
-                    Network<span className="text-signal">Studio</span>
-                  </div>
-                  <div className="font-mono text-[10px] tracking-wider text-slate-500">
-                    NOC WORKBENCH v2
-                  </div>
+              <div
+                className={`overflow-hidden whitespace-nowrap transition-[opacity,max-width,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  isCompact
+                    ? "max-w-0 opacity-0 -translate-x-2 pointer-events-none"
+                    : "max-w-[180px] opacity-100 translate-x-0"
+                }`}
+              >
+                <div className="font-display text-sm font-extrabold tracking-tight text-white">
+                  Network<span className="text-signal">Studio</span>
                 </div>
-              )}
+                <div className="font-mono text-[10px] tracking-wider text-slate-500">
+                  NOC WORKBENCH v2
+                </div>
+              </div>
             </Link>
 
-            {isMobile ? (
+            {isMobile && (
               <button
                 onClick={() => setMobileOpen(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800/70 hover:text-white"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800/70 hover:text-white transition"
                 aria-label="Cerrar menú"
               >
                 <X className="h-4 w-4" />
               </button>
-            ) : (
-              !isCompact && (
-                <button
-                  onClick={toggleCollapse}
-                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-800/70 hover:text-slate-200 transition"
-                  title="Contraer barra lateral"
-                >
-                  <PanelLeftClose className="h-4 w-4" />
-                </button>
-              )
             )}
           </div>
 
-          {isCompact && !isMobile && (
-            <div className="flex justify-center border-b border-slate-800/60 py-2">
-              <button
-                onClick={toggleCollapse}
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-800/70 hover:text-signal transition"
-                title="Expandir barra lateral"
-              >
-                <PanelLeftOpen className="h-4 w-4" />
-              </button>
-            </div>
-          )}
-
-          {/* Navigation Groups */}
-          <nav className="space-y-5 px-2.5 py-4 overflow-y-auto max-h-[calc(100vh-250px)]">
+          {/* Navigation Groups (Mounted persistently for smooth fluid transitions) */}
+          <nav className="space-y-4 px-2.5 py-4 overflow-y-auto overflow-x-hidden max-h-[calc(100vh-225px)]">
             {navGroups.map((group) => (
               <div key={group.title} className="space-y-1">
-                {!isCompact && (
-                  <div className="px-2.5 pb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-                    {group.title}
-                  </div>
-                )}
+                <div
+                  className={`px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 whitespace-nowrap overflow-hidden transition-[height,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    isCompact ? "h-0 opacity-0 mb-0" : "h-4 opacity-100 mb-1"
+                  }`}
+                >
+                  {group.title}
+                </div>
 
                 {group.items.map((item) => {
                   const Icon = item.icon;
@@ -369,34 +349,44 @@ export function AppShell({
                       key={item.href}
                       href={item.href}
                       title={isCompact ? item.label : undefined}
-                      className={`group relative flex items-center gap-3 rounded-xl px-2.5 py-2 text-[13px] font-medium transition-all ${
-                        isCompact ? "justify-center" : "justify-between"
-                      } ${
+                      className={`group relative flex h-9 items-center rounded-xl px-2.5 text-[13px] font-medium transition-colors duration-200 ${
                         active
                           ? "bg-[#101c2e] text-white shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] border border-signal/30"
                           : "text-slate-400 hover:bg-slate-800/50 hover:text-slate-100 border border-transparent"
                       }`}
                     >
                       {active && (
-                        <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-signal shadow-[0_0_10px_#38f0c8]" />
+                        <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-signal shadow-[0_0_10px_#38f0c8]" />
                       )}
 
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <Icon
-                          className={`h-4 w-4 shrink-0 transition ${
-                            active
-                              ? "text-signal"
-                              : "text-slate-400 group-hover:text-slate-200"
+                      <div className="flex items-center min-w-0 flex-1">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center">
+                          <Icon
+                            className={`h-4 w-4 transition-colors duration-200 ${
+                              active
+                                ? "text-signal"
+                                : "text-slate-400 group-hover:text-slate-200"
+                            }`}
+                          />
+                        </span>
+                        <span
+                          className={`truncate whitespace-nowrap overflow-hidden transition-[opacity,max-width,margin,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                            isCompact
+                              ? "max-w-0 ml-0 opacity-0 -translate-x-2"
+                              : "max-w-[160px] ml-2 opacity-100 translate-x-0"
                           }`}
-                        />
-                        {!isCompact && (
-                          <span className="truncate">{item.label}</span>
-                        )}
+                        >
+                          {item.label}
+                        </span>
                       </div>
 
-                      {!isCompact && item.badge && (
+                      {item.badge && (
                         <span
-                          className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                          className={`overflow-hidden whitespace-nowrap rounded-md font-mono text-[10px] font-semibold transition-[opacity,max-width,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                            isCompact
+                              ? "max-w-0 px-0 py-0 opacity-0"
+                              : "max-w-[64px] px-1.5 py-0.5 opacity-100"
+                          } ${
                             active
                               ? "bg-signal/15 text-signal"
                               : "bg-slate-800/80 text-slate-400"
@@ -414,9 +404,9 @@ export function AppShell({
         </div>
 
         {/* Bottom Telemetry Rack */}
-        <div className="border-t border-slate-800/80 p-3 space-y-2.5 bg-[#060911]">
+        <div className="border-t border-slate-800/80 p-3 bg-[#060911]">
           {!isCompact ? (
-            <>
+            <div className="space-y-2.5 transition-opacity duration-300">
               {/* CCNA Mastery Meter */}
               <Link
                 href="/ccna"
@@ -489,13 +479,13 @@ export function AppShell({
                 </div>
                 <div className="mt-1 truncate text-[10px] text-slate-400">{cleanHost}</div>
               </div>
-            </>
+            </div>
           ) : (
             <div className="flex flex-col items-center gap-2">
               <button
                 onClick={checkGns3}
                 title={`GNS3 ${gns3Status.online ? "Online" : "Offline"} (${cleanHost})`}
-                className={`flex h-9 w-9 items-center justify-center rounded-xl border ${
+                className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors ${
                   gns3Status.online
                     ? "border-emerald-500/40 bg-emerald-950/30 text-emerald-300"
                     : "border-rose-500/40 bg-rose-950/30 text-rose-300"
@@ -518,10 +508,25 @@ export function AppShell({
     <div className="flex min-h-screen bg-ink-950 text-slate-100">
       {/* Desktop Persistent Sidebar */}
       <aside
-        className={`hidden lg:block shrink-0 border-r border-slate-800/80 transition-all duration-200 sticky top-0 h-screen z-40 ${
+        className={`hidden lg:flex relative shrink-0 border-r border-slate-800/80 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width] sticky top-0 h-screen z-40 overflow-visible ${
           collapsed ? "w-[74px]" : "w-[264px]"
         }`}
       >
+        {/* Single fixed-height toggle anchored consistently at top-right sidebar edge */}
+        <button
+          type="button"
+          onClick={toggleCollapse}
+          className="hidden lg:flex absolute top-[14px] -right-3.5 z-50 h-7 w-7 items-center justify-center rounded-full border border-slate-700/90 bg-[#0b1220] text-slate-300 shadow-lg hover:border-signal hover:text-signal hover:scale-105 active:scale-95 transition-all duration-200"
+          title={collapsed ? "Expandir barra lateral" : "Contraer barra lateral"}
+          aria-label={collapsed ? "Expandir barra lateral" : "Contraer barra lateral"}
+        >
+          <PanelLeftClose
+            className={`h-3.5 w-3.5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              collapsed ? "rotate-180" : "rotate-0"
+            }`}
+          />
+        </button>
+
         <SidebarContent />
       </aside>
 

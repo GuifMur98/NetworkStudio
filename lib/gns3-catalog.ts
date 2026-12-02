@@ -1,0 +1,265 @@
+import type { GNS3Node, GNS3Template } from "@/lib/gns3-client";
+
+export interface CatalogTemplateItem {
+  templateId: string;
+  name: string;
+  templateType: string;
+  category: "router" | "switch" | "firewall" | "guest";
+  builtin: boolean;
+  available: boolean;
+  missingReason?: string;
+  diskImage?: string;
+  adapters: number;
+  ram?: number;
+  consoleType?: string;
+  defaultNameFormat: string;
+  symbol?: string;
+}
+
+export interface UnregisteredImageItem {
+  filename: string;
+  filesizeMb: number;
+  emulator: "qemu";
+  suggestedName: string;
+  suggestedCategory: "router" | "switch" | "firewall" | "guest";
+  suggestedRam: number;
+  suggestedAdapters: number;
+  consoleType: "telnet" | "vnc";
+  symbol: string;
+}
+
+export interface MappedNodePort {
+  logicalIndex: number;
+  adapterNumber: number;
+  portNumber: number;
+  name: string;
+  shortName: string;
+  linkId?: string;
+  peerNodeName?: string;
+  peerPortName?: string;
+}
+
+function normalizeCategory(rawCat?: string, name = "", tType = ""): CatalogTemplateItem["category"] {
+  const c = (rawCat || "").toLowerCase();
+  if (c === "router" || c === "switch" || c === "firewall" || c === "guest") return c;
+  const n = `${name} ${tType}`.toLowerCase();
+  if (n.includes("switch") || n.includes("hub") || n.includes("l2") || n.includes("cat9") || n.includes("nexus")) {
+    return "switch";
+  }
+  if (n.includes("asa") || n.includes("forti") || n.includes("ftd") || n.includes("pfsense") || n.includes("firewall")) {
+    return "firewall";
+  }
+  if (n.includes("router") || n.includes("l3") || n.includes("csr") || n.includes("c8000") || n.includes("veos") || n.includes("junos") || n.includes("chr") || n.includes("ne40")) {
+    return "router";
+  }
+  return "guest";
+}
+
+function basename(filePath: string): string {
+  const clean = (filePath || "").replace(/\\/g, "/");
+  const idx = clean.lastIndexOf("/");
+  return idx >= 0 ? clean.slice(idx + 1) : clean;
+}
+
+export function isHelperDiskFilename(filename: string): boolean {
+  const f = filename.toLowerCase();
+  return (
+    f.startsWith("empty") ||
+    f.startsWith("ovmf") ||
+    f === "config.img" ||
+    f === "virtioa.qcow2" ||
+    f.endsWith(".fd")
+  );
+}
+
+export function inferImagePreset(filename: string): Omit<UnregisteredImageItem, "filesizeMb" | "emulator"> {
+  const lower = filename.toLowerCase();
+  const baseNoExt = filename.replace(/\.(qcow2|img|vmdk|iso)$/i, "");
+  const cleanSlug = baseNoExt
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 28);
+
+  if (lower.includes("vios_l2") || lower.includes("viosl2")) {
+    return { filename, suggestedName: "vios-l2", suggestedCategory: "switch", suggestedRam: 1024, suggestedAdapters: 8, consoleType: "telnet", symbol: ":/symbols/ethernet_switch.svg" };
+  }
+  if (lower.includes("vios-adventerprise")) {
+    return { filename, suggestedName: "vios-l3", suggestedCategory: "router", suggestedRam: 1024, suggestedAdapters: 4, consoleType: "telnet", symbol: ":/symbols/router.svg" };
+  }
+  if (lower.includes("csr1000v") || lower.includes("c8000v")) {
+    return { filename, suggestedName: lower.includes("c8000") ? "cisco-c8000v" : "cisco-csr1000v", suggestedCategory: "router", suggestedRam: 4096, suggestedAdapters: 4, consoleType: "telnet", symbol: ":/symbols/router.svg" };
+  }
+  if (lower.includes("cat9kv") || lower.includes("nexus") || lower.includes("titanium") || lower.includes("vjunos-switch") || lower.includes("ce6800")) {
+    return { filename, suggestedName: cleanSlug || "l2-switch", suggestedCategory: "switch", suggestedRam: 4096, suggestedAdapters: 8, consoleType: "telnet", symbol: ":/symbols/ethernet_switch.svg" };
+  }
+  if (lower.includes("veos") || lower.includes("vjunos-router") || lower.includes("chr-") || lower.includes("ne40") || lower.includes("viptela")) {
+    return { filename, suggestedName: cleanSlug || "router", suggestedCategory: "router", suggestedRam: lower.includes("chr") ? 256 : 2048, suggestedAdapters: 4, consoleType: "telnet", symbol: ":/symbols/router.svg" };
+  }
+  if (lower.includes("fgt") || lower.includes("forti")) {
+    return { filename, suggestedName: "fortigate", suggestedCategory: "firewall", suggestedRam: 2048, suggestedAdapters: 4, consoleType: "telnet", symbol: ":/symbols/firewall.svg" };
+  }
+  if (lower.includes("asav") || lower.includes("ftd") || lower.includes("fmc") || lower.includes("pfsense") || lower.includes("faz") || lower.includes("fmg")) {
+    return { filename, suggestedName: cleanSlug || "firewall", suggestedCategory: "firewall", suggestedRam: 2048, suggestedAdapters: 4, consoleType: "telnet", symbol: ":/symbols/firewall.svg" };
+  }
+  if (lower.includes("win") || lower.includes("desktop")) {
+    return { filename, suggestedName: cleanSlug || "desktop-vm", suggestedCategory: "guest", suggestedRam: 2048, suggestedAdapters: 1, consoleType: "vnc", symbol: ":/symbols/qemu_guest.svg" };
+  }
+  return { filename, suggestedName: cleanSlug || "linux-guest", suggestedCategory: "guest", suggestedRam: 1024, suggestedAdapters: 2, consoleType: "telnet", symbol: ":/symbols/server.svg" };
+}
+
+export function evaluateTemplatesCatalog(
+  templates: GNS3Template[],
+  qemuImages: { filename: string; filesize?: number }[],
+  otherImages: { emulator: string; filenames: string[] }[] = []
+): {
+  catalog: CatalogTemplateItem[];
+  unregisteredImages: UnregisteredImageItem[];
+} {
+  const qemuSet = new Set(qemuImages.map((i) => basename(i.filename).toLowerCase()));
+  const otherSetMap = new Map<string, Set<string>>();
+  for (const grp of otherImages) {
+    otherSetMap.set(
+      grp.emulator.toLowerCase(),
+      new Set(grp.filenames.map((f) => basename(f).toLowerCase()))
+    );
+  }
+
+  const registeredDisks = new Set<string>();
+
+  const catalog: CatalogTemplateItem[] = templates.map((tpl) => {
+    const tType = (tpl.template_type || "qemu").toLowerCase();
+    const isBuiltin = !!tpl.builtin || ["cloud", "nat", "vpcs", "ethernet_switch", "ethernet_hub", "frame_relay_switch", "atm_switch"].includes(tType);
+    const disk = tpl.hda_disk_image || tpl.image || "";
+    const diskBase = basename(disk).toLowerCase();
+    if (diskBase) registeredDisks.add(diskBase);
+
+    let available = true;
+    let missingReason: string | undefined;
+
+    if (!isBuiltin) {
+      if (tType === "qemu") {
+        if (!diskBase) {
+          available = false;
+          missingReason = "Plantilla sin disco asignado";
+        } else if (qemuSet.size > 0 && !qemuSet.has(diskBase)) {
+          available = false;
+          missingReason = `Falta archivo en GNS3: ${basename(disk)}`;
+        }
+      } else {
+        const emuSet = otherSetMap.get(tType);
+        if (emuSet && emuSet.size > 0 && diskBase && !emuSet.has(diskBase)) {
+          available = false;
+          missingReason = `Imagen faltante (${tType}): ${basename(disk)}`;
+        }
+      }
+    }
+
+    return {
+      templateId: tpl.template_id,
+      name: tpl.name,
+      templateType: tpl.template_type,
+      category: normalizeCategory(tpl.category, tpl.name, tpl.template_type),
+      builtin: isBuiltin,
+      available,
+      missingReason,
+      diskImage: disk ? basename(disk) : undefined,
+      adapters: typeof tpl.adapters === "number" ? tpl.adapters : isBuiltin ? 8 : 1,
+      ram: tpl.ram,
+      consoleType: tpl.console_type,
+      defaultNameFormat: tpl.default_name_format || "{name}-{0}",
+      symbol: tpl.symbol,
+    };
+  });
+
+  // Ordenar: disponibles primero, por categoría lógica
+  const catRank: Record<string, number> = { router: 0, switch: 1, firewall: 2, guest: 3 };
+  catalog.sort((a, b) => {
+    if (a.available !== b.available) return a.available ? -1 : 1;
+    if (a.builtin !== b.builtin) return a.builtin ? 1 : -1;
+    return (catRank[a.category] ?? 9) - (catRank[b.category] ?? 9) || a.name.localeCompare(b.name);
+  });
+
+  const unregisteredImages: UnregisteredImageItem[] = qemuImages
+    .filter((img) => {
+      const base = basename(img.filename).toLowerCase();
+      return !isHelperDiskFilename(base) && !registeredDisks.has(base);
+    })
+    .map((img) => {
+      const preset = inferImagePreset(basename(img.filename));
+      return {
+        ...preset,
+        filesizeMb: Math.round(((img.filesize || 0) / (1024 * 1024)) * 10) / 10,
+        emulator: "qemu" as const,
+      };
+    })
+    .sort((a, b) => a.suggestedCategory.localeCompare(b.suggestedCategory) || a.filename.localeCompare(b.filename));
+
+  return { catalog, unregisteredImages };
+}
+
+export function mapNodePortsWithLinks(
+  node: GNS3Node,
+  links: any[],
+  nodeNameById: Map<string, string>
+): MappedNodePort[] {
+  const linkLookup = new Map<string, { linkId: string; peerNodeName: string; peerPortName: string }>();
+
+  for (const lk of links || []) {
+    if (!Array.isArray(lk.nodes) || lk.nodes.length < 2) continue;
+    const [a, b] = lk.nodes;
+    if (a.node_id === node.node_id) {
+      linkLookup.set(`${a.adapter_number}:${a.port_number}`, {
+        linkId: lk.link_id,
+        peerNodeName: nodeNameById.get(b.node_id) || b.node_id,
+        peerPortName: b.label?.text || `${b.adapter_number}/${b.port_number}`,
+      });
+    } else if (b.node_id === node.node_id) {
+      linkLookup.set(`${b.adapter_number}:${b.port_number}`, {
+        linkId: lk.link_id,
+        peerNodeName: nodeNameById.get(a.node_id) || a.node_id,
+        peerPortName: a.label?.text || `${a.adapter_number}/${a.port_number}`,
+      });
+    }
+  }
+
+  const rawPorts = Array.isArray(node.ports) ? node.ports : [];
+  return rawPorts.map((p, idx) => {
+    const conn = linkLookup.get(`${p.adapter_number}:${p.port_number}`);
+    return {
+      logicalIndex: idx,
+      adapterNumber: p.adapter_number,
+      portNumber: p.port_number,
+      name: p.name || `Port ${idx}`,
+      shortName: p.short_name || p.name || `p${idx}`,
+      linkId: conn?.linkId,
+      peerNodeName: conn?.peerNodeName,
+      peerPortName: conn?.peerPortName,
+    };
+  });
+}
+
+export function hasLinkPortConflict(
+  links: { nodes?: { node_id: string; adapter_number: number; port_number: number }[] }[],
+  nodeAId: string,
+  adapterA: number,
+  portA: number,
+  nodeBId: string,
+  adapterB: number,
+  portB: number
+): string | null {
+  if (nodeAId === nodeBId) {
+    return "No se puede conectar un dispositivo consigo mismo.";
+  }
+  for (const lk of links) {
+    for (const end of lk.nodes || []) {
+      if (end.node_id === nodeAId && end.adapter_number === adapterA && end.port_number === portA) {
+        return "El puerto de origen seleccionado ya está conectado.";
+      }
+      if (end.node_id === nodeBId && end.adapter_number === adapterB && end.port_number === portB) {
+        return "El puerto de destino seleccionado ya está conectado.";
+      }
+    }
+  }
+  return null;
+}

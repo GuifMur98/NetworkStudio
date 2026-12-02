@@ -77,6 +77,11 @@ h1, h2, h3, h4 {
   font-size: 0.95rem;
   min-width: 0;
   max-width: 100%;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.assistant-prose {
   overflow-wrap: anywhere;
 }
 
@@ -190,7 +195,7 @@ h1, h2, h3, h4 {
 .prose table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   border: 1px solid rgba(148, 163, 184, 0.18);
   border-radius: 0.75rem;
   overflow: hidden;
@@ -202,19 +207,32 @@ h1, h2, h3, h4 {
 
 .prose th {
   text-align: left;
-  padding: 0.65rem 0.9rem;
+  padding: 0.75rem 1rem;
   font-family: var(--font-mono), monospace;
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: #38f0c8;
   border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  white-space: nowrap;
 }
 
 .prose td {
-  padding: 0.6rem 0.9rem;
+  padding: 0.75rem 1rem;
   border-bottom: 1px solid rgba(148, 163, 184, 0.1);
   color: #cbd5e1;
+  vertical-align: top;
+}
+
+.prose td:first-child {
+  min-width: 10.5rem;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+.prose td code,
+.prose th code {
+  white-space: nowrap;
 }
 
 .prose tbody tr:hover {

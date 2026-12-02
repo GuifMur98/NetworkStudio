@@ -33,7 +33,7 @@ export default async function ManualDetailPage({ params }: Props) {
       : allManuals.filter((m) => m.slug !== slug).slice(0, 3);
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
       {/* Back button */}
       <div className="flex items-center justify-between">
         <Link

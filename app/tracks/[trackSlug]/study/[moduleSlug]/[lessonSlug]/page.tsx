@@ -45,7 +45,7 @@ export default async function TrackLessonPage({ params }: Props) {
   const associatedLab = lesson.meta.lab ? getTrackLab(trackSlug, lesson.meta.lab) : null;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
       <nav className="flex flex-wrap items-center gap-2 text-xs text-slate-500 font-mono">
         <Link href="/" className="hover:text-signal transition">
           Inicio

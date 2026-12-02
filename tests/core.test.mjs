@@ -216,3 +216,45 @@ test("catálogo académico v1.0.3: conteos globales, checks RegExp y validador C
     stdio: "pipe",
   });
 });
+
+test("gns3-catalog: verificación de imágenes disponibles, detección de conflictos de puertos y presets", () => {
+  const cat = loadTsModule("lib/gns3-catalog.ts");
+
+  const templates = [
+    { template_id: "t1", name: "vios-l3", template_type: "qemu", category: "router", default_name_format: "{name}-{0}", builtin: false, hda_disk_image: "vios-l3.qcow2", adapters: 4 },
+    { template_id: "t2", name: "broken-vm", template_type: "qemu", category: "firewall", default_name_format: "{name}-{0}", builtin: false, hda_disk_image: "missing-fw.qcow2", adapters: 4 },
+    { template_id: "t3", name: "VPCS", template_type: "vpcs", category: "guest", default_name_format: "PC{0}", builtin: true },
+  ];
+  const qemuImages = [
+    { filename: "vios-l3.qcow2", filesize: 57_000_000 },
+    { filename: "csr1000vng-17.03.4a.qcow2", filesize: 1_450_000_000 },
+    { filename: "empty20G.qcow2", filesize: 196_000 },
+    { filename: "OVMF_CODE.fd", filesize: 3_600_000 },
+  ];
+
+  const { catalog, unregisteredImages } = cat.evaluateTemplatesCatalog(templates, qemuImages);
+  const vios = catalog.find((c) => c.name === "vios-l3");
+  const broken = catalog.find((c) => c.name === "broken-vm");
+  const vpcs = catalog.find((c) => c.name === "VPCS");
+
+  assert.equal(vios.available, true);
+  assert.equal(broken.available, false);
+  assert.match(broken.missingReason, /missing-fw\.qcow2/);
+  assert.equal(vpcs.available, true);
+
+  assert.equal(unregisteredImages.length, 1);
+  assert.equal(unregisteredImages[0].suggestedName, "cisco-csr1000v");
+  assert.equal(unregisteredImages[0].suggestedCategory, "router");
+
+  const links = [
+    {
+      nodes: [
+        { node_id: "n1", adapter_number: 0, port_number: 0 },
+        { node_id: "n2", adapter_number: 0, port_number: 0 },
+      ],
+    },
+  ];
+  assert.ok(cat.hasLinkPortConflict(links, "n1", 0, 0, "n3", 0, 0));
+  assert.ok(cat.hasLinkPortConflict(links, "n1", 1, 0, "n1", 2, 0));
+  assert.equal(cat.hasLinkPortConflict(links, "n1", 1, 0, "n2", 1, 0), null);
+});
