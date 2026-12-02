@@ -15,6 +15,7 @@ import {
   Grid,
   HardDrive,
   Layers,
+  MonitorUp,
   MousePointer,
   Pause,
   Play,
@@ -24,6 +25,7 @@ import {
   Save,
   Search,
   Server,
+  Settings2,
   Shield,
   Square,
   StickyNote,
@@ -42,6 +44,8 @@ import {
 } from "@/components/Gns3StudioCanvas";
 import { ConsoleTerminalModal, type ConsoleTarget } from "@/components/ConsoleTerminalModal";
 import { PacketCapturePanel, type CaptureTarget } from "@/components/PacketCapturePanel";
+import { NodeConfigureModal } from "@/components/NodeConfigureModal";
+import { launchExternalConsole } from "@/lib/external-console";
 import type {
   CatalogTemplateItem,
   MappedNodePort,
@@ -142,9 +146,10 @@ export default function SandboxPage() {
   const [registeringImg, setRegisteringImg] = useState<string | null>(null);
   const [copiedPort, setCopiedPort] = useState<number | null>(null);
 
-  // Console & PCAP Modals
+  // Console, Configure & PCAP Modals
   const [consoleTarget, setConsoleTarget] = useState<ConsoleTarget | null>(null);
   const [captureTarget, setCaptureTarget] = useState<CaptureTarget | null>(null);
+  const [configNodeId, setConfigNodeId] = useState<string | null>(null);
 
   // Node Rename / Edit form
   const [editNodeName, setEditNodeName] = useState("");
@@ -535,10 +540,45 @@ export default function SandboxPage() {
       deviceName: current.name,
       template: current.nodeType || "node",
       consolePort: current.consolePort,
+      consoleType: current.consoleType,
       gns3Host,
       webConsoleUrl: current.webConsoleUrl,
       sessionKey: `${activeProjectId}:${current.nodeId}`,
     });
+  };
+
+  const handleSaveNodeConfigModal = async (
+    nodeId: string,
+    payload: {
+      name: string;
+      consoleType: string;
+      consoleAutoStart: boolean;
+      x: number;
+      y: number;
+      properties?: Record<string, any>;
+    }
+  ) => {
+    if (!activeProjectId || !gns3Online) return;
+    setBusyAction(`Guardando configuración de ${payload.name}...`);
+    setErrorMsg(null);
+    try {
+      const res = await fetch("/api/gns3/studio", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "update_node",
+          projectId: activeProjectId,
+          nodeId,
+          ...payload,
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok || d.error) throw new Error(d.error || "Error actualizando nodo en GNS3");
+      await openProjectSnapshot(activeProjectId);
+      showToast(`Configuración de "${payload.name}" aplicada en GNS3.`);
+    } finally {
+      setBusyAction(null);
+    }
   };
 
   const handleSaveNodeInspector = async (e: React.FormEvent) => {
@@ -786,11 +826,17 @@ export default function SandboxPage() {
           deviceName: n.name,
           template: n.nodeType,
           consolePort: n.consolePort!,
+          consoleType: n.consoleType,
           gns3Host,
           webConsoleUrl: n.webConsoleUrl,
           sessionKey: `${activeProjectId}:${n.nodeId}`,
         })),
     [nodes, gns3Host, activeProjectId]
+  );
+
+  const configModalNode = useMemo(
+    () => nodes.find((n) => n.nodeId === configNodeId) || null,
+    [nodes, configNodeId]
   );
 
   return (
@@ -1166,6 +1212,7 @@ export default function SandboxPage() {
               await openProjectSnapshot(activeProjectId);
             }}
             onOpenConsole={handleOpenConsole}
+            onConfigureNode={(node) => setConfigNodeId(node.nodeId)}
             onNodeAction={handleNodeAction}
             onLinkAction={handleLinkAction}
           />
@@ -1230,13 +1277,30 @@ export default function SandboxPage() {
                     {selectedNode.status === "started" ? (
                       <>
                         {selectedNode.consolePort && (
-                          <button
-                            type="button"
-                            onClick={() => handleOpenConsole(selectedNode)}
-                            className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-signal px-2.5 py-1.5 font-bold text-ink-950 hover:bg-signal-dim"
-                          >
-                            <Terminal className="h-3.5 w-3.5" /> Consola
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenConsole(selectedNode)}
+                              className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-signal px-2.5 py-1.5 font-bold text-ink-950 hover:bg-signal-dim"
+                            >
+                              <Terminal className="h-3.5 w-3.5" /> Consola
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                launchExternalConsole({
+                                  host: gns3Host,
+                                  port: selectedNode.consolePort!,
+                                  consoleType: selectedNode.consoleType,
+                                  nodeName: selectedNode.name,
+                                })
+                              }
+                              className="inline-flex items-center justify-center gap-1 rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1.5 font-bold text-sky-300 hover:bg-sky-500/20"
+                              title="Lanzar Consola Externa (PuTTY / Cliente configurado)"
+                            >
+                              <MonitorUp className="h-3.5 w-3.5" /> PuTTY
+                            </button>
+                          </>
                         )}
                         <button
                           type="button"
@@ -1281,6 +1345,16 @@ export default function SandboxPage() {
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
+
+                  {/* Full GNS3 Configure Modal Trigger */}
+                  <button
+                    type="button"
+                    onClick={() => setConfigNodeId(selectedNode.nodeId)}
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-signal/35 bg-signal/10 px-3 py-2 font-mono text-[11px] font-bold text-signal hover:bg-signal hover:text-ink-950 transition"
+                  >
+                    <Settings2 className="h-3.5 w-3.5" />
+                    Configurar Nodo, Puertos & Avanzado (GNS3)...
+                  </button>
 
                   {/* Properties Edit Form */}
                   <form onSubmit={handleSaveNodeInspector} className="space-y-2 rounded-xl border border-slate-800 bg-[#05080f] p-3">
@@ -1458,6 +1532,21 @@ export default function SandboxPage() {
                             ) : (
                               <Copy className="h-3.5 w-3.5" />
                             )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              launchExternalConsole({
+                                host: gns3Host,
+                                port: n.consolePort!,
+                                consoleType: n.consoleType,
+                                nodeName: n.name,
+                              })
+                            }
+                            className="rounded-lg border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-[11px] font-bold text-sky-300 hover:bg-sky-500/20 transition inline-flex items-center gap-1"
+                            title="Abrir en PuTTY / Cliente externo"
+                          >
+                            <MonitorUp className="h-3 w-3" /> PuTTY
                           </button>
                           <button
                             type="button"
@@ -1664,6 +1753,15 @@ export default function SandboxPage() {
           if (lk) await handleLinkAction(lk, "stop_capture");
         }}
         onClose={() => setCaptureTarget(null)}
+      />
+
+      <NodeConfigureModal
+        node={configModalNode}
+        onClose={() => setConfigNodeId(null)}
+        onStopNode={async (n) => {
+          await handleNodeAction(n, "stop");
+        }}
+        onSaveConfig={handleSaveNodeConfigModal}
       />
 
       <ConsoleTerminalModal

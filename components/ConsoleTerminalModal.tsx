@@ -13,13 +13,17 @@ import {
   RefreshCw,
   Maximize2,
   Minimize2,
+  Minus,
   ClipboardPaste,
+  MonitorUp,
 } from "lucide-react";
+import { launchExternalConsole } from "@/lib/external-console";
 
 export interface ConsoleTarget {
   deviceName: string;
   template: string;
   consolePort: number;
+  consoleType?: string;
   gns3Host: string;
   webConsoleUrl?: string;
   sessionKey: string;
@@ -60,6 +64,7 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [maximized, setMaximized] = useState(false);
+  const [minimized, setMinimized] = useState(false);
   const [showPasteBox, setShowPasteBox] = useState(false);
   const [pasteText, setPasteText] = useState("");
   const [pasting, setPasting] = useState(false);
@@ -84,11 +89,18 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
   };
 
   useEffect(() => {
+    if (target) {
+      setMinimized(false);
+    }
+  }, [target?.sessionKey]);
+
+  useEffect(() => {
     if (!target || !containerRef.current) return;
 
     let disposed = false;
     let es: EventSource | null = null;
     let resizeObs: ResizeObserver | null = null;
+    let rafId = 0;
 
     setConnected(false);
     setError(null);
@@ -100,6 +112,8 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
       ]);
 
       if (disposed || !containerRef.current) return;
+
+      containerRef.current.innerHTML = "";
 
       const term = new Terminal({
         cursorBlink: true,
@@ -126,10 +140,23 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
       const fitAddon = new FitAddon();
       term.loadAddon(fitAddon);
       term.open(containerRef.current);
-      fitAddon.fit();
 
       xtermRef.current = term;
       fitRef.current = fitAddon;
+
+      const safeFit = () => {
+        if (disposed) return;
+        cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(() => {
+          try {
+            if (!disposed && containerRef.current && containerRef.current.clientHeight > 40) {
+              fitAddon.fit();
+            }
+          } catch {}
+        });
+      };
+
+      safeFit();
 
       term.writeln(
         `\x1b[36m[NetworkStudio] Abriendo consola VT100 hacia ${target.deviceName} (${target.gns3Host}:${target.consolePort})...\x1b[0m`
@@ -141,9 +168,7 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
       });
 
       resizeObs = new ResizeObserver(() => {
-        try {
-          fitAddon.fit();
-        } catch {}
+        safeFit();
       });
       resizeObs.observe(containerRef.current);
 
@@ -174,30 +199,42 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
 
     return () => {
       disposed = true;
+      cancelAnimationFrame(rafId);
       if (es) es.close();
       if (resizeObs) resizeObs.disconnect();
       if (xtermRef.current) {
         xtermRef.current.dispose();
         xtermRef.current = null;
       }
+      fitRef.current = null;
     };
   }, [target]);
 
   useEffect(() => {
-    setTimeout(() => {
+    if (minimized) return;
+    const t1 = setTimeout(() => {
       try {
         fitRef.current?.fit();
       } catch {}
-    }, 180);
-  }, [maximized, showPasteBox]);
+    }, 60);
+    const t2 = setTimeout(() => {
+      try {
+        fitRef.current?.fit();
+      } catch {}
+    }, 220);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [maximized, minimized, showPasteBox, targets?.length]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !showPasteBox) onClose();
+      if (e.key === "Escape" && !showPasteBox && !minimized) onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, showPasteBox]);
+  }, [onClose, showPasteBox, minimized]);
 
   if (!target) return null;
 
@@ -211,7 +248,9 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
           action,
         }),
       });
-      if (action === "clear") xtermRef.current?.clear();
+      if (action === "clear") {
+        xtermRef.current?.clear();
+      }
       xtermRef.current?.focus();
     } catch {}
   };
@@ -246,252 +285,347 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-2 sm:p-4">
+    <>
+      {/* Main Modal Overlay (stays mounted when minimized so Telnet stream & history stay live) */}
       <div
-        className={`flex flex-col rounded-2xl border border-slate-700/90 bg-[#04070d] shadow-2xl overflow-hidden transition-all ${
-          maximized ? "w-full h-full" : "w-full max-w-5xl h-[84vh]"
+        className={`fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-2 sm:p-4 transition-opacity duration-200 ${
+          minimized ? "opacity-0 pointer-events-none invisible" : "opacity-100"
         }`}
       >
-        {/* Top Terminal Titlebar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-[#0a101d] px-4 py-2.5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-signal/35 bg-signal/10 text-signal">
-              <TerminalIcon className="h-4 w-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 font-mono text-xs font-bold text-white">
-                <span>Consola VT100: {target.deviceName}</span>
-                <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
-                  {target.template}
-                </span>
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] ${
-                    connected
-                      ? "bg-emerald-500/15 text-emerald-300"
-                      : "bg-amber-500/15 text-amber-300"
-                  }`}
-                >
+        <div
+          className={`flex flex-col rounded-2xl border border-slate-700/90 bg-[#04070d] shadow-2xl overflow-hidden transition-all duration-200 ${
+            maximized ? "w-full h-full" : "w-full max-w-5xl h-[86vh] max-h-[860px]"
+          }`}
+        >
+          {/* Top Terminal Titlebar */}
+          <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-[#0a101d] px-4 py-2.5">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-signal/35 bg-signal/10 text-signal">
+                <TerminalIcon className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-bold text-white">
+                  <span>Consola VT100: {target.deviceName}</span>
+                  <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
+                    {target.template}
+                  </span>
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      connected ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] ${
+                      connected
+                        ? "bg-emerald-500/15 text-emerald-300"
+                        : "bg-amber-500/15 text-amber-300"
                     }`}
-                  />
-                  {connected ? `Telnet :${target.consolePort}` : "Conectando..."}
-                </span>
-              </div>
-              <div className="font-mono text-[10px] text-slate-500">
-                {target.gns3Host}:{target.consolePort} · Emulación interactiva completa xterm.js
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        connected ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
+                      }`}
+                    />
+                    {connected ? `Telnet :${target.consolePort}` : "Conectando..."}
+                  </span>
+                </div>
+                <div className="font-mono text-[10px] text-slate-500 truncate">
+                  {target.gns3Host}:{target.consolePort} · Emulación interactiva completa xterm.js
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className="flex items-center gap-1.5">
-            <button
-              onClick={() => setShowPasteBox((v) => !v)}
-              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] transition ${
-                showPasteBox
-                  ? "border-signal bg-signal text-ink-950 font-bold"
-                  : "border-slate-800 bg-[#05080f] text-slate-300 hover:border-signal hover:text-signal"
-              }`}
-              title="Pegar bloque completo de comandos"
-            >
-              <ClipboardPaste className="h-3 w-3" />
-              <span className="hidden sm:inline">Pegar Bloque</span>
-            </button>
-
-            <button
-              onClick={copyTelnetCmd}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-[#05080f] px-2.5 py-1.5 font-mono text-[11px] text-slate-300 hover:border-signal hover:text-signal transition"
-              title="Copiar comando telnet"
-            >
-              {copied ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
-              <span className="hidden sm:inline">{copied ? "¡Copiado!" : `telnet :${target.consolePort}`}</span>
-            </button>
-
-            {target.webConsoleUrl && (
-              <a
-                href={target.webConsoleUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 rounded-lg border border-signal/35 bg-signal/10 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-signal hover:bg-signal/20 transition"
-                title="Abrir en GNS3 Web UI"
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowPasteBox((v) => !v)}
+                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] transition ${
+                  showPasteBox
+                    ? "border-signal bg-signal text-ink-950 font-bold"
+                    : "border-slate-800 bg-[#05080f] text-slate-300 hover:border-signal hover:text-signal"
+                }`}
+                title="Pegar bloque completo de comandos"
               >
-                <ExternalLink className="h-3 w-3" />
-                <span className="hidden sm:inline">GNS3 Web</span>
-              </a>
-            )}
+                <ClipboardPaste className="h-3 w-3" />
+                <span className="hidden sm:inline">Pegar Bloque</span>
+              </button>
 
-            <button
-              onClick={() => setMaximized((m) => !m)}
-              className="rounded-lg border border-slate-800 bg-[#05080f] p-1.5 text-slate-400 hover:text-white transition"
-              title={maximized ? "Restaurar tamaño" : "Maximizar"}
-            >
-              {maximized ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-            </button>
+              <button
+                type="button"
+                onClick={() =>
+                  launchExternalConsole({
+                    host: target.gns3Host,
+                    port: target.consolePort,
+                    consoleType: target.consoleType || "telnet",
+                    nodeName: target.deviceName,
+                  })
+                }
+                className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-amber-300 hover:bg-amber-500/20 transition"
+                title="Abrir en PuTTY / cliente externo"
+              >
+                <MonitorUp className="h-3 w-3" />
+                <span className="hidden sm:inline">PuTTY / Externo</span>
+              </button>
 
-            <button
-              onClick={onClose}
-              className="rounded-lg border border-slate-800 bg-[#05080f] p-1.5 text-slate-400 hover:border-rose-500/50 hover:text-rose-300 transition"
-              title="Cerrar ventana (Esc)"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
+              <button
+                type="button"
+                onClick={copyTelnetCmd}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-[#05080f] px-2.5 py-1.5 font-mono text-[11px] text-slate-300 hover:border-signal hover:text-signal transition"
+                title="Copiar comando telnet"
+              >
+                {copied ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+                <span className="hidden sm:inline">{copied ? "¡Copiado!" : `telnet :${target.consolePort}`}</span>
+              </button>
 
-        {/* Multi-device switcher tabs */}
-        {targets && targets.length > 1 && onSwitchTarget && (
-          <div className="flex items-center gap-1 overflow-x-auto border-b border-slate-800/80 bg-[#060a14] px-3 py-1.5">
-            <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-slate-500 shrink-0">
-              Equipos:
-            </span>
-            {targets.map((t) => {
-              const active = t.sessionKey === target.sessionKey;
-              return (
-                <button
-                  key={t.sessionKey}
-                  onClick={() => onSwitchTarget(t)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-[11px] transition shrink-0 ${
-                    active
-                      ? "border border-signal/50 bg-signal/15 font-bold text-signal"
-                      : "border border-slate-800 bg-[#05080f] text-slate-400 hover:border-slate-700 hover:text-white"
-                  }`}
+              {target.webConsoleUrl && (
+                <a
+                  href={target.webConsoleUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-signal/35 bg-signal/10 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-signal hover:bg-signal/20 transition"
+                  title="Abrir en GNS3 Web UI"
                 >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      active ? "bg-signal animate-pulse" : "bg-emerald-400/70"
-                    }`}
-                  />
-                  <span>{t.deviceName}</span>
-                  <span className="text-[9px] text-slate-500">:{t.consolePort}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
+                  <ExternalLink className="h-3 w-3" />
+                  <span className="hidden md:inline">GNS3 Web</span>
+                </a>
+              )}
 
-        {/* Quick Command Ribbon */}
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-800/80 bg-[#070c16] px-4 py-2 font-mono text-[11px]">
-          <button
-            onClick={() => {
-              sendRaw("\r\n");
-              xtermRef.current?.focus();
-            }}
-            className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-800/80 px-2 py-1 text-slate-200 hover:border-signal hover:text-signal transition"
-          >
-            <CornerDownLeft className="h-3 w-3" /> Enter
-          </button>
-          <button
-            onClick={() => {
-              sendRaw("\x03");
-              xtermRef.current?.focus();
-            }}
-            className="rounded border border-slate-700 bg-slate-800/80 px-2 py-1 text-amber-300 hover:border-amber-400 transition"
-          >
-            Ctrl+C
-          </button>
-          <button
-            onClick={() => {
-              sendRaw("\x1a");
-              xtermRef.current?.focus();
-            }}
-            className="rounded border border-slate-700 bg-slate-800/80 px-2 py-1 text-amber-300 hover:border-amber-400 transition"
-          >
-            Ctrl+Z
-          </button>
-          <button
-            onClick={() => {
-              sendRaw("\x1e");
-              xtermRef.current?.focus();
-            }}
-            className="rounded border border-slate-700 bg-slate-800/80 px-2 py-1 text-amber-300 hover:border-amber-400 transition"
-            title="Secuencia break Cisco IOS (Ctrl+Shift+6)"
-          >
-            Ctrl+^
-          </button>
-          <span className="h-4 w-px bg-slate-800 mx-0.5" />
-          {getQuickCommands(target.template).map((qc) => (
+              <button
+                type="button"
+                onClick={() => setMinimized(true)}
+                className="rounded-lg border border-slate-800 bg-[#05080f] p-1.5 text-slate-300 hover:border-signal hover:text-signal transition"
+                title="Minimizar consola"
+                aria-label="Minimizar consola"
+              >
+                <Minus className="h-3.5 w-3.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMaximized((m) => !m)}
+                className="rounded-lg border border-slate-800 bg-[#05080f] p-1.5 text-slate-400 hover:text-white transition"
+                title={maximized ? "Restaurar tamaño" : "Maximizar"}
+                aria-label={maximized ? "Restaurar tamaño" : "Maximizar"}
+              >
+                {maximized ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-lg border border-slate-800 bg-[#05080f] p-1.5 text-slate-400 hover:border-rose-500/50 hover:text-rose-300 transition"
+                title="Cerrar ventana (Esc)"
+                aria-label="Cerrar consola"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Multi-device switcher tabs */}
+          {targets && targets.length > 1 && onSwitchTarget && (
+            <div className="shrink-0 flex items-center gap-1 overflow-x-auto border-b border-slate-800/80 bg-[#060a14] px-3 py-1.5">
+              <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-slate-500 shrink-0">
+                Equipos:
+              </span>
+              {targets.map((t) => {
+                const active = t.sessionKey === target.sessionKey;
+                return (
+                  <button
+                    key={t.sessionKey}
+                    type="button"
+                    onClick={() => onSwitchTarget(t)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-[11px] transition shrink-0 ${
+                      active
+                        ? "border border-signal/50 bg-signal/15 font-bold text-signal"
+                        : "border border-slate-800 bg-[#05080f] text-slate-400 hover:border-slate-700 hover:text-white"
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        active ? "bg-signal animate-pulse" : "bg-emerald-400/70"
+                      }`}
+                    />
+                    <span>{t.deviceName}</span>
+                    <span className="text-[9px] text-slate-500">:{t.consolePort}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Quick Command Ribbon */}
+          <div className="shrink-0 flex flex-wrap items-center gap-1.5 border-b border-slate-800/80 bg-[#070c16] px-4 py-2 font-mono text-[11px]">
             <button
-              key={qc.label}
+              type="button"
               onClick={() => {
-                sendRaw(qc.cmd);
+                sendRaw("\r\n");
                 xtermRef.current?.focus();
               }}
-              className="rounded border border-slate-800 bg-[#05080f] px-2 py-1 text-signal/90 hover:border-signal transition"
+              className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-800/80 px-2 py-1 text-slate-200 hover:border-signal hover:text-signal transition"
             >
-              {qc.label}
-            </button>
-          ))}
-          <div className="ml-auto flex items-center gap-1.5">
-            <button
-              onClick={() => handleAction("wake")}
-              className="inline-flex items-center gap-1 rounded border border-slate-800 bg-[#05080f] px-2 py-1 text-slate-400 hover:text-white transition"
-              title="Despertar prompt"
-            >
-              <RefreshCw className="h-3 w-3" /> Prompt
+              <CornerDownLeft className="h-3 w-3" /> Enter
             </button>
             <button
-              onClick={() => handleAction("clear")}
-              className="inline-flex items-center gap-1 rounded border border-slate-800 bg-[#05080f] px-2 py-1 text-slate-400 hover:text-rose-300 transition"
-              title="Limpiar pantalla"
+              type="button"
+              onClick={() => {
+                sendRaw("\x03");
+                xtermRef.current?.focus();
+              }}
+              className="rounded border border-slate-700 bg-slate-800/80 px-2 py-1 text-amber-300 hover:border-amber-400 transition"
             >
-              <Trash2 className="h-3 w-3" /> Limpiar
+              Ctrl+C
             </button>
-          </div>
-        </div>
-
-        {/* Bulk Config Paste Drawer */}
-        {showPasteBox && (
-          <div className="border-b border-slate-800 bg-[#090f1d] p-3 space-y-2">
-            <div className="flex items-center justify-between text-xs font-mono text-slate-300">
-              <span>Pegar bloque de comandos (se enviarán línea por línea de forma segura):</span>
+            <button
+              type="button"
+              onClick={() => {
+                sendRaw("\x1a");
+                xtermRef.current?.focus();
+              }}
+              className="rounded border border-slate-700 bg-slate-800/80 px-2 py-1 text-amber-300 hover:border-amber-400 transition"
+            >
+              Ctrl+Z
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                sendRaw("\x1e");
+                xtermRef.current?.focus();
+              }}
+              className="rounded border border-slate-700 bg-slate-800/80 px-2 py-1 text-amber-300 hover:border-amber-400 transition"
+              title="Secuencia break Cisco IOS (Ctrl+Shift+6)"
+            >
+              Ctrl+^
+            </button>
+            <span className="h-4 w-px bg-slate-800 mx-0.5" />
+            {getQuickCommands(target.template).map((qc) => (
               <button
-                onClick={() => setShowPasteBox(false)}
-                className="text-slate-500 hover:text-white"
+                key={qc.label}
+                type="button"
+                onClick={() => {
+                  sendRaw(qc.cmd);
+                  xtermRef.current?.focus();
+                }}
+                className="rounded border border-slate-800 bg-[#05080f] px-2 py-1 text-signal/90 hover:border-signal transition"
               >
-                Cerrar
+                {qc.label}
+              </button>
+            ))}
+            <div className="ml-auto flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => handleAction("wake")}
+                className="inline-flex items-center gap-1 rounded border border-slate-800 bg-[#05080f] px-2 py-1 text-slate-400 hover:text-white transition"
+                title="Despertar prompt"
+              >
+                <RefreshCw className="h-3 w-3" /> Prompt
+              </button>
+              <button
+                type="button"
+                onClick={() => handleAction("clear")}
+                className="inline-flex items-center gap-1 rounded border border-slate-800 bg-[#05080f] px-2 py-1 text-slate-400 hover:text-rose-300 transition"
+                title="Limpiar pantalla"
+              >
+                <Trash2 className="h-3 w-3" /> Limpiar
               </button>
             </div>
-            <textarea
-              rows={4}
-              value={pasteText}
-              onChange={(e) => setPasteText(e.target.value)}
-              placeholder={"enable\nconfigure terminal\nhostname R1\n..."}
-              className="w-full rounded-lg border border-slate-700 bg-[#03050a] p-2.5 font-mono text-xs text-white focus:border-signal focus:outline-none"
-            />
-            <div className="flex justify-end">
-              <button
-                onClick={handleBulkPaste}
-                disabled={pasting || !pasteText.trim()}
-                className="rounded-lg bg-signal px-4 py-1.5 text-xs font-bold text-ink-950 hover:bg-signal-dim disabled:opacity-50"
-              >
-                {pasting ? "Enviando líneas..." : "Inyectar en Consola"}
-              </button>
+          </div>
+
+          {/* Bulk Config Paste Drawer */}
+          {showPasteBox && (
+            <div className="shrink-0 border-b border-slate-800 bg-[#090f1d] p-3 space-y-2">
+              <div className="flex items-center justify-between text-xs font-mono text-slate-300">
+                <span>Pegar bloque de comandos (se enviarán línea por línea de forma segura):</span>
+                <button
+                  type="button"
+                  onClick={() => setShowPasteBox(false)}
+                  className="text-slate-500 hover:text-white"
+                >
+                  Cerrar
+                </button>
+              </div>
+              <textarea
+                rows={4}
+                value={pasteText}
+                onChange={(e) => setPasteText(e.target.value)}
+                placeholder={"enable\nconfigure terminal\nhostname R1\n..."}
+                className="w-full rounded-lg border border-slate-700 bg-[#03050a] p-2.5 font-mono text-xs text-white focus:border-signal focus:outline-none"
+              />
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleBulkPaste}
+                  disabled={pasting || !pasteText.trim()}
+                  className="rounded-lg bg-signal px-4 py-1.5 text-xs font-bold text-ink-950 hover:bg-signal-dim disabled:opacity-50"
+                >
+                  {pasting ? "Enviando líneas..." : "Inyectar en Consola"}
+                </button>
+              </div>
             </div>
+          )}
+
+          {/* xterm.js Canvas (outer padding separated from fitAddon target element so rows never overlap header) */}
+          <div
+            onClick={() => xtermRef.current?.focus()}
+            className="relative flex-1 min-h-0 w-full bg-[#03050a] p-2.5 overflow-hidden"
+          >
+            <div ref={containerRef} className="h-full w-full overflow-hidden" />
           </div>
-        )}
 
-        {/* xterm.js Canvas */}
-        <div
-          ref={containerRef}
-          onClick={() => xtermRef.current?.focus()}
-          className="flex-1 min-h-0 w-full bg-[#03050a] p-2 overflow-hidden"
-        />
+          {error && (
+            <div className="shrink-0 border-t border-rose-500/30 bg-rose-950/30 px-4 py-1.5 font-mono text-[11px] text-rose-300">
+              Error Telnet: {error}
+            </div>
+          )}
 
-        {error && (
-          <div className="border-t border-rose-500/30 bg-rose-950/30 px-4 py-1.5 font-mono text-[11px] text-rose-300">
-            Error Telnet: {error}
+          {/* Boot / Usage Hint */}
+          <div className="shrink-0 border-t border-slate-800/70 bg-[#05080f] px-4 py-1.5 font-mono text-[10px] text-slate-500 flex items-center justify-between">
+            <span>
+              Haz clic en la terminal y escribe directamente. Imágenes QEMU (IOSv / FortiGate) tardan ~20–40s en su primer arranque.
+            </span>
+            <span className="hidden sm:inline">Esc para cerrar · Minimizar mantiene sesión activa</span>
           </div>
-        )}
-
-        {/* Boot / Usage Hint */}
-        <div className="border-t border-slate-800/70 bg-[#05080f] px-4 py-1.5 font-mono text-[10px] text-slate-500 flex items-center justify-between">
-          <span>
-            Haz clic en la terminal y escribe directamente. Imágenes QEMU (IOSv / FortiGate) tardan ~20–40s en su primer arranque.
-          </span>
-          <span className="hidden sm:inline">Esc para cerrar · Ctrl+C / Ctrl+Z activos</span>
         </div>
       </div>
-    </div>
+
+      {/* Minimized Floating Dock Pill */}
+      {minimized && (
+        <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2.5 rounded-2xl border border-signal/50 bg-[#0a101d]/95 px-3.5 py-2.5 shadow-2xl backdrop-blur-md">
+          <button
+            type="button"
+            onClick={() => setMinimized(false)}
+            className="flex items-center gap-2.5 text-left group"
+            title="Restaurar consola"
+          >
+            <span
+              className={`h-2.5 w-2.5 rounded-full ${
+                connected ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
+              }`}
+            />
+            <div>
+              <div className="font-mono text-xs font-bold text-white group-hover:text-signal transition">
+                Consola: {target.deviceName}
+              </div>
+              <div className="font-mono text-[10px] text-slate-400">
+                {target.gns3Host}:{target.consolePort}
+                {targets && targets.length > 1 ? ` · ${targets.length} equipos` : ""}
+              </div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMinimized(false)}
+            className="rounded-lg border border-signal/40 bg-signal/15 px-2.5 py-1 font-mono text-[11px] font-bold text-signal hover:bg-signal hover:text-ink-950 transition"
+          >
+            Restaurar
+          </button>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-rose-300 transition"
+            title="Cerrar consola"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+    </>
   );
 }

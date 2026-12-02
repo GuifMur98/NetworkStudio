@@ -17,6 +17,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { LabDevice, LabLink, LabAddressing } from "@/lib/content";
+import { launchExternalConsole } from "@/lib/external-console";
 
 export interface ActiveDeviceInfo {
   nodeId?: string;
@@ -588,14 +589,21 @@ export function TopologyViewer({
                 )}
 
                 {menuLive.telnetUrl && (
-                  <a
-                    href={menuLive.telnetUrl}
-                    onClick={() => setContextMenu(null)}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      launchExternalConsole({
+                        host: gns3Host,
+                        port: menuLive.consolePort!,
+                        nodeName: menuDevice.name,
+                      });
+                      setContextMenu(null);
+                    }}
                     className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-slate-200 hover:bg-slate-800/70 hover:text-white transition"
                   >
                     <Terminal className="h-3.5 w-3.5 text-amber-400" />
-                    <span>Lanzar Telnet Externo (PuTTY)</span>
-                  </a>
+                    <span>Lanzar Consola Externa (PuTTY)</span>
+                  </button>
                 )}
 
                 <button

@@ -27,4 +27,11 @@ export interface NetworkStudioDesktopBridge {
   resumeOvaDownload?: () => Promise<{ ok: boolean }>;
   cancelOvaDownload?: () => Promise<{ ok: boolean }>;
   onOvaProgress?: (cb: (payload: OvaProgressPayload) => void) => () => void;
+  launchExternalConsole?: (payload: {
+    host: string;
+    port: number;
+    consoleType?: string;
+    nodeName?: string;
+    commandTemplate?: string;
+  }) => Promise<{ ok: boolean; mode?: string; error?: string }>;
 }

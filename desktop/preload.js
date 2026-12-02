@@ -21,4 +21,5 @@ contextBridge.exposeInMainWorld("networkstudioDesktop", {
     ipcRenderer.on("ns:ova-progress", handler);
     return () => ipcRenderer.removeListener("ns:ova-progress", handler);
   },
+  launchExternalConsole: (payload) => ipcRenderer.invoke("ns:launch-external-console", payload),
 });

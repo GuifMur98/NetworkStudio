@@ -370,6 +370,68 @@ function setupOvaHandlers() {
     }
     return { ok: false };
   });
+
+  ipcMain.handle("ns:launch-external-console", async (_event, payload) => {
+    try {
+      const host = String(payload?.host || "").trim();
+      const port = Number(payload?.port);
+      const consoleType = String(payload?.consoleType || "telnet").toLowerCase();
+      const nodeName = String(payload?.nodeName || "node").replace(/[^\w.-]+/g, "_");
+      const cmdTemplate = String(payload?.commandTemplate || "").trim();
+
+      if (!host || !/^[a-zA-Z0-9._:-]+$/.test(host) || !Number.isInteger(port) || port < 1 || port > 65535) {
+        return { ok: false, error: "Host o puerto de consola inválido." };
+      }
+
+      if (cmdTemplate && !cmdTemplate.includes("://")) {
+        const tokens = cmdTemplate.match(/(?:[^\s"]+|"[^"]*")+/g) || [];
+        if (tokens.length > 0) {
+          const bin = tokens[0].replace(/^"|"$/g, "");
+          const args = tokens.slice(1).map((t) =>
+            t
+              .replace(/^"|"$/g, "")
+              .replace(/\{host\}/gi, host)
+              .replace(/\{port\}/gi, String(port))
+              .replace(/\{name\}/gi, nodeName)
+          );
+          const child = spawn(bin, args, { detached: true, stdio: "ignore", windowsHide: false });
+          child.unref();
+          return { ok: true, mode: "custom" };
+        }
+      }
+
+      if (consoleType === "telnet" && process.platform === "win32") {
+        const candidates = [
+          "C:\\Program Files\\PuTTY\\putty.exe",
+          "C:\\Program Files (x86)\\PuTTY\\putty.exe",
+          path.join(process.env.LOCALAPPDATA || "", "Programs", "PuTTY", "putty.exe"),
+        ];
+        const puttyBin = candidates.find((p) => p && fs.existsSync(p));
+        if (puttyBin) {
+          const child = spawn(puttyBin, ["-telnet", host, String(port)], {
+            detached: true,
+            stdio: "ignore",
+            windowsHide: false,
+          });
+          child.unref();
+          return { ok: true, mode: "putty" };
+        }
+      }
+
+      const proto =
+        consoleType === "vnc"
+          ? "vnc"
+          : consoleType === "spice"
+          ? "spice"
+          : consoleType === "http" || consoleType === "https"
+          ? consoleType
+          : "telnet";
+      await shell.openExternal(`${proto}://${host}:${port}`);
+      return { ok: true, mode: proto };
+    } catch (err) {
+      return { ok: false, error: err?.message || "Error abriendo consola externa" };
+    }
+  });
 }
 
 async function startDesktopApp() {

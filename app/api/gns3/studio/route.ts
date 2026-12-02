@@ -59,7 +59,7 @@ export async function POST(req: Request) {
     }
 
     if (action === "update_node") {
-      const { nodeId, x, y, name, properties, consoleType } = body;
+      const { nodeId, x, y, name, properties, consoleType, consoleAutoStart, customAdapters } = body;
       if (!nodeId) {
         return NextResponse.json({ error: "nodeId requerido" }, { status: 400 });
       }
@@ -68,6 +68,8 @@ export async function POST(req: Request) {
       if (typeof y === "number" && Number.isFinite(y)) payload.y = Math.round(y);
       if (typeof name === "string" && name.trim()) payload.name = name.trim();
       if (typeof consoleType === "string" && consoleType.trim()) payload.console_type = consoleType.trim();
+      if (typeof consoleAutoStart === "boolean") payload.console_auto_start = consoleAutoStart;
+      if (Array.isArray(customAdapters)) payload.custom_adapters = customAdapters;
       if (properties && typeof properties === "object") payload.properties = properties;
 
       const updated = await client.updateNode(projectId, nodeId, payload);

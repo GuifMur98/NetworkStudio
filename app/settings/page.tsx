@@ -24,6 +24,10 @@ import {
   Lock,
 } from "lucide-react";
 import type { NetworkStudioDesktopBridge } from "@/lib/desktop-bridge";
+import {
+  getSavedExternalConsoleTemplate,
+  saveExternalConsoleTemplate,
+} from "@/lib/external-console";
 
 declare global {
   interface Window {
@@ -50,6 +54,7 @@ export default function SettingsPage() {
   const [geminiApiKey, setGeminiApiKey] = useState("");
   const [hasGeminiKey, setHasGeminiKey] = useState(false);
   const [githubRepo, setGithubRepo] = useState("GuifMur98/NetworkStudio");
+  const [externalConsoleCmd, setExternalConsoleCmd] = useState("");
   const [syncEnvFile, setSyncEnvFile] = useState(false);
 
   // Meta
@@ -142,6 +147,7 @@ export default function SettingsPage() {
 
   useEffect(() => {
     loadConfig();
+    setExternalConsoleCmd(getSavedExternalConsoleTemplate());
     const unsub = window.networkstudioDesktop?.onUpdateStatus?.((st: any) => {
       setDesktopUpdateState(st?.message || JSON.stringify(st));
     });
@@ -155,6 +161,7 @@ export default function SettingsPage() {
     setSaveMsg(null);
     setErrorMsg(null);
     try {
+      saveExternalConsoleTemplate(externalConsoleCmd);
       const res = await fetch("/api/settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -464,6 +471,52 @@ export default function SettingsPage() {
                 )}
                 {copiedField === "ova" ? "Copiado" : "Copiar"}
               </button>
+            </div>
+          </div>
+
+          <div className="md:col-span-3 space-y-1.5">
+            <label className="flex items-center justify-between font-mono text-slate-400">
+              <span>CLIENTE DE CONSOLA EXTERNA (PuTTY / VNC / Terminal)</span>
+              <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[9px] text-slate-400">
+                LOCAL PREF
+              </span>
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <select
+                value={
+                  externalConsoleCmd === ""
+                    ? ""
+                    : externalConsoleCmd === "putty.exe -telnet {host} {port}"
+                    ? "putty.exe -telnet {host} {port}"
+                    : externalConsoleCmd === "wt.exe telnet {host} {port}"
+                    ? "wt.exe telnet {host} {port}"
+                    : "custom"
+                }
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (v === "custom") {
+                    setExternalConsoleCmd(externalConsoleCmd || "putty.exe -telnet {host} {port}");
+                  } else {
+                    setExternalConsoleCmd(v);
+                    saveExternalConsoleTemplate(v);
+                  }
+                }}
+                className="rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white focus:border-signal focus:outline-none"
+              >
+                <option value="">Automático (PuTTY / telnet:// del sistema)</option>
+                <option value="putty.exe -telnet {host} {port}">PuTTY CLI (-telnet)</option>
+                <option value="wt.exe telnet {host} {port}">Windows Terminal (telnet)</option>
+                <option value="custom">Comando personalizado...</option>
+              </select>
+              <input
+                value={externalConsoleCmd}
+                onChange={(e) => {
+                  setExternalConsoleCmd(e.target.value);
+                  saveExternalConsoleTemplate(e.target.value);
+                }}
+                placeholder="Vacío = auto (PuTTY / telnet://{host}:{port})"
+                className="sm:col-span-2 rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white focus:border-signal focus:outline-none"
+              />
             </div>
           </div>
         </div>

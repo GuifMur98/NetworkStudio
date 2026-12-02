@@ -9,10 +9,12 @@ import {
   Download,
   ExternalLink,
   Maximize2,
+  MonitorUp,
   MousePointer,
   Pause,
   Play,
   RotateCcw,
+  Settings2,
   Square,
   StickyNote,
   Terminal,
@@ -22,6 +24,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import type { MappedNodePort } from "@/lib/gns3-catalog";
+import { launchExternalConsole } from "@/lib/external-console";
 
 export interface StudioNode {
   nodeId: string;
@@ -33,9 +36,12 @@ export interface StudioNode {
   y: number;
   consolePort?: number;
   consoleType?: string;
+  consoleAutoStart?: boolean;
   ram?: number;
   adapters?: number;
   diskImage?: string;
+  properties?: Record<string, any>;
+  customAdapters?: any[];
   telnetUrl?: string | null;
   webConsoleUrl?: string;
   ports: MappedNodePort[];
@@ -87,6 +93,7 @@ interface Props {
   onAddNote: (text: string, x: number, y: number) => void;
   onDeleteDrawing: (drawingId: string) => void;
   onOpenConsole: (node: StudioNode) => void;
+  onConfigureNode?: (node: StudioNode) => void;
   onNodeAction: (
     node: StudioNode,
     action: "start" | "stop" | "reload" | "suspend" | "delete"
@@ -137,6 +144,7 @@ export function Gns3StudioCanvas({
   onAddNote,
   onDeleteDrawing,
   onOpenConsole,
+  onConfigureNode,
   onNodeAction,
   onLinkAction,
 }: Props) {
@@ -976,15 +984,32 @@ export function Gns3StudioCanvas({
             </div>
             <div className="p-1.5 space-y-0.5">
               {activeNodeMenu.consolePort && activeNodeMenu.status === "started" && (
-                <button
-                  onClick={() => {
-                    onOpenConsole(activeNodeMenu);
-                    setNodeMenu(null);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left font-semibold text-signal hover:bg-signal/15"
-                >
-                  <Terminal className="h-3.5 w-3.5" /> Abrir Consola VT100
-                </button>
+                <>
+                  <button
+                    onClick={() => {
+                      onOpenConsole(activeNodeMenu);
+                      setNodeMenu(null);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left font-semibold text-signal hover:bg-signal/15"
+                  >
+                    <Terminal className="h-3.5 w-3.5" /> Abrir Consola VT100
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      launchExternalConsole({
+                        host: gns3Host,
+                        port: activeNodeMenu.consolePort!,
+                        consoleType: activeNodeMenu.consoleType || "telnet",
+                        nodeName: activeNodeMenu.name,
+                      });
+                      setNodeMenu(null);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-amber-300 hover:bg-amber-500/15"
+                  >
+                    <MonitorUp className="h-3.5 w-3.5" /> Consola Externa (PuTTY / {(activeNodeMenu.consoleType || "telnet").toUpperCase()})
+                  </button>
+                </>
               )}
               {activeNodeMenu.webConsoleUrl && (
                 <a
@@ -1011,7 +1036,18 @@ export function Gns3StudioCanvas({
                   ) : (
                     <Copy className="h-3.5 w-3.5 text-slate-400" />
                   )}
-                  <span>{copiedTelnet ? "¡Copiado!" : `telnet :${activeNodeMenu.consolePort}`}</span>
+                  <span>{copiedTelnet ? "¡Copiado!" : `Copiar telnet :${activeNodeMenu.consolePort}`}</span>
+                </button>
+              )}
+              {onConfigureNode && (
+                <button
+                  onClick={() => {
+                    onConfigureNode(activeNodeMenu);
+                    setNodeMenu(null);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left font-semibold text-indigo-300 hover:bg-indigo-500/15"
+                >
+                  <Settings2 className="h-3.5 w-3.5" /> Configurar Nodo y Puertos...
                 </button>
               )}
               <div className="my-1 border-t border-slate-800" />
