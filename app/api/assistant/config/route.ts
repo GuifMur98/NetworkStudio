@@ -1,8 +1,40 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
-import { readAiConfig, discoverOllama } from "@/lib/ai-config";
+import { readAiConfig, discoverOllama, discoverGemini } from "@/lib/ai-config";
 
 export const dynamic = "force-dynamic";
+
+async function runDiscovery(
+  discoverMode: string,
+  ollamaUrl: string,
+  geminiKeyOverride?: string
+) {
+  const wantOllama = discoverMode === "ollama" || discoverMode === "all" || discoverMode === "1";
+  const wantGemini = discoverMode === "gemini" || discoverMode === "all" || discoverMode === "1";
+
+  const [ollamaProbe, geminiProbe] = await Promise.all([
+    wantOllama ? discoverOllama(ollamaUrl) : Promise.resolve(null),
+    wantGemini ? discoverGemini(geminiKeyOverride) : Promise.resolve(null),
+  ]);
+
+  return {
+    ...(ollamaProbe
+      ? {
+          ollamaOnline: ollamaProbe.online,
+          ollamaModels: ollamaProbe.models,
+          ollamaError: ollamaProbe.error || null,
+        }
+      : {}),
+    ...(geminiProbe
+      ? {
+          geminiOnline: geminiProbe.online,
+          geminiModels: geminiProbe.models,
+          geminiModelsSource: geminiProbe.source,
+          geminiError: geminiProbe.error || null,
+        }
+      : {}),
+  };
+}
 
 export async function GET(req: Request) {
   try {
@@ -11,14 +43,12 @@ export async function GET(req: Request) {
     const discover = searchParams.get("discover");
     const customUrl = searchParams.get("ollamaUrl");
 
-    if (discover === "ollama") {
+    if (discover) {
       const targetUrl = (customUrl || config.ollamaBaseUrl).replace(/\/+$/, "");
-      const probe = await discoverOllama(targetUrl);
+      const probe = await runDiscovery(discover, targetUrl);
       return NextResponse.json({
         ...config,
-        ollamaOnline: probe.online,
-        ollamaModels: probe.models,
-        ollamaError: probe.error || null,
+        ...probe,
       });
     }
 
@@ -31,7 +61,22 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { provider, ollamaBaseUrl, ollamaModel, geminiModel } = body;
+
+    if (body.action === "discover") {
+      const { geminiApiKey: savedKey, ...config } = readAiConfig();
+      const targetUrl = (body.ollamaBaseUrl || config.ollamaBaseUrl).replace(/\/+$/, "");
+      const keyOverride =
+        typeof body.geminiApiKey === "string" && body.geminiApiKey.trim().length > 0
+          ? body.geminiApiKey.trim()
+          : savedKey;
+      const probe = await runDiscovery(body.target || "all", targetUrl, keyOverride);
+      return NextResponse.json({
+        ...config,
+        ...probe,
+      });
+    }
+
+    const { provider, ollamaBaseUrl, ollamaModel, geminiModel, geminiApiKey } = body;
 
     const validProvider =
       provider === "ollama" || provider === "gemini" || provider === "local" || provider === "auto"
@@ -56,6 +101,9 @@ export async function POST(req: Request) {
     }
     if (typeof geminiModel === "string") {
       upsert.run("gemini_model", geminiModel.trim() || "gemini-2.5-flash");
+    }
+    if (typeof geminiApiKey === "string" && geminiApiKey.trim().length > 0) {
+      upsert.run("gemini_api_key", geminiApiKey.trim());
     }
 
     const { geminiApiKey: _omit, ...safeConfig } = readAiConfig();
