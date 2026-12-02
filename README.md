@@ -14,7 +14,7 @@ Plataforma multiplataforma (Web Next.js + **Aplicación Desktop Windows `.exe` s
   - [Opción B: Código Fuente / Servidor Web (Desarrollo y Producción)](#opción-b-código-fuente--servidor-web-desarrollo-y-producción)
 - [Wizard de Instalación (`/setup`) y Descarga de GNS3 VM (`.ova`)](#wizard-de-instalación-setup-y-descarga-de-gns3-vm-ova)
 - [Configuración en UI (`/settings`) y Variables (.env)](#configuración-en-ui-settings-y-variables-env)
-- [Integración con GNS3 y Plantillas](#integración-con-gns3-y-plantillas)
+- [Integración con GNS3 y Studio (`/sandbox`)](#integración-con-gns3-y-studio-sandbox)
 - [Configuración del Cerebro IA (Ollama / Gemini)](#configuración-del-cerebro-ia-ollama--gemini)
 - [Comandos Disponibles (Scripts NPM)](#comandos-disponibles-npm)
 - [Estructura del Proyecto y Rutas](#estructura-del-proyecto-y-rutas)
@@ -102,7 +102,7 @@ npm install
 Copy-Item .env.example .env
 # También puedes configurar todo gráficamente luego en /setup o /settings
 
-# 4. Validar integridad del contenido (lecciones, 120 labs, JSONs)
+# 4. Validar integridad del contenido (77 lecciones, 149 labs, 26 manuales, 210 preguntas)
 npm run validate
 
 # 5a. Iniciar en modo Desarrollo (usa carpeta aislada .next-dev)
@@ -121,7 +121,7 @@ Una vez iniciado, abre en tu navegador: **`http://localhost:3000`**
 
 La ruta **`/setup`** ofrece un asistente guiado de 4 pasos (accesible manualmente en cualquier momento o sugerido desde el banner superior cuando falta configurar `GNS3_HOST`):
 
-1. **Diagnóstico Inicial:** Verifica el modo de ejecución (Desktop `.exe` vs servidor web), la ruta activa de SQLite y la disponibilidad de los 120 laboratorios / 43 lecciones / 26 manuales.
+1. **Diagnóstico Inicial:** Verifica el modo de ejecución (Desktop `.exe` vs servidor web), la ruta activa de SQLite y la disponibilidad de los 149 laboratorios / 77 lecciones / 26 manuales / 210 preguntas.
 2. **Conexión GNS3, Plantillas & Descarga de `GNS3 VM (.ova)`:**
    - **Probar Conexión:** Valida `GNS3_HOST`, `GNS3_USER` y `GNS3_PASS` en caliente.
    - **Verificar / Reparar 5 Plantillas QEMU:** Invoca `/api/gns3/templates` para auditar y corregir automáticamente `vios-l3`, `vios-l2`, `asav`, `fortigate` y `noble-linux` (`hda_disk_interface="virtio"`, `console_type="telnet"`).
@@ -158,12 +158,16 @@ Todas las variables pueden editarse en caliente desde **`/settings`** (prioridad
 
 ---
 
-## Integración con GNS3 y Plantillas
+## Integración con GNS3 y Studio (`/sandbox`)
 
 1. **Auto-reparación al desplegar:** Al presionar **Iniciar Laboratorio en GNS3**, `/api/gns3/deploy` verifica si el proyecto `networkstudio-<slug>` existe, crea nodos/enlaces usando las plantillas del servidor y corrige automáticamente plantillas QEMU cuyo `hda_disk_interface` estuviera en `"none"` pasándolo a `"virtio"` con consola `telnet`.
-2. **Consola Interactiva (`xterm.js`):** Haz **doble clic** sobre cualquier equipo del diagrama SVG o **clic derecho -> Abrir Consola CLI** para conectar en tiempo real, enviar `Ctrl+^` (`break`) o pegar configuraciones multi-línea en bloque.
-3. **Wireshark en Vivo:** Haz **clic derecho sobre cualquier enlace** entre dos nodos para iniciar una captura PCAP en el servidor GNS3, inspeccionar tramas decodificadas en vivo desde el navegador o descargar el `.pcap` para abrirlo en Wireshark de escritorio.
-4. **Inyección de IPs Base (Opcional):** Tras iniciar los equipos, puedes usar **Inyectar IPs Base** para empujar las direcciones IP iniciales de la tabla de direccionamiento por Telnet.
+2. **GNS3 Studio (`/sandbox`) con Paridad GUI:**
+   - **Dock Unificado de Imágenes:** Escanea automáticamente `QEMU`, `IOU`, `Dynamips` y `Docker` across computes (`FMG` → `fortimanager`, `FAZ` → `fortianalyzer`, `ISE` → `cisco-ise`), permitiendo registrar imágenes sin plantilla con 1 clic (`+ Usar` / `Registrar Todas`), renombrar/eliminar plantillas o subir nuevas imágenes (`.qcow2`, `.img`, `.bin`, `.iso`).
+   - **Lienzo SVG Avanzado:** Arrastra dispositivos al lienzo, **selección múltiple** (caja `marquee`, `Ctrl+Clic`, `Ctrl+A`, alineación H/V, distribución, duplicado, bloqueo y acciones por lote), dibujos con capas `Z` (`Nota`, `Zona Rectángulo`, `Elipse`, `Línea`), modos `Puntero` / `Mano` / `Cablear` y visualización sin truncar de **nombres reales de interfaces del equipo** (`GigabitEthernet0/0`, `ether1`, `port1`).
+   - **Configuración Completa de Nodos, Puertos y Enlaces:** `NodeConfigureModal` permite añadir/editar/quitar puertos en switches VLAN/hubs/nubes y hasta 32 NICs QEMU (`custom_adapters`, símbolos, RAM/vCPU/QEMU args), mientras `LinkFiltersModal` habilita suspensión física de cable (`suspend`) y filtros de latencia/jitter/pérdida/corrupción/BPF.
+   - **Snapshots, Proyectos y Telemetría:** Snapshots reales en GNS3 (`/snapshots`), propiedades del proyecto (`auto_open`, `auto_start`, `auto_close`, escena), importación/exportación `.gns3project`, clonado y monitor de CPU/RAM (`Computes`).
+3. **Consola Interactiva (`xterm.js`) + PuTTY / Cliente Externo:** Terminal VT100 multi-pestaña con botón **Minimizar** flotante y ajuste dinámico por `ResizeObserver`, pegado masivo por líneas (`paste_lines`), consola auxiliar (`AUX`) y lanzador directo a **PuTTY**, Windows Terminal o comando personalizado desde `/settings`.
+4. **Wireshark en Vivo e Inyección Base:** Haz **clic derecho sobre cualquier enlace** para capturar PCAP en tiempo real o descargar `.pcap`, y utiliza **Inyectar IPs Base** para empujar la tabla inicial de direccionamiento por Telnet.
 
 ---
 
@@ -171,9 +175,9 @@ Todas las variables pueden editarse en caliente desde **`/settings`** (prioridad
 
 Desde **`/assistant` -> Configurar Cerebro IA** (o desde **`/setup`** / **`/settings`**):
 
-1. **Ollama Local (Privado / Sin API Key):** Ejecuta `ollama serve`, descarga un modelo (`ollama pull llama3.1:8b` o `qwen2.5:14b`), presiona **Detectar Modelos**, elige tu modelo y guarda en **Ollama Local** o **Auto**.
-2. **Google Gemini:** Ingresa `GEMINI_API_KEY` en `/settings` o `/setup` (o `.env`) y selecciona **Google Gemini API** (`gemini-2.5-flash`).
-3. **Tutor dentro de cada Lab:** Pulsa **Pedir Pista al Tutor IA** dentro de cualquier laboratorio para recibir orientación contextual basada en las tareas, tabla IP y checks fallidos actuales.
+1. **Ollama Local (Privado / Sin API Key):** Ejecuta `ollama serve`, descarga modelos técnicos (`ollama pull qwen2.5:14b` o `llama3.1:8b`); la plataforma **autodescubre al cargar** tus modelos instalados vía `/api/tags` y permite cambiar en caliente sin reiniciar.
+2. **Google Gemini:** Ingresa `GEMINI_API_KEY` en `/settings` o `/setup` (o `.env`) para **autodescubrir en vivo** todos los modelos `generateContent` disponibles (`gemini-2.5-flash`, `gemini-2.5-pro`, etc.). *(En `/settings` y `/setup`, los campos `OVA_DOWNLOAD_URL` y `GITHUB_REPO` permanecen protegidos de solo lectura con botón de copiado rápido).*
+3. **Tutor en Streaming SSE:** Chat principal en `/assistant` y cajón **Pedir Pista al Tutor IA** dentro de cada lab con respuestas progresivas en tiempo real.
 
 ---
 
@@ -207,36 +211,45 @@ D:\NetworkStudio\
 │   ├── ccna/                            # Ruta CCNA: estudio (/ccna/study/[m]/[l]) y labs (/ccna/labs/[slug])
 │   ├── tracks/[trackSlug]/              # Multi-track: estudio (/study/[m]/[l]) y labs (/labs/[slug])
 │   ├── manuals/                         # 26 manuales técnicos Markdown
-│   ├── sandbox/page.tsx                 # Plantillas libres + Constructor Visual GNS3
+│   ├── sandbox/page.tsx                 # GNS3 Studio IDE (/sandbox): lienzo completo, multi-selección, snapshots
 │   ├── calculators/page.tsx             # 8 calculadoras IPv4/IPv6/VLSM/Wildcard/CIDR
 │   ├── practice/subnetting/page.tsx     # Entrenador interactivo de subnetting con racha
 │   ├── exam/ccna/page.tsx               # Simuladores multi-track (CCNA 90P, CCNP 30P, FortiGate 30P, Security 30P, RHCSA 30P)
-│   ├── assistant/page.tsx               # Chat Tutor IA + configurador Ollama/Gemini
+│   ├── assistant/page.tsx               # Chat Tutor IA con SSE + autodescubrimiento Ollama/Gemini
 │   └── api/
 │       ├── health/route.ts              # Healthcheck liviano (<50 ms) para Desktop y monitoreo
 │       ├── search/route.ts              # Índice unificado para Paleta de Comandos (Ctrl+K)
-│       ├── gns3/{status,deploy,node,console,capture,evaluate,templates}/route.ts
-│       ├── assistant/{route.ts,config/route.ts} # Chat JSON o streaming SSE en tiempo real
+│       ├── gns3/{status,catalog,projects,studio,deploy,node,console,capture,evaluate,templates}/route.ts
+│       ├── assistant/{route.ts,config/route.ts} # Chat JSON/SSE + autodescubrimiento Ollama/Gemini
 │       ├── ova/route.ts                 # Descarga / streaming Range 206 de GNS3 VM (.ova)
 │       ├── settings/route.ts            # Lectura/escritura SQLite + backup .db/.env + test GNS3
 │       ├── updates/route.ts             # Consulta de versiones desde GitHub Releases (caché 10 min)
 │       ├── sandbox/route.ts
 │       └── progress/route.ts
+├── components/
+│   ├── AppShell.tsx                     # Sidebar fluido + rack telemetría + Paleta Ctrl+K
+│   ├── Gns3StudioCanvas.tsx             # Lienzo SVG GNS3 Studio (marquee multi-select, dibujos Z, links)
+│   ├── NodeConfigureModal.tsx           # Configurador GNS3 completo (puertos, custom_adapters, símbolos, QEMU)
+│   ├── LinkFiltersModal.tsx             # Suspensión y filtros de paquetes GNS3 (delay, loss, corrupt, BPF)
+│   ├── ConsoleTerminalModal.tsx         # Consola VT100 xterm.js multi-tab, minimizable + PuTTY externo
+│   └── ...
 ├── desktop/                             # Envoltorio Electron (.exe Setup NSIS + Portable)
-│   ├── main.js                          # Proceso principal, servidor standalone, will-download, autoUpdater
-│   ├── preload.js                       # Puente IPC seguro (updates, selector de carpeta, descarga OVA)
+│   ├── main.js                          # Servidor standalone, will-download, PuTTY IPC, autoUpdater
+│   ├── preload.js                       # Puente IPC seguro (updates, carpeta, OVA, consola externa)
 │   └── package.json                     # Configuración electron-builder Windows x64
 ├── lib/
 │   ├── content.ts                       # Cargadores con caché en memoria para lecciones, labs, tracks y manuales
 │   ├── db.ts                            # Inicialización y migración automática de SQLite
 │   ├── settings.ts                      # Resolución dinámica en caliente (SQLite > ENV > Default)
-│   ├── gns3-client.ts                   # Cliente HTTP GNS3 API v2 + streaming PCAP acotado
+│   ├── gns3-client.ts                   # Cliente HTTP GNS3 API v2 (snapshots, links, upload, PCAP acotado)
+│   ├── gns3-catalog.ts                  # Catálogo multi-emulador (QEMU/IOU/Dynamips/Docker) e interfaces reales
 │   ├── gns3-templates.ts                # Validación y auto-reparación de plantillas QEMU sin Python
+│   ├── external-console.ts              # Lanzador configurable (PuTTY / Windows Terminal / personalizado)
 │   ├── pcap-parser.ts                   # Decodificador binario PCAP en TypeScript
 │   ├── desktop-bridge.ts                # Tipos compartidos del puente window.networkstudioDesktop
-│   └── ai-config.ts                     # Lectura de configuración IA y sondeo Ollama /api/tags
+│   └── ai-config.ts                     # Autodescubrimiento Ollama /api/tags + Google Gemini models
 ├── tests/
-│   └── core.test.mjs                    # Pruebas nativas node --test (subnetting, PCAP e integridad del catálogo)
+│   └── core.test.mjs                    # 4 suites node --test (subnetting, PCAP, catálogo 77/149/210, gns3-catalog)
 ├── scripts/
 │   └── build-exe.ps1                    # Empaquetado Windows Setup + Portable excluyendo public/OVA-GNS3/
 ├── tools/

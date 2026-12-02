@@ -61,7 +61,8 @@ El endpoint **`/api/gns3/templates`** (botón en `/setup` y `/settings`) o el sc
 | **`fortigate`** | QEMU · Firewall | `FGT_VM64_KVM-v7.2.4.F-build1396-FORTINET.out.kvm.qcow2` *(o FortiOS 7.x KVM)* | `2048 MB` · `4 adapters` (`e1000`) | Usuario inicial `admin` sin clave. En licencia de evaluación usar algoritmos compatibles (ej. `des-sha1` en IPsec). |
 | **`noble-linux`** | QEMU · Guest | `noble-server-cloudimg-amd64.img` *(o imagen Linux con consola serial)* | `1024 MB` · `1 adapter` (`e1000`) | Hosts Linux para labs RHCSA/Ubuntu, servidores web/SSH y Kali/auditoría. |
 | **`VPCS`** | Built-in · Guest | Integrado en GNS3 | Mínima | Hosts ligeros para pruebas `ip`, `dhcp`, `ping`, `trace`. |
-| **`Ethernet switch` / `NAT` / `Cloud`** | Built-in | Integrados en GNS3 | Mínima | Disponibles en el **Constructor Visual del Sandbox**. |
+| **`Ethernet switch` / `NAT` / `Cloud`** | Built-in | Integrados en GNS3 | Mínima | Disponibles en **GNS3 Studio (`/sandbox`)** con edición completa de puertos VLAN/`dot1q`/UDP. |
+| **QEMU / IOU / Dynamips / Docker adicionales** | Opcional | Detección automática (`/sandbox`) | Variable | Cualquier imagen instalada en GNS3 (`FMG`, `FAZ`, `ISE`, `CSR1000v`, `C8000v`, `Cat9kv`, `Nexus`, `IOU L2/L3`, `Dynamips`, etc.) aparece automáticamente en el Dock con registro en 1 clic y subida directa. |
 
 > **Regla Crítica de Arranque QEMU:** Todas las plantillas QEMU deben tener **`hda_disk_interface = "virtio"`** y **`console_type = "telnet"`**. Si se crean con `hda_disk_interface = "none"`, la máquina virtual arranca sin disco y se queda colgada o en GRUB. Tanto `/api/gns3/templates` ([lib/gns3-templates.ts](../lib/gns3-templates.ts)), `tools/gns3/setup_templates.py` como el auto-despliegue (`app/api/gns3/deploy/route.ts`) corrigen automáticamente este parámetro antes de encender nodos.
 
@@ -90,11 +91,11 @@ NetworkStudio soporta tres modos de funcionamiento configurables en caliente en 
    # ollama pull qwen2.5:14b
    # ollama pull deepseek-r1:8b
    ```
-4. En NetworkStudio ve a **Tutor Técnico IA (`/assistant`) -> Configurar Cerebro IA** (o **`/settings`**), verifica la URL (`http://localhost:11434`), pulsa **Detectar Modelos**, selecciona el modelo y guarda como **Ollama Local** o **Auto**.
+4. En NetworkStudio ve a **Tutor Técnico IA (`/assistant`) -> Configurar Cerebro IA** (o **`/settings`** / **`/setup`**): los modelos instalados en **Ollama** (`/api/tags`) y los de **Google Gemini** (`v1beta/models`) se autodescubren automáticamente al cargar (o con **Detectar Modelos**).
 
 ### Opción B: Google Gemini API (Nube)
 1. Obtén una API Key en Google AI Studio.
-2. Ingresa tu `GEMINI_API_KEY` y elige el modelo (`gemini-2.5-flash` por defecto) directamente en **`/settings`** o **`/setup`** (persistido en SQLite en caliente, sin reiniciar). *(En modo dev también puedes definirlo en `.env`).*
+2. Ingresa tu `GEMINI_API_KEY` directamente en **`/settings`** o **`/setup`** (persistido en SQLite en caliente, sin reiniciar); el selector cargará automáticamente tus modelos compatibles con `generateContent` (`gemini-2.5-flash` por defecto). *(En `/settings` y `/setup`, los campos `OVA_DOWNLOAD_URL` y `GITHUB_REPO` son de solo lectura con botón rápido de copiado).*
 3. Selecciona **Google Gemini API** (o **Auto**).
 
 ### Opción C: Modo Offline Heurístico

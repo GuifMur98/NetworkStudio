@@ -2,7 +2,7 @@
 
 Todos los cambios notables de **NetworkStudio** se documentan en este archivo siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/) y [Semantic Versioning](https://semver.org/).
 
-## [1.0.3] - 2026-12-01
+## [1.0.3] - 2026-12-02
 
 ### Añadido
 - **Expansión Integral del Catálogo Académico (`77` lecciones, `149` labs GNS3, `210` preguntas):**
