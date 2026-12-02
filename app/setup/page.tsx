@@ -25,6 +25,9 @@ import {
   ChevronDown,
   ChevronUp,
   ExternalLink,
+  Copy,
+  Check,
+  Lock,
 } from "lucide-react";
 import type { NetworkStudioDesktopBridge, OvaProgressPayload } from "@/lib/desktop-bridge";
 
@@ -99,8 +102,17 @@ export default function SetupWizardPage() {
   const [ollamaOnline, setOllamaOnline] = useState(false);
   const [detectingOllama, setDetectingOllama] = useState(false);
   const [geminiModel, setGeminiModel] = useState("gemini-2.5-flash");
+  const [geminiModels, setGeminiModels] = useState<string[]>([
+    "gemini-2.5-flash",
+    "gemini-2.5-pro",
+    "gemini-2.0-flash",
+  ]);
+  const [geminiOnline, setGeminiOnline] = useState(false);
+  const [geminiError, setGeminiError] = useState<string | null>(null);
+  const [detectingGemini, setDetectingGemini] = useState(false);
   const [geminiApiKey, setGeminiApiKey] = useState("");
   const [hasGeminiKey, setHasGeminiKey] = useState(false);
+  const [copiedOvaUrl, setCopiedOvaUrl] = useState(false);
 
   // Final save
   const [saving, setSaving] = useState(false);
@@ -125,6 +137,24 @@ export default function SetupWizardPage() {
     } catch {}
   };
 
+  const applyDiscovery = (d: any) => {
+    if (typeof d.ollamaOnline === "boolean") {
+      setOllamaOnline(!!d.ollamaOnline);
+      const list: string[] = Array.isArray(d.ollamaModels) ? d.ollamaModels : [];
+      setOllamaModels(list);
+      if (d.ollamaOnline && list.length > 0) {
+        setOllamaModel((prev) => prev || list[0]);
+      }
+    }
+    if (Array.isArray(d.geminiModels)) {
+      const gList: string[] = d.geminiModels.length > 0 ? d.geminiModels : ["gemini-2.5-flash"];
+      setGeminiModels(gList);
+      setGeminiOnline(!!d.geminiOnline);
+      setGeminiError(d.geminiError || null);
+      setGeminiModel((prev) => (prev && gList.includes(prev) ? prev : gList[0] || prev));
+    }
+  };
+
   useEffect(() => {
     setHasDesktopBridge(!!window.networkstudioDesktop?.isDesktop);
     fetch("/api/settings")
@@ -144,7 +174,30 @@ export default function SetupWizardPage() {
       })
       .catch(() => {});
 
+    fetch("/api/assistant/config?discover=all")
+      .then((r) => r.json())
+      .then((d) => applyDiscovery(d))
+      .catch(() => {});
+
     refreshOvaInfo();
+    fetch("/api/assistant/config?discover=all")
+      .then((r) => r.json())
+      .then((d) => {
+        if (typeof d.ollamaOnline === "boolean") {
+          setOllamaOnline(d.ollamaOnline);
+          const oList: string[] = Array.isArray(d.ollamaModels) ? d.ollamaModels : [];
+          setOllamaModels(oList);
+          if (d.ollamaOnline && oList.length > 0) {
+            setOllamaModel((prev) => prev || oList[0]);
+          }
+        }
+        if (Array.isArray(d.geminiModels) && d.geminiModels.length > 0) {
+          setGeminiModels(d.geminiModels);
+          setGeminiOnline(!!d.geminiOnline);
+          setGeminiError(d.geminiError || null);
+        }
+      })
+      .catch(() => {});
 
     const unsubOva = window.networkstudioDesktop?.onOvaProgress?.((payload) => {
       setOvaTransport("desktop");
@@ -355,20 +408,28 @@ export default function SetupWizardPage() {
     }
   };
 
-  const handleDetectOllama = async () => {
-    setDetectingOllama(true);
+  const handleDetectAi = async (target: "all" | "ollama" | "gemini" = "all") => {
+    if (target !== "gemini") setDetectingOllama(true);
+    if (target !== "ollama") {
+      setDetectingGemini(true);
+      setGeminiError(null);
+    }
     try {
-      const res = await fetch(
-        `/api/assistant/config?discover=ollama&ollamaUrl=${encodeURIComponent(ollamaBaseUrl)}`
-      );
+      const res = await fetch("/api/assistant/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "discover",
+          target,
+          ollamaBaseUrl,
+          geminiApiKey: geminiApiKey.trim() || undefined,
+        }),
+      });
       const data = await res.json();
-      setOllamaOnline(!!data.ollamaOnline);
-      setOllamaModels(data.ollamaModels || []);
-      if (data.ollamaOnline && !ollamaModel && data.ollamaModels?.length > 0) {
-        setOllamaModel(data.ollamaModels[0]);
-      }
+      applyDiscovery(data);
     } finally {
-      setDetectingOllama(false);
+      if (target !== "gemini") setDetectingOllama(false);
+      if (target !== "ollama") setDetectingGemini(false);
     }
   };
 
@@ -383,7 +444,6 @@ export default function SetupWizardPage() {
           gns3Host,
           gns3User,
           gns3Pass: gns3Pass || undefined,
-          ovaDownloadUrl: ovaUrl || undefined,
           aiProvider,
           ollamaBaseUrl,
           ollamaModel,
@@ -667,15 +727,35 @@ export default function SetupWizardPage() {
 
                 {ovaSourceMode === "cloud" ? (
                   <div className="space-y-1.5">
-                    <label className="font-mono text-slate-400">
-                      URL de Descarga OVA (OneDrive / Mirror directo HTTP)
+                    <label className="flex items-center justify-between font-mono text-slate-400">
+                      <span>URL Oficial de Descarga OVA (OneDrive)</span>
+                      <span className="inline-flex items-center gap-1 rounded bg-slate-800 px-2 py-0.5 text-[10px] text-slate-400">
+                        <Lock className="h-2.5 w-2.5" /> Solo lectura
+                      </span>
                     </label>
-                    <input
-                      value={ovaUrl}
-                      onChange={(e) => setOvaUrl(e.target.value)}
-                      placeholder="https://1drv.ms/..."
-                      className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-[11px] text-white focus:border-signal focus:outline-none"
-                    />
+                    <div className="flex gap-2">
+                      <input
+                        value={ovaUrl}
+                        readOnly
+                        className="flex-1 rounded-xl border border-slate-800 bg-[#04070d] px-3 py-2 font-mono text-[11px] text-slate-300 cursor-default select-all focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(ovaUrl);
+                          setCopiedOvaUrl(true);
+                          setTimeout(() => setCopiedOvaUrl(false), 1800);
+                        }}
+                        className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-ink-900 px-3 py-2 font-mono text-[11px] text-slate-200 hover:border-signal hover:text-signal transition shrink-0"
+                      >
+                        {copiedOvaUrl ? (
+                          <Check className="h-3.5 w-3.5 text-emerald-400" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
+                        {copiedOvaUrl ? "Copiado" : "Copiar"}
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3 font-mono text-[11px] text-emerald-300">
@@ -887,16 +967,38 @@ export default function SetupWizardPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="font-mono text-slate-400">Modelo Google Gemini</label>
-              <select
-                value={geminiModel}
-                onChange={(e) => setGeminiModel(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2.5 font-mono text-white focus:border-signal focus:outline-none"
-              >
-                <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-                <option value="gemini-2.5-pro">gemini-2.5-pro</option>
-                <option value="gemini-2.0-flash">gemini-2.0-flash</option>
-              </select>
+              <div className="flex items-center justify-between">
+                <label className="font-mono text-slate-400">Modelo Google Gemini</label>
+                <span className="font-mono text-[10px] text-slate-500">
+                  {geminiOnline ? `API (${geminiModels.length})` : "Catálogo base"}
+                </span>
+              </div>
+              <div className="flex gap-2">
+                <select
+                  value={geminiModel}
+                  onChange={(e) => setGeminiModel(e.target.value)}
+                  className="flex-1 rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2.5 font-mono text-white focus:border-signal focus:outline-none"
+                >
+                  {Array.from(new Set([...(geminiModel ? [geminiModel] : []), ...geminiModels])).map(
+                    (m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    )
+                  )}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => handleDetectAi("gemini")}
+                  disabled={detectingGemini}
+                  className="rounded-xl border border-slate-700 bg-ink-900 px-3 py-2 font-semibold text-slate-200 hover:border-signal hover:text-signal shrink-0"
+                >
+                  {detectingGemini ? "..." : "Detectar"}
+                </button>
+              </div>
+              {geminiError && (
+                <span className="text-[10px] font-mono text-amber-400">{geminiError}</span>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -909,7 +1011,7 @@ export default function SetupWizardPage() {
                 />
                 <button
                   type="button"
-                  onClick={handleDetectOllama}
+                  onClick={() => handleDetectAi("ollama")}
                   disabled={detectingOllama}
                   className="rounded-xl border border-slate-700 bg-ink-900 px-3 py-2 font-semibold text-slate-200 hover:border-signal hover:text-signal shrink-0"
                 >
@@ -932,11 +1034,13 @@ export default function SetupWizardPage() {
                   className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2.5 font-mono text-white"
                 >
                   <option value="">(Primer modelo disponible)</option>
-                  {ollamaModels.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
+                  {Array.from(new Set([...(ollamaModel ? [ollamaModel] : []), ...ollamaModels])).map(
+                    (m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    )
+                  )}
                 </select>
               ) : (
                 <input
@@ -956,6 +1060,9 @@ export default function SetupWizardPage() {
                 type="password"
                 value={geminiApiKey}
                 onChange={(e) => setGeminiApiKey(e.target.value)}
+                onBlur={() => {
+                  if (geminiApiKey.trim()) handleDetectAi("gemini");
+                }}
                 placeholder={hasGeminiKey ? "•••••••• (dejar vacío para mantener)" : "AIza..."}
                 className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3.5 py-2.5 font-mono text-white focus:border-signal focus:outline-none"
               />

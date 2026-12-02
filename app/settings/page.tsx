@@ -19,6 +19,9 @@ import {
   Rocket,
   ExternalLink,
   ArrowUpCircle,
+  Copy,
+  Check,
+  Lock,
 } from "lucide-react";
 import type { NetworkStudioDesktopBridge } from "@/lib/desktop-bridge";
 
@@ -62,16 +65,60 @@ export default function SettingsPage() {
   const [ollamaModels, setOllamaModels] = useState<string[]>([]);
   const [ollamaOnline, setOllamaOnline] = useState<boolean | null>(null);
   const [detectingOllama, setDetectingOllama] = useState(false);
+  const [geminiModels, setGeminiModels] = useState<string[]>([
+    "gemini-2.5-flash",
+    "gemini-2.5-pro",
+    "gemini-2.0-flash",
+  ]);
+  const [geminiOnline, setGeminiOnline] = useState<boolean | null>(null);
+  const [geminiModelsSource, setGeminiModelsSource] = useState<"api" | "fallback">("fallback");
+  const [geminiError, setGeminiError] = useState<string | null>(null);
+  const [detectingGemini, setDetectingGemini] = useState(false);
+  const [copiedField, setCopiedField] = useState<"ova" | "repo" | null>(null);
 
   // Updates
   const [checkingUpdates, setCheckingUpdates] = useState(false);
   const [updateInfo, setUpdateInfo] = useState<any>(null);
   const [desktopUpdateState, setDesktopUpdateState] = useState<string | null>(null);
 
+  const copyReadOnly = async (field: "ova" | "repo", val: string) => {
+    try {
+      await navigator.clipboard.writeText(val);
+      setCopiedField(field);
+      setTimeout(() => setCopiedField((prev) => (prev === field ? null : prev)), 2000);
+    } catch {}
+  };
+
+  const applyAiDiscovery = (d: any) => {
+    if (typeof d.ollamaOnline === "boolean") {
+      setOllamaOnline(d.ollamaOnline);
+      const list: string[] = Array.isArray(d.ollamaModels) ? d.ollamaModels : [];
+      setOllamaModels(list);
+      if (d.ollamaOnline && list.length > 0) {
+        setOllamaModel((prev) => prev || list[0]);
+      }
+    }
+    if (Array.isArray(d.geminiModels)) {
+      const gList: string[] =
+        d.geminiModels.length > 0
+          ? d.geminiModels
+          : ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"];
+      setGeminiModels(gList);
+      setGeminiOnline(typeof d.geminiOnline === "boolean" ? d.geminiOnline : null);
+      setGeminiModelsSource(d.geminiModelsSource === "api" ? "api" : "fallback");
+      setGeminiError(d.geminiError || null);
+      setGeminiModel((prev) => (prev && gList.includes(prev) ? prev : gList[0] || prev));
+    }
+  };
+
   const loadConfig = async () => {
     setLoading(true);
     try {
-      const [sRes, uRes] = await Promise.all([fetch("/api/settings"), fetch("/api/updates")]);
+      const [sRes, uRes, aiRes] = await Promise.all([
+        fetch("/api/settings"),
+        fetch("/api/updates"),
+        fetch("/api/assistant/config?discover=all"),
+      ]);
       const s = await sRes.json();
       setGns3Host(s.gns3Host || "http://localhost:80");
       setGns3User(s.gns3User || "admin");
@@ -87,6 +134,7 @@ export default function SettingsPage() {
       setIsPackaged(!!s.isPackaged);
       setSources(s.sources || {});
       setUpdateInfo(await uRes.json());
+      if (aiRes.ok) applyAiDiscovery(await aiRes.json());
     } catch {} finally {
       setLoading(false);
     }
@@ -114,13 +162,11 @@ export default function SettingsPage() {
           gns3Host,
           gns3User,
           gns3Pass: gns3Pass || undefined,
-          ovaDownloadUrl,
           aiProvider,
           ollamaBaseUrl,
           ollamaModel,
           geminiModel,
           geminiApiKey: geminiApiKey || undefined,
-          githubRepo,
           setupCompleted: true,
           syncEnvFile,
         }),
@@ -188,17 +234,39 @@ export default function SettingsPage() {
   const handleDetectOllama = async () => {
     setDetectingOllama(true);
     try {
-      const res = await fetch(
-        `/api/assistant/config?discover=ollama&ollamaUrl=${encodeURIComponent(ollamaBaseUrl)}`
-      );
+      const res = await fetch("/api/assistant/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "discover",
+          target: "ollama",
+          ollamaBaseUrl,
+        }),
+      });
       const d = await res.json();
-      setOllamaOnline(!!d.ollamaOnline);
-      setOllamaModels(d.ollamaModels || []);
-      if (d.ollamaOnline && !ollamaModel && d.ollamaModels?.length > 0) {
-        setOllamaModel(d.ollamaModels[0]);
-      }
+      applyAiDiscovery(d);
     } finally {
       setDetectingOllama(false);
+    }
+  };
+
+  const handleDetectGemini = async () => {
+    setDetectingGemini(true);
+    setGeminiError(null);
+    try {
+      const res = await fetch("/api/assistant/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "discover",
+          target: "gemini",
+          geminiApiKey: geminiApiKey.trim() || undefined,
+        }),
+      });
+      const d = await res.json();
+      applyAiDiscovery(d);
+    } finally {
+      setDetectingGemini(false);
     }
   };
 
@@ -370,15 +438,33 @@ export default function SettingsPage() {
 
           <div className="md:col-span-3 space-y-1.5">
             <label className="flex items-center justify-between font-mono text-slate-400">
-              <span>OVA_DOWNLOAD_URL (GNS3 VM .ova)</span>
+              <span className="inline-flex items-center gap-1.5">
+                OVA_DOWNLOAD_URL (GNS3 VM .ova)
+                <span className="inline-flex items-center gap-1 rounded bg-slate-800 px-1.5 py-0.5 text-[9px] text-slate-400">
+                  <Lock className="h-2.5 w-2.5" /> Solo lectura
+                </span>
+              </span>
               {sourceBadge("ovaDownloadUrl")}
             </label>
-            <input
-              value={ovaDownloadUrl}
-              onChange={(e) => setOvaDownloadUrl(e.target.value)}
-              placeholder="https://1drv.ms/..."
-              className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white focus:border-signal focus:outline-none"
-            />
+            <div className="flex gap-2">
+              <input
+                value={ovaDownloadUrl}
+                readOnly
+                className="flex-1 rounded-xl border border-slate-800 bg-[#04070d] px-3 py-2 font-mono text-slate-300 cursor-default select-all focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => copyReadOnly("ova", ovaDownloadUrl)}
+                className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-ink-900 px-3 py-2 font-mono text-xs text-slate-200 hover:border-signal hover:text-signal transition shrink-0"
+              >
+                {copiedField === "ova" ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                {copiedField === "ova" ? "Copiado" : "Copiar"}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -510,15 +596,38 @@ export default function SettingsPage() {
               <span>GEMINI_MODEL</span>
               {sourceBadge("geminiModel")}
             </label>
-            <select
-              value={geminiModel}
-              onChange={(e) => setGeminiModel(e.target.value)}
-              className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white"
+            <div className="flex gap-2">
+              <select
+                value={geminiModel}
+                onChange={(e) => setGeminiModel(e.target.value)}
+                className="flex-1 rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white"
+              >
+                {Array.from(new Set([...(geminiModel ? [geminiModel] : []), ...geminiModels])).map(
+                  (m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  )
+                )}
+              </select>
+              <button
+                type="button"
+                onClick={handleDetectGemini}
+                disabled={detectingGemini}
+                className="rounded-xl border border-slate-700 bg-ink-900 px-3 py-2 font-semibold text-slate-200 hover:border-signal hover:text-signal shrink-0"
+              >
+                {detectingGemini ? "..." : "Detectar"}
+              </button>
+            </div>
+            <span
+              className={`block text-[10px] font-mono ${
+                geminiOnline ? "text-emerald-400" : geminiError ? "text-amber-400" : "text-slate-500"
+              }`}
             >
-              <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-              <option value="gemini-2.5-pro">gemini-2.5-pro</option>
-              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
-            </select>
+              {geminiOnline && geminiModelsSource === "api"
+                ? `Gemini API conectada (${geminiModels.length} modelos)`
+                : geminiError || "Catálogo base (ingresa tu API Key para consultar Gemini API)"}
+            </span>
           </div>
 
           <div className="md:col-span-2 space-y-1.5">
@@ -530,6 +639,9 @@ export default function SettingsPage() {
               type="password"
               value={geminiApiKey}
               onChange={(e) => setGeminiApiKey(e.target.value)}
+              onBlur={() => {
+                if (geminiApiKey.trim()) handleDetectGemini();
+              }}
               placeholder={hasGeminiKey ? "•••••••• (configurada — escribe solo para cambiar)" : "AIza..."}
               className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white focus:border-signal focus:outline-none"
             />
@@ -557,14 +669,33 @@ export default function SettingsPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
           <div className="md:col-span-1 space-y-1.5">
             <label className="flex items-center justify-between font-mono text-slate-400">
-              <span>GITHUB_REPO</span>
+              <span className="inline-flex items-center gap-1.5">
+                GITHUB_REPO
+                <span className="inline-flex items-center gap-1 rounded bg-slate-800 px-1.5 py-0.5 text-[9px] text-slate-400">
+                  <Lock className="h-2.5 w-2.5" /> Solo lectura
+                </span>
+              </span>
               {sourceBadge("githubRepo")}
             </label>
-            <input
-              value={githubRepo}
-              onChange={(e) => setGithubRepo(e.target.value)}
-              className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white"
-            />
+            <div className="flex gap-2">
+              <input
+                value={githubRepo}
+                readOnly
+                className="flex-1 min-w-0 rounded-xl border border-slate-800 bg-[#04070d] px-3 py-2 font-mono text-slate-300 cursor-default select-all focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => copyReadOnly("repo", githubRepo)}
+                className="flex items-center gap-1 rounded-xl border border-slate-700 bg-ink-900 px-2.5 py-2 font-mono text-xs text-slate-200 hover:border-signal hover:text-signal transition shrink-0"
+                title="Copiar repositorio"
+              >
+                {copiedField === "repo" ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+              </button>
+            </div>
           </div>
 
           <div className="rounded-xl border border-slate-800 bg-[#05080f] p-3.5 flex flex-col justify-center">
