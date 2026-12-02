@@ -620,7 +620,7 @@ export default function AssistantPage() {
                     {isUser ? (
                       <p className="whitespace-pre-wrap break-words">{m.content}</p>
                     ) : (
-                      <article className="prose min-w-0 max-w-full text-xs sm:text-sm [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_code]:break-words">
+                      <article className="prose assistant-prose min-w-0 max-w-full text-xs sm:text-sm [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_code]:break-words">
                         <ReactMarkdown
                           remarkPlugins={[remarkGfm]}
                           rehypePlugins={[rehypeHighlight]}

@@ -10,6 +10,26 @@ export interface GNS3Template {
   template_type: string;
   category: string;
   default_name_format: string;
+  builtin?: boolean;
+  compute_id?: string;
+  symbol?: string;
+  adapters?: number;
+  ram?: number;
+  console_type?: string;
+  hda_disk_image?: string;
+  image?: string;
+  port_name_format?: string;
+}
+
+export interface GNS3Drawing {
+  drawing_id: string;
+  project_id: string;
+  svg: string;
+  x: number;
+  y: number;
+  z: number;
+  locked?: boolean;
+  rotation?: number;
 }
 
 export interface GNS3Port {
@@ -315,6 +335,97 @@ export class GNS3Client {
     return this.request<{ filename: string; filesize: number; md5sum?: string }[]>(
       "/computes/local/qemu/images"
     );
+  }
+
+  async getEmulatorImages(
+    emulator: "qemu" | "iou" | "dynamips" | "docker"
+  ): Promise<{ filename: string; filesize?: number }[]> {
+    if (emulator === "docker") {
+      const list = await this.request<any[]>("/computes/local/docker/images").catch(() => []);
+      return Array.isArray(list)
+        ? list.map((img) => ({ filename: String(img.image || img.filename || "") })).filter((x) => !!x.filename)
+        : [];
+    }
+    const list = await this.request<any[]>(`/computes/local/${emulator}/images`).catch(() => []);
+    return Array.isArray(list)
+      ? list.map((img) => ({ filename: String(img.filename || img.name || ""), filesize: img.filesize }))
+      : [];
+  }
+
+  async getComputes(): Promise<any[]> {
+    return this.request<any[]>("/computes");
+  }
+
+  async createEmptyProject(name: string): Promise<GNS3Project> {
+    return this.request<GNS3Project>("/projects", {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    });
+  }
+
+  async closeProject(projectId: string): Promise<any> {
+    return this.request(`/projects/${projectId}/close`, { method: "POST" });
+  }
+
+  async duplicateProject(projectId: string, name: string): Promise<GNS3Project> {
+    return this.request<GNS3Project>(`/projects/${projectId}/duplicate`, {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    });
+  }
+
+  async exportProject(projectId: string): Promise<Buffer> {
+    const url = `${this.baseUrl}/v2/projects/${projectId}/export`;
+    const res = await fetch(url, {
+      headers: { Authorization: this.authHeader },
+      signal: AbortSignal.timeout(45000),
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      const txt = await res.text();
+      throw new Error(`Error exportando proyecto (${res.status}): ${txt}`);
+    }
+    return Buffer.from(await res.arrayBuffer());
+  }
+
+  async deleteNode(projectId: string, nodeId: string): Promise<any> {
+    return this.request(`/projects/${projectId}/nodes/${nodeId}`, { method: "DELETE" });
+  }
+
+  async deleteLink(projectId: string, linkId: string): Promise<any> {
+    return this.request(`/projects/${projectId}/links/${linkId}`, { method: "DELETE" });
+  }
+
+  async getProjectDrawings(projectId: string): Promise<GNS3Drawing[]> {
+    return this.request<GNS3Drawing[]>(`/projects/${projectId}/drawings`).catch(() => []);
+  }
+
+  async createDrawing(
+    projectId: string,
+    svg: string,
+    x: number,
+    y: number,
+    z = 1
+  ): Promise<GNS3Drawing> {
+    return this.request<GNS3Drawing>(`/projects/${projectId}/drawings`, {
+      method: "POST",
+      body: JSON.stringify({ svg, x, y, z }),
+    });
+  }
+
+  async updateDrawing(
+    projectId: string,
+    drawingId: string,
+    payload: Partial<GNS3Drawing>
+  ): Promise<GNS3Drawing> {
+    return this.request<GNS3Drawing>(`/projects/${projectId}/drawings/${drawingId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async deleteDrawing(projectId: string, drawingId: string): Promise<any> {
+    return this.request(`/projects/${projectId}/drawings/${drawingId}`, { method: "DELETE" });
   }
 }
 
