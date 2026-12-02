@@ -3,11 +3,19 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
+  AlignHorizontalJustifyCenter,
+  AlignVerticalJustifyCenter,
+  ArrowDown,
+  ArrowUp,
   Cable,
   Check,
+  CheckSquare,
   Copy,
+  CopyPlus,
   Download,
   ExternalLink,
+  Hand,
+  Lock,
   Maximize2,
   MonitorUp,
   MousePointer,
@@ -15,10 +23,12 @@ import {
   Play,
   RotateCcw,
   Settings2,
+  SlidersHorizontal,
   Square,
   StickyNote,
   Terminal,
   Trash2,
+  Unlock,
   X,
   ZoomIn,
   ZoomOut,
@@ -32,6 +42,9 @@ export interface StudioNode {
   status: "started" | "stopped" | "suspended";
   nodeType: string;
   category?: string;
+  symbol?: string;
+  locked?: boolean;
+  z?: number;
   x: number;
   y: number;
   consolePort?: number;
@@ -47,28 +60,80 @@ export interface StudioNode {
   ports: MappedNodePort[];
 }
 
+export interface StudioLinkFilters {
+  delay?: number[];
+  packet_loss?: number[];
+  frequency_drop?: number[];
+  corrupt?: number[];
+  bpf?: string[];
+}
+
 export interface StudioLink {
   linkId: string;
   a: string;
   aNodeId: string;
   aPort: number;
   aPortLabel: string;
+  aPortName?: string;
   b: string;
   bNodeId: string;
   bPort: number;
   bPortLabel: string;
+  bPortName?: string;
   capturing?: boolean;
+  suspend?: boolean;
+  filters?: StudioLinkFilters;
 }
 
 export interface StudioDrawing {
   drawingId: string;
   x: number;
   y: number;
+  z?: number;
+  locked?: boolean;
   text: string;
+  kind?: "note" | "rect" | "ellipse" | "line";
+  width?: number;
+  height?: number;
+  fill?: string;
+  stroke?: string;
   svg?: string;
 }
 
-export type CanvasToolMode = "select" | "connect" | "note";
+export type CanvasToolMode = "select" | "pan" | "connect" | "note" | "rect" | "ellipse" | "line";
+
+export type SingleNodeAction =
+  | "start"
+  | "stop"
+  | "reload"
+  | "suspend"
+  | "duplicate"
+  | "lock"
+  | "unlock"
+  | "raise"
+  | "lower"
+  | "delete";
+
+export type BatchNodeAction =
+  | "start"
+  | "stop"
+  | "reload"
+  | "suspend"
+  | "duplicate"
+  | "lock"
+  | "unlock"
+  | "align_h"
+  | "align_v"
+  | "distribute_h"
+  | "delete";
+
+export type StudioLinkAction =
+  | "start_capture"
+  | "stop_capture"
+  | "open_capture"
+  | "suspend_toggle"
+  | "configure_filters"
+  | "delete";
 
 interface Props {
   nodes: StudioNode[];
@@ -76,13 +141,14 @@ interface Props {
   drawings: StudioDrawing[];
   toolMode: CanvasToolMode;
   snapToGrid: boolean;
+  showGrid?: boolean;
   showInterfaceLabels: boolean;
-  selectedNodeId: string | null;
+  selectedNodeIds: string[];
   selectedLinkId: string | null;
   gns3Host: string;
-  onSelectNode: (nodeId: string | null) => void;
+  onSelectNodes: (nodeIds: string[]) => void;
   onSelectLink: (linkId: string | null) => void;
-  onMoveNode: (nodeId: string, x: number, y: number) => void;
+  onMoveNodes: (updates: { nodeId: string; x: number; y: number }[]) => void;
   onDropTemplate: (templateId: string, x: number, y: number) => void;
   onConnectPorts: (
     aNode: StudioNode,
@@ -90,40 +156,74 @@ interface Props {
     bNode: StudioNode,
     bPort: MappedNodePort
   ) => void;
-  onAddNote: (text: string, x: number, y: number) => void;
+  onAddDrawing: (params: {
+    kind: "note" | "rect" | "ellipse" | "line";
+    text: string;
+    x: number;
+    y: number;
+    width?: number;
+    height?: number;
+    fill?: string;
+    stroke?: string;
+  }) => void;
+  onUpdateDrawing: (drawingId: string, payload: Record<string, any>) => void;
   onDeleteDrawing: (drawingId: string) => void;
   onOpenConsole: (node: StudioNode) => void;
   onConfigureNode?: (node: StudioNode) => void;
-  onNodeAction: (
-    node: StudioNode,
-    action: "start" | "stop" | "reload" | "suspend" | "delete"
-  ) => void;
-  onLinkAction: (
-    link: StudioLink,
-    action: "start_capture" | "stop_capture" | "open_capture" | "delete"
-  ) => void;
+  onNodeAction: (node: StudioNode, action: SingleNodeAction) => void;
+  onBatchNodeAction: (nodeIds: string[], action: BatchNodeAction) => void;
+  onLinkAction: (link: StudioLink, action: StudioLinkAction) => void;
 }
 
 function getNodeVisualMeta(node: StudioNode) {
-  const t = `${node.nodeType} ${node.category || ""} ${node.name}`.toLowerCase();
-  if (t.includes("forti") || t.includes("asa") || t.includes("firewall") || t.includes("pfsense")) {
-    return { color: "#f87171", badge: "FW", shape: "rect" as const };
+  const sym = (node.symbol || "").toLowerCase();
+  const t = `${node.nodeType} ${node.category || ""} ${node.name} ${sym}`.toLowerCase();
+  if (sym.includes("multilayer") || t.includes("vios_l2") || t.includes("vios-l2") || t.includes("cat9") || t.includes("l3-sw")) {
+    return { color: "#38bdf8", badge: "L2/3" };
   }
-  if (t.includes("switch") || t.includes("hub") || t.includes("l2") || t.includes("cat9") || t.includes("nexus")) {
-    return { color: "#60a5fa", badge: "SW", shape: "rect" as const };
+  if (sym.includes("firewall") || t.includes("forti") || t.includes("asa") || t.includes("firewall") || t.includes("pfsense")) {
+    return { color: "#f87171", badge: "FW" };
   }
-  if (t.includes("cloud") || t.includes("nat")) {
-    return { color: "#34d399", badge: t.includes("nat") ? "NAT" : "CLD", shape: "cloud" as const };
+  if (sym.includes("ethernet_hub") || node.nodeType === "ethernet_hub") {
+    return { color: "#93c5fd", badge: "HUB" };
   }
-  if (t.includes("router") || t.includes("vios-l3") || t.includes("csr") || t.includes("c8000") || t.includes("r")) {
-    if (node.nodeType === "qemu" && !t.includes("linux") && !t.includes("noble") && !t.includes("win") && !t.includes("alpine")) {
-      return { color: "#38f0c8", badge: "RTR", shape: "circle" as const };
-    }
+  if (sym.includes("ethernet_switch") || t.includes("switch") || t.includes("nexus")) {
+    return { color: "#60a5fa", badge: "SW" };
   }
-  if (node.category === "router") {
-    return { color: "#38f0c8", badge: "RTR", shape: "circle" as const };
+  if (sym.includes("nat") || node.nodeType === "nat") {
+    return { color: "#10b981", badge: "NAT" };
   }
-  return { color: "#a78bfa", badge: node.nodeType === "vpcs" ? "PC" : "VM", shape: "rect" as const };
+  if (sym.includes("cloud") || node.nodeType === "cloud") {
+    return { color: "#34d399", badge: "CLD" };
+  }
+  if (sym.includes("vpcs") || node.nodeType === "vpcs") {
+    return { color: "#a78bfa", badge: "PC" };
+  }
+  if (sym.includes("server") || t.includes("linux") || t.includes("ubuntu") || t.includes("noble") || t.includes("rocky") || t.includes("kali")) {
+    return { color: "#c084fc", badge: "SRV" };
+  }
+  if (sym.includes("router") || node.category === "router" || t.includes("vios") || t.includes("csr") || t.includes("c8000") || t.includes("chr") || t.includes("router")) {
+    return { color: "#38f0c8", badge: "RTR" };
+  }
+  return { color: "#a78bfa", badge: "VM" };
+}
+
+function summarizeFilters(filters?: StudioLinkFilters): string | null {
+  if (!filters) return null;
+  const parts: string[] = [];
+  if (Array.isArray(filters.delay) && filters.delay[0] > 0) {
+    parts.push(`${filters.delay[0]}ms`);
+  }
+  if (Array.isArray(filters.packet_loss) && filters.packet_loss[0] > 0) {
+    parts.push(`${filters.packet_loss[0]}% loss`);
+  }
+  if (Array.isArray(filters.frequency_drop) && filters.frequency_drop[0] !== undefined && filters.frequency_drop[0] !== 0) {
+    parts.push(`drop 1/${Math.abs(filters.frequency_drop[0])}`);
+  }
+  if (Array.isArray(filters.corrupt) && filters.corrupt[0] > 0) {
+    parts.push(`${filters.corrupt[0]}% corrupt`);
+  }
+  return parts.length > 0 ? parts.join(" · ") : null;
 }
 
 export function Gns3StudioCanvas({
@@ -132,20 +232,23 @@ export function Gns3StudioCanvas({
   drawings,
   toolMode,
   snapToGrid,
+  showGrid = true,
   showInterfaceLabels,
-  selectedNodeId,
+  selectedNodeIds,
   selectedLinkId,
   gns3Host,
-  onSelectNode,
+  onSelectNodes,
   onSelectLink,
-  onMoveNode,
+  onMoveNodes,
   onDropTemplate,
   onConnectPorts,
-  onAddNote,
+  onAddDrawing,
+  onUpdateDrawing,
   onDeleteDrawing,
   onOpenConsole,
   onConfigureNode,
   onNodeAction,
+  onBatchNodeAction,
   onLinkAction,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -156,12 +259,33 @@ export function Gns3StudioCanvas({
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [copiedTelnet, setCopiedTelnet] = useState(false);
 
+  const selectedSet = useMemo(() => new Set(selectedNodeIds), [selectedNodeIds]);
+
   // Panning state
   const panDragRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
 
-  // Node dragging state
-  const [draggingNode, setDraggingNode] = useState<{
-    nodeId: string;
+  // Rubber-band box selection state
+  const [marquee, setMarquee] = useState<{
+    startX: number;
+    startY: number;
+    currX: number;
+    currY: number;
+    additive: boolean;
+  } | null>(null);
+
+  // Group / Single node dragging state
+  const [draggingGroup, setDraggingGroup] = useState<{
+    startSvgX: number;
+    startSvgY: number;
+    dx: number;
+    dy: number;
+    moved: boolean;
+    origins: Record<string, { x: number; y: number }>;
+  } | null>(null);
+
+  // Drawing dragging state
+  const [draggingDrawing, setDraggingDrawing] = useState<{
+    drawingId: string;
     startSvgX: number;
     startSvgY: number;
     origX: number;
@@ -183,32 +307,61 @@ export function Gns3StudioCanvas({
   } | null>(null);
   const [cursorSvg, setCursorSvg] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
-  // Note creation prompt
-  const [noteInput, setNoteInput] = useState<{
+  // Drawing creation modal/popover (for note, rect, ellipse, line)
+  const [drawingInput, setDrawingInput] = useState<{
+    kind: "note" | "rect" | "ellipse" | "line";
     svgX: number;
     svgY: number;
     screenX: number;
     screenY: number;
     text: string;
+    width: number;
+    height: number;
+    stroke: string;
+    fill: string;
   } | null>(null);
 
   // Context menus
   const [nodeMenu, setNodeMenu] = useState<{ nodeId: string; x: number; y: number } | null>(null);
   const [linkMenu, setLinkMenu] = useState<{ linkId: string; x: number; y: number } | null>(null);
+  const [drawingMenu, setDrawingMenu] = useState<{ drawingId: string; x: number; y: number } | null>(null);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const inInput =
+        target &&
+        (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable);
+
       if (e.key === "Escape") {
         setPortPicker(null);
         setPendingCable(null);
         setNodeMenu(null);
         setLinkMenu(null);
-        setNoteInput(null);
+        setDrawingMenu(null);
+        setDrawingInput(null);
+        setMarquee(null);
+        return;
+      }
+
+      if (inInput) return;
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+        e.preventDefault();
+        onSelectNodes(nodes.map((n) => n.nodeId));
+        return;
+      }
+
+      if ((e.key === "Delete" || e.key === "Backspace") && selectedNodeIds.length > 0) {
+        e.preventDefault();
+        onBatchNodeAction(selectedNodeIds, "delete");
       }
     };
+
     const closeAllMenus = () => {
       setNodeMenu(null);
       setLinkMenu(null);
+      setDrawingMenu(null);
     };
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("click", closeAllMenus);
@@ -216,7 +369,7 @@ export function Gns3StudioCanvas({
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("click", closeAllMenus);
     };
-  }, []);
+  }, [nodes, selectedNodeIds, onSelectNodes, onBatchNodeAction]);
 
   // Reset cable wiring when switching out of connect mode
   useEffect(() => {
@@ -224,19 +377,21 @@ export function Gns3StudioCanvas({
       setPortPicker(null);
       setPendingCable(null);
     }
-    if (toolMode !== "note") {
-      setNoteInput(null);
+    if (!["note", "rect", "ellipse", "line"].includes(toolMode)) {
+      setDrawingInput(null);
     }
   }, [toolMode]);
 
   const bounds = useMemo(() => {
-    if (nodes.length === 0) {
+    if (nodes.length === 0 && drawings.length === 0) {
       return { minX: -480, maxX: 480, minY: -280, maxY: 280, width: 960, height: 560 };
     }
-    const minX = Math.min(...nodes.map((n) => n.x), -260) - 140;
-    const maxX = Math.max(...nodes.map((n) => n.x), 260) + 140;
-    const minY = Math.min(...nodes.map((n) => n.y), -180) - 110;
-    const maxY = Math.max(...nodes.map((n) => n.y), 180) + 110;
+    const xs = [...nodes.map((n) => n.x), ...drawings.map((d) => d.x)];
+    const ys = [...nodes.map((n) => n.y), ...drawings.map((d) => d.y)];
+    const minX = Math.min(...xs, -260) - 160;
+    const maxX = Math.max(...xs, 260) + 160;
+    const minY = Math.min(...ys, -180) - 120;
+    const maxY = Math.max(...ys, 180) + 120;
     return {
       minX,
       maxX,
@@ -245,7 +400,7 @@ export function Gns3StudioCanvas({
       width: Math.max(820, maxX - minX),
       height: Math.max(460, maxY - minY),
     };
-  }, [nodes]);
+  }, [nodes, drawings]);
 
   const vbW = bounds.width / zoom;
   const vbH = bounds.height / zoom;
@@ -274,10 +429,21 @@ export function Gns3StudioCanvas({
   };
 
   const effectiveNodePos = (n: StudioNode) => {
-    if (draggingNode && draggingNode.nodeId === n.nodeId) {
-      return { x: draggingNode.currX, y: draggingNode.currY };
+    if (draggingGroup && draggingGroup.origins[n.nodeId]) {
+      const orig = draggingGroup.origins[n.nodeId];
+      return {
+        x: snapCoord(orig.x + draggingGroup.dx),
+        y: snapCoord(orig.y + draggingGroup.dy),
+      };
     }
     return { x: n.x, y: n.y };
+  };
+
+  const effectiveDrawingPos = (d: StudioDrawing) => {
+    if (draggingDrawing && draggingDrawing.drawingId === d.drawingId) {
+      return { x: draggingDrawing.currX, y: draggingDrawing.currY };
+    }
+    return { x: d.x, y: d.y };
   };
 
   const nodeMap = useMemo(() => {
@@ -286,29 +452,65 @@ export function Gns3StudioCanvas({
     return m;
   }, [nodes]);
 
+  const sortedNodes = useMemo(
+    () => [...nodes].sort((a, b) => (a.z ?? 1) - (b.z ?? 1)),
+    [nodes]
+  );
+
+  const sortedDrawings = useMemo(
+    () => [...drawings].sort((a, b) => (a.z ?? 0) - (b.z ?? 0)),
+    [drawings]
+  );
+
   const handleSvgPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     const isBg = e.target === svgRef.current || (e.target as Element).getAttribute("data-bg") === "1";
     if (!isBg) return;
 
     setNodeMenu(null);
     setLinkMenu(null);
+    setDrawingMenu(null);
     setPortPicker(null);
 
-    if (toolMode === "note") {
+    if (e.button === 1 || e.altKey || toolMode === "pan") {
+      panDragRef.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y };
+      return;
+    }
+
+    if (toolMode === "note" || toolMode === "rect" || toolMode === "ellipse" || toolMode === "line") {
       const pt = clientToSvg(e.clientX, e.clientY);
-      const pop = getRelativePopupCoords(e.clientX, e.clientY, 260, 110);
-      setNoteInput({
+      const pop = getRelativePopupCoords(e.clientX, e.clientY, 270, 220);
+      setDrawingInput({
+        kind: toolMode,
         svgX: snapCoord(pt.x),
         svgY: snapCoord(pt.y),
         screenX: pop.x,
         screenY: pop.y,
-        text: "",
+        text: toolMode === "line" ? "" : toolMode === "note" ? "" : "VLAN 10 / DMZ",
+        width: toolMode === "rect" || toolMode === "ellipse" ? 220 : 200,
+        height: toolMode === "rect" || toolMode === "ellipse" ? 130 : 16,
+        stroke: "#38f0c8",
+        fill: "#0ea5e918",
       });
       return;
     }
 
-    onSelectNode(null);
-    onSelectLink(null);
+    if (toolMode === "select" && e.button === 0) {
+      const pt = clientToSvg(e.clientX, e.clientY);
+      const additive = e.ctrlKey || e.shiftKey;
+      if (!additive) {
+        onSelectNodes([]);
+        onSelectLink(null);
+      }
+      setMarquee({
+        startX: pt.x,
+        startY: pt.y,
+        currX: pt.x,
+        currY: pt.y,
+        additive,
+      });
+      return;
+    }
+
     panDragRef.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y };
   };
 
@@ -317,18 +519,39 @@ export function Gns3StudioCanvas({
       setCursorSvg(clientToSvg(e.clientX, e.clientY));
     }
 
-    if (draggingNode) {
+    if (marquee) {
       const pt = clientToSvg(e.clientX, e.clientY);
-      const dx = pt.x - draggingNode.startSvgX;
-      const dy = pt.y - draggingNode.startSvgY;
-      const nextX = snapCoord(draggingNode.origX + dx);
-      const nextY = snapCoord(draggingNode.origY + dy);
-      setDraggingNode((prev) =>
+      setMarquee((prev) => (prev ? { ...prev, currX: pt.x, currY: pt.y } : null));
+      return;
+    }
+
+    if (draggingGroup) {
+      const pt = clientToSvg(e.clientX, e.clientY);
+      const dx = pt.x - draggingGroup.startSvgX;
+      const dy = pt.y - draggingGroup.startSvgY;
+      setDraggingGroup((prev) =>
         prev
           ? {
               ...prev,
-              currX: nextX,
-              currY: nextY,
+              dx,
+              dy,
+              moved: prev.moved || Math.abs(dx) > 3 || Math.abs(dy) > 3,
+            }
+          : null
+      );
+      return;
+    }
+
+    if (draggingDrawing) {
+      const pt = clientToSvg(e.clientX, e.clientY);
+      const dx = pt.x - draggingDrawing.startSvgX;
+      const dy = pt.y - draggingDrawing.startSvgY;
+      setDraggingDrawing((prev) =>
+        prev
+          ? {
+              ...prev,
+              currX: snapCoord(prev.origX + dx),
+              currY: snapCoord(prev.origY + dy),
               moved: prev.moved || Math.abs(dx) > 3 || Math.abs(dy) > 3,
             }
           : null
@@ -347,13 +570,56 @@ export function Gns3StudioCanvas({
 
   const handleSvgPointerUp = () => {
     panDragRef.current = null;
-    if (draggingNode) {
-      const { nodeId, currX, currY, origX, origY, moved } = draggingNode;
-      setDraggingNode(null);
-      if (moved && (currX !== origX || currY !== origY)) {
-        onMoveNode(nodeId, currX, currY);
+
+    if (marquee) {
+      const minX = Math.min(marquee.startX, marquee.currX);
+      const maxX = Math.max(marquee.startX, marquee.currX);
+      const minY = Math.min(marquee.startY, marquee.currY);
+      const maxY = Math.max(marquee.startY, marquee.currY);
+      if (Math.abs(maxX - minX) > 6 || Math.abs(maxY - minY) > 6) {
+        const inside = nodes
+          .filter((n) => n.x >= minX - 24 && n.x <= maxX + 24 && n.y >= minY - 24 && n.y <= maxY + 24)
+          .map((n) => n.nodeId);
+        if (marquee.additive) {
+          const merged = new Set([...selectedNodeIds, ...inside]);
+          onSelectNodes(Array.from(merged));
+        } else {
+          onSelectNodes(inside);
+        }
+      }
+      setMarquee(null);
+    }
+
+    if (draggingGroup) {
+      const { origins, dx, dy, moved } = draggingGroup;
+      setDraggingGroup(null);
+      if (moved) {
+        const updates = Object.entries(origins)
+          .map(([nodeId, o]) => ({
+            nodeId,
+            x: snapCoord(o.x + dx),
+            y: snapCoord(o.y + dy),
+          }))
+          .filter((u) => u.x !== origins[u.nodeId].x || u.y !== origins[u.nodeId].y);
+        if (updates.length > 0) {
+          onMoveNodes(updates);
+        }
       }
     }
+
+    if (draggingDrawing) {
+      const { drawingId, currX, currY, origX, origY, moved } = draggingDrawing;
+      setDraggingDrawing(null);
+      if (moved && (currX !== origX || currY !== origY)) {
+        onUpdateDrawing(drawingId, { x: currX, y: currY });
+      }
+    }
+  };
+
+  const handleWheelZoom = (e: React.WheelEvent<SVGSVGElement>) => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 0.12 : -0.12;
+    setZoom((z) => Math.max(0.35, Math.min(2.6, +(z + factor).toFixed(2))));
   };
 
   const handleCanvasDrop = (e: React.DragEvent<HTMLDivElement>) => {
@@ -366,6 +632,7 @@ export function Gns3StudioCanvas({
 
   const activeNodeMenu = nodeMenu ? nodeMap.get(nodeMenu.nodeId) || null : null;
   const activeLinkMenu = linkMenu ? links.find((l) => l.linkId === linkMenu.linkId) || null : null;
+  const activeDrawingMenu = drawingMenu ? drawings.find((d) => d.drawingId === drawingMenu.drawingId) || null : null;
 
   return (
     <div
@@ -377,34 +644,45 @@ export function Gns3StudioCanvas({
         }
       }}
       onDrop={handleCanvasDrop}
-      className="relative flex flex-col rounded-2xl border border-slate-800 bg-[#05080f] overflow-hidden shadow-2xl h-[560px] lg:h-[620px]"
+      className="relative flex flex-col rounded-2xl border border-slate-800 bg-[#05080f] overflow-hidden shadow-2xl h-[580px] lg:h-[640px]"
     >
       {/* Top Status & Camera HUD */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/90 bg-[#0a101d] px-3.5 py-2 text-xs shrink-0">
-        <div className="flex items-center gap-2 font-mono text-[11px] text-slate-300">
+        <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-slate-300">
           {toolMode === "select" && (
             <span className="inline-flex items-center gap-1.5 text-signal">
               <MousePointer className="h-3.5 w-3.5" />
-              Mover / Seleccionar · Arrastra equipos o doble clic para consola
+              Arrastra en vacío = caja múltiple · Ctrl+Clic = sumar · Ctrl+A = todos · Alt/Mano = mover cámara
+            </span>
+          )}
+          {toolMode === "pan" && (
+            <span className="inline-flex items-center gap-1.5 text-sky-300">
+              <Hand className="h-3.5 w-3.5" />
+              Modo Mano: Arrastra para desplazar el lienzo (rueda para zoom)
             </span>
           )}
           {toolMode === "connect" && (
             <span className="inline-flex items-center gap-1.5 text-amber-300">
               <Cable className="h-3.5 w-3.5" />
               {pendingCable
-                ? `Origen: ${pendingCable.sourceNode.name} (${pendingCable.sourcePort.shortName}) → Haz clic en el equipo destino`
-                : "Modo Cableado: Haz clic en el primer equipo para elegir interfaz"}
+                ? `Origen: ${pendingCable.sourceNode.name} (${pendingCable.sourcePort.name}) → Clic en destino`
+                : "Modo Cableado: Clic en el primer equipo para elegir interfaz real"}
             </span>
           )}
-          {toolMode === "note" && (
+          {(toolMode === "note" || toolMode === "rect" || toolMode === "ellipse" || toolMode === "line") && (
             <span className="inline-flex items-center gap-1.5 text-indigo-300">
               <StickyNote className="h-3.5 w-3.5" />
-              Haz clic en cualquier parte del lienzo para añadir una nota de subred
+              Clic en el lienzo para insertar {toolMode === "note" ? "nota" : toolMode === "rect" ? "rectángulo" : toolMode === "ellipse" ? "elipse" : "línea"}
             </span>
           )}
         </div>
 
         <div className="flex items-center gap-2">
+          {selectedNodeIds.length > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-lg border border-signal/40 bg-signal/15 px-2 py-0.5 font-mono text-[10px] font-bold text-signal">
+              <CheckSquare className="h-3 w-3" /> {selectedNodeIds.length} sel.
+            </span>
+          )}
           {pendingCable && (
             <button
               type="button"
@@ -420,7 +698,7 @@ export function Gns3StudioCanvas({
           <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-[#05080f] p-0.5 font-mono text-[10px]">
             <button
               type="button"
-              onClick={() => setZoom((z) => Math.max(0.45, +(z - 0.15).toFixed(2)))}
+              onClick={() => setZoom((z) => Math.max(0.35, +(z - 0.15).toFixed(2)))}
               className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white transition"
               title="Alejar"
             >
@@ -433,13 +711,13 @@ export function Gns3StudioCanvas({
                 setPan({ x: 0, y: 0 });
               }}
               className="rounded px-1.5 py-0.5 text-slate-300 hover:bg-slate-800 hover:text-signal transition"
-              title="Restablecer encuadre"
+              title="Restablecer zoom 100%"
             >
               {Math.round(zoom * 100)}%
             </button>
             <button
               type="button"
-              onClick={() => setZoom((z) => Math.min(2.4, +(z + 0.15).toFixed(2)))}
+              onClick={() => setZoom((z) => Math.min(2.6, +(z + 0.15).toFixed(2)))}
               className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white transition"
               title="Acercar"
             >
@@ -452,7 +730,7 @@ export function Gns3StudioCanvas({
                 setPan({ x: 0, y: 0 });
               }}
               className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-signal transition"
-              title="Encajar topología"
+              title="Encajar toda la topología"
             >
               <Maximize2 className="h-3.5 w-3.5" />
             </button>
@@ -460,15 +738,113 @@ export function Gns3StudioCanvas({
         </div>
       </div>
 
+      {/* Multi-Selection Quick Floating Action Bar (just like GNS3 toolbar on multi-select) */}
+      {selectedNodeIds.length > 1 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-signal/25 bg-[#07131d] px-3 py-1.5 text-[11px] font-mono shrink-0">
+          <span className="text-signal font-bold">
+            Selección múltiple ({selectedNodeIds.length} nodos):
+          </span>
+          <div className="flex flex-wrap items-center gap-1">
+            <button
+              type="button"
+              onClick={() => onBatchNodeAction(selectedNodeIds, "start")}
+              className="inline-flex items-center gap-1 rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-emerald-300 hover:bg-emerald-500/20"
+              title="Iniciar todos los seleccionados"
+            >
+              <Play className="h-3 w-3" /> Iniciar
+            </button>
+            <button
+              type="button"
+              onClick={() => onBatchNodeAction(selectedNodeIds, "suspend")}
+              className="inline-flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 text-amber-300 hover:bg-amber-500/20"
+            >
+              <Pause className="h-3 w-3" /> Suspender
+            </button>
+            <button
+              type="button"
+              onClick={() => onBatchNodeAction(selectedNodeIds, "stop")}
+              className="inline-flex items-center gap-1 rounded-md border border-rose-500/35 bg-rose-500/10 px-2 py-0.5 text-rose-300 hover:bg-rose-500/20"
+            >
+              <Square className="h-3 w-3" /> Detener
+            </button>
+            <button
+              type="button"
+              onClick={() => onBatchNodeAction(selectedNodeIds, "duplicate")}
+              className="inline-flex items-center gap-1 rounded-md border border-sky-500/35 bg-sky-500/10 px-2 py-0.5 text-sky-300 hover:bg-sky-500/20"
+            >
+              <CopyPlus className="h-3 w-3" /> Duplicar
+            </button>
+            <button
+              type="button"
+              onClick={() => onBatchNodeAction(selectedNodeIds, "align_h")}
+              className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-200 hover:border-signal hover:text-signal"
+              title="Alinear horizontalmente (misma Y)"
+            >
+              <AlignHorizontalJustifyCenter className="h-3 w-3" /> Alinear H
+            </button>
+            <button
+              type="button"
+              onClick={() => onBatchNodeAction(selectedNodeIds, "align_v")}
+              className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-200 hover:border-signal hover:text-signal"
+              title="Alinear verticalmente (misma X)"
+            >
+              <AlignVerticalJustifyCenter className="h-3 w-3" /> Alinear V
+            </button>
+            <button
+              type="button"
+              onClick={() => onBatchNodeAction(selectedNodeIds, "distribute_h")}
+              className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-200 hover:border-signal hover:text-signal"
+              title="Espaciar equitativamente"
+            >
+              Distribuir
+            </button>
+            <button
+              type="button"
+              onClick={() => onBatchNodeAction(selectedNodeIds, "lock")}
+              className="rounded-md border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-slate-300 hover:text-white"
+              title="Bloquear posición"
+            >
+              <Lock className="h-3 w-3" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onBatchNodeAction(selectedNodeIds, "unlock")}
+              className="rounded-md border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-slate-300 hover:text-white"
+              title="Desbloquear posición"
+            >
+              <Unlock className="h-3 w-3" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onBatchNodeAction(selectedNodeIds, "delete")}
+              className="inline-flex items-center gap-1 rounded-md border border-rose-500/40 bg-rose-950/60 px-2 py-0.5 text-rose-300 hover:bg-rose-500/30"
+            >
+              <Trash2 className="h-3 w-3" /> Eliminar
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectNodes([])}
+              className="rounded-md px-1.5 py-0.5 text-slate-400 hover:text-white"
+              title="Limpiar selección"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Interactive SVG Canvas */}
       <div className="relative flex-1 min-h-0 overflow-hidden">
         <svg
           ref={svgRef}
           viewBox={`${vbX} ${vbY} ${vbW} ${vbH}`}
+          onWheel={handleWheelZoom}
           className={`h-full w-full select-none ${
-            toolMode === "connect" || toolMode === "note"
-              ? "cursor-crosshair"
-              : "cursor-grab active:cursor-grabbing"
+            toolMode === "pan"
+              ? "cursor-grab active:cursor-grabbing"
+              : toolMode === "select"
+              ? "cursor-default"
+              : "cursor-crosshair"
           }`}
           onPointerDown={handleSvgPointerDown}
           onPointerMove={handleSvgPointerMove}
@@ -480,7 +856,7 @@ export function Gns3StudioCanvas({
               <path
                 d="M 20 0 L 0 0 0 20"
                 fill="none"
-                stroke="rgba(148,163,184,0.05)"
+                stroke="rgba(148,163,184,0.06)"
                 strokeWidth="0.8"
               />
             </pattern>
@@ -489,7 +865,7 @@ export function Gns3StudioCanvas({
               <path
                 d="M 100 0 L 0 0 0 100"
                 fill="none"
-                stroke="rgba(56,240,200,0.08)"
+                stroke="rgba(56,240,200,0.09)"
                 strokeWidth="1"
               />
             </pattern>
@@ -504,42 +880,126 @@ export function Gns3StudioCanvas({
             y={bounds.minY - bounds.height * 2}
             width={bounds.width * 5}
             height={bounds.height * 5}
-            fill="url(#gns3-grid-lg)"
+            fill={showGrid ? "url(#gns3-grid-lg)" : "#05080f"}
           />
 
-          {/* Drawings / Notes */}
-          {drawings.map((d) => (
-            <g
-              key={d.drawingId}
-              transform={`translate(${d.x}, ${d.y})`}
-              className="cursor-pointer group"
-              onDoubleClick={(e) => {
-                e.stopPropagation();
-                onDeleteDrawing(d.drawingId);
-              }}
-            >
-              <rect
-                x="-6"
-                y="-16"
-                width={Math.max(96, d.text.length * 7.5 + 24)}
-                height="26"
-                rx="6"
-                fill="rgba(15, 23, 42, 0.88)"
-                stroke="rgba(56, 240, 200, 0.35)"
-                strokeWidth="1"
-              />
-              <text
-                x="4"
-                y="1"
-                fill="#e2e8f0"
-                fontSize="11"
-                fontFamily="monospace"
-                fontWeight="600"
+          {/* Drawings / Shapes / Notes (ordered by z) */}
+          {sortedDrawings.map((d) => {
+            const dPos = effectiveDrawingPos(d);
+            const w = d.width || Math.max(96, (d.text || "Nota").length * 7.5 + 24);
+            const h = d.height || 28;
+            const kind = d.kind || "note";
+            const fill = d.fill || (kind === "note" ? "rgba(15,23,42,0.88)" : "rgba(14,165,233,0.1)");
+            const stroke = d.stroke || "rgba(56,240,200,0.45)";
+
+            return (
+              <g
+                key={d.drawingId}
+                transform={`translate(${dPos.x}, ${dPos.y})`}
+                className={d.locked ? "cursor-not-allowed" : "cursor-move"}
+                onPointerDown={(e) => {
+                  if (toolMode !== "select" || e.button !== 0 || d.locked) return;
+                  e.stopPropagation();
+                  const pt = clientToSvg(e.clientX, e.clientY);
+                  setDraggingDrawing({
+                    drawingId: d.drawingId,
+                    startSvgX: pt.x,
+                    startSvgY: pt.y,
+                    origX: d.x,
+                    origY: d.y,
+                    currX: d.x,
+                    currY: d.y,
+                    moved: false,
+                  });
+                }}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  const pos = getRelativePopupCoords(e.clientX, e.clientY, 210, 170);
+                  setNodeMenu(null);
+                  setLinkMenu(null);
+                  setDrawingMenu({ drawingId: d.drawingId, ...pos });
+                }}
+                onDoubleClick={(e) => {
+                  e.stopPropagation();
+                  onDeleteDrawing(d.drawingId);
+                }}
               >
-                {d.text || "Nota"}
-              </text>
-            </g>
-          ))}
+                {kind === "rect" && (
+                  <>
+                    <rect
+                      x="0"
+                      y="0"
+                      width={w}
+                      height={h}
+                      rx="8"
+                      fill={fill}
+                      stroke={stroke}
+                      strokeWidth="2"
+                      strokeDasharray="6 4"
+                    />
+                    {d.text && (
+                      <text x="12" y="22" fill="#e2e8f0" fontSize="12" fontFamily="sans-serif" fontWeight="700">
+                        {d.text}
+                      </text>
+                    )}
+                  </>
+                )}
+                {kind === "ellipse" && (
+                  <>
+                    <ellipse
+                      cx={w / 2}
+                      cy={h / 2}
+                      rx={Math.max(20, w / 2 - 2)}
+                      ry={Math.max(15, h / 2 - 2)}
+                      fill={fill}
+                      stroke={stroke}
+                      strokeWidth="2"
+                    />
+                    {d.text && (
+                      <text
+                        x={w / 2}
+                        y={h / 2 + 4}
+                        textAnchor="middle"
+                        fill="#e2e8f0"
+                        fontSize="12"
+                        fontFamily="sans-serif"
+                        fontWeight="700"
+                      >
+                        {d.text}
+                      </text>
+                    )}
+                  </>
+                )}
+                {kind === "line" && (
+                  <>
+                    <line x1="0" y1="8" x2={w} y2="8" stroke="transparent" strokeWidth="14" />
+                    <line x1="0" y1="8" x2={w} y2="8" stroke={stroke} strokeWidth="2.5" />
+                  </>
+                )}
+                {kind === "note" && (
+                  <>
+                    <rect
+                      x="-6"
+                      y="-16"
+                      width={Math.max(96, (d.text || "Nota").length * 7.5 + 24)}
+                      height="26"
+                      rx="6"
+                      fill={fill}
+                      stroke={stroke}
+                      strokeWidth="1"
+                    />
+                    <text x="4" y="1" fill="#e2e8f0" fontSize="11" fontFamily="monospace" fontWeight="600">
+                      {d.text || "Nota"}
+                    </text>
+                  </>
+                )}
+                {d.locked && (
+                  <circle cx="4" cy="-4" r="3" fill="#fbbf24" />
+                )}
+              </g>
+            );
+          })}
 
           {/* Rubber-band active cable preview */}
           {pendingCable && (() => {
@@ -565,15 +1025,25 @@ export function Gns3StudioCanvas({
             if (!nodeA || !nodeB) return null;
             const posA = effectiveNodePos(nodeA);
             const posB = effectiveNodePos(nodeB);
-            const up = nodeA.status === "started" && nodeB.status === "started";
+            const up = !lk.suspend && nodeA.status === "started" && nodeB.status === "started";
             const isSelected = selectedLinkId === lk.linkId;
             const isHighlighted =
-              isSelected || hoveredNodeId === lk.aNodeId || hoveredNodeId === lk.bNodeId;
+              isSelected ||
+              hoveredNodeId === lk.aNodeId ||
+              hoveredNodeId === lk.bNodeId ||
+              selectedSet.has(lk.aNodeId) ||
+              selectedSet.has(lk.bNodeId);
 
             const pAx = posA.x + (posB.x - posA.x) * 0.25;
             const pAy = posA.y + (posB.y - posA.y) * 0.25;
             const pBx = posB.x + (posA.x - posB.x) * 0.25;
             const pBy = posB.y + (posA.y - posB.y) * 0.25;
+
+            const labelA = lk.aPortLabel || lk.aPortName || `e${lk.aPort}`;
+            const labelB = lk.bPortLabel || lk.bPortName || `e${lk.bPort}`;
+            const pillWA = Math.max(40, labelA.length * 5.8 + 14);
+            const pillWB = Math.max(40, labelB.length * 5.8 + 14);
+            const filterSummary = summarizeFilters(lk.filters);
 
             return (
               <g
@@ -581,34 +1051,35 @@ export function Gns3StudioCanvas({
                 className="cursor-pointer"
                 onClick={(e) => {
                   e.stopPropagation();
-                  onSelectNode(null);
+                  onSelectNodes([]);
                   onSelectLink(lk.linkId);
                 }}
                 onContextMenu={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
                   onSelectLink(lk.linkId);
-                  const pos = getRelativePopupCoords(e.clientX, e.clientY, 220, 140);
+                  const pos = getRelativePopupCoords(e.clientX, e.clientY, 240, 210);
                   setNodeMenu(null);
+                  setDrawingMenu(null);
                   setLinkMenu({ linkId: lk.linkId, ...pos });
                 }}
               >
-                <line
-                  x1={posA.x}
-                  y1={posA.y}
-                  x2={posB.x}
-                  y2={posB.y}
-                  stroke="transparent"
-                  strokeWidth={14}
-                />
+                <title>
+                  {`${lk.a}:${lk.aPortName || labelA} ↔ ${lk.b}:${lk.bPortName || labelB}${lk.suspend ? " [SUSPENDIDO]" : ""}${filterSummary ? ` [${filterSummary}]` : ""}`}
+                </title>
+                <line x1={posA.x} y1={posA.y} x2={posB.x} y2={posB.y} stroke="transparent" strokeWidth={15} />
                 <line
                   x1={posA.x}
                   y1={posA.y}
                   x2={posB.x}
                   y2={posB.y}
                   stroke={
-                    lk.capturing
+                    lk.suspend
                       ? "#f43f5e"
+                      : lk.capturing
+                      ? "#fb7185"
+                      : filterSummary
+                      ? "#c084fc"
                       : isSelected
                       ? "#fbbf24"
                       : isHighlighted
@@ -618,7 +1089,7 @@ export function Gns3StudioCanvas({
                       : "#475569"
                   }
                   strokeWidth={lk.capturing || isSelected ? 3 : isHighlighted ? 2.6 : 2}
-                  strokeDasharray={lk.capturing ? "6 4" : undefined}
+                  strokeDasharray={lk.suspend ? "4 5" : lk.capturing ? "6 4" : undefined}
                 />
 
                 {/* Status endpoint dots like GNS3 */}
@@ -626,28 +1097,55 @@ export function Gns3StudioCanvas({
                   cx={posA.x + (posB.x - posA.x) * 0.14}
                   cy={posA.y + (posB.y - posA.y) * 0.14}
                   r="3.2"
-                  fill={nodeA.status === "started" ? "#34d399" : "#f43f5e"}
+                  fill={!lk.suspend && nodeA.status === "started" ? "#34d399" : "#f43f5e"}
                 />
                 <circle
                   cx={posB.x + (posA.x - posB.x) * 0.14}
                   cy={posB.y + (posA.y - posB.y) * 0.14}
                   r="3.2"
-                  fill={nodeB.status === "started" ? "#34d399" : "#f43f5e"}
+                  fill={!lk.suspend && nodeB.status === "started" ? "#34d399" : "#f43f5e"}
                 />
 
-                {lk.capturing && (
+                {lk.suspend && (
+                  <g transform={`translate(${(posA.x + posB.x) / 2}, ${(posA.y + posB.y) / 2})`}>
+                    <rect x="-11" y="-8" width="22" height="16" rx="4" fill="#4c0519" stroke="#f43f5e" strokeWidth="1.2" />
+                    <text x="0" y="3" textAnchor="middle" fill="#fda4af" fontSize="8" fontFamily="monospace" fontWeight="bold">
+                      ||
+                    </text>
+                  </g>
+                )}
+
+                {!lk.suspend && lk.capturing && (
                   <g transform={`translate(${(posA.x + posB.x) / 2}, ${(posA.y + posB.y) / 2})`}>
                     <circle r="8" fill="#4c0519" stroke="#f43f5e" strokeWidth="1.5" />
                     <circle r="3.5" fill="#fb7185" className="animate-pulse" />
                   </g>
                 )}
 
+                {!lk.suspend && !lk.capturing && filterSummary && (
+                  <g transform={`translate(${(posA.x + posB.x) / 2}, ${(posA.y + posB.y) / 2})`}>
+                    <rect
+                      x={-(filterSummary.length * 3.1 + 8)}
+                      y="-8"
+                      width={filterSummary.length * 6.2 + 16}
+                      height="15"
+                      rx="4"
+                      fill="#1e1b4b"
+                      stroke="#c084fc"
+                      strokeWidth="1"
+                    />
+                    <text x="0" y="2" textAnchor="middle" fill="#e9d5ff" fontSize="8" fontFamily="monospace" fontWeight="bold">
+                      {filterSummary}
+                    </text>
+                  </g>
+                )}
+
                 {showInterfaceLabels && (
                   <>
                     <rect
-                      x={pAx - 22}
+                      x={pAx - pillWA / 2}
                       y={pAy - 9}
-                      width="44"
+                      width={pillWA}
                       height="16"
                       rx="4"
                       fill="#070c16"
@@ -658,17 +1156,17 @@ export function Gns3StudioCanvas({
                       x={pAx}
                       y={pAy + 2}
                       textAnchor="middle"
-                      fill="#cbd5e1"
-                      fontSize="8"
+                      fill="#e2e8f0"
+                      fontSize="8.5"
                       fontFamily="monospace"
                     >
-                      {lk.aPortLabel.slice(0, 7)}
+                      {labelA}
                     </text>
 
                     <rect
-                      x={pBx - 22}
+                      x={pBx - pillWB / 2}
                       y={pBy - 9}
-                      width="44"
+                      width={pillWB}
                       height="16"
                       rx="4"
                       fill="#070c16"
@@ -679,11 +1177,11 @@ export function Gns3StudioCanvas({
                       x={pBx}
                       y={pBy + 2}
                       textAnchor="middle"
-                      fill="#cbd5e1"
-                      fontSize="8"
+                      fill="#e2e8f0"
+                      fontSize="8.5"
                       fontFamily="monospace"
                     >
-                      {lk.bPortLabel.slice(0, 7)}
+                      {labelB}
                     </text>
                   </>
                 )}
@@ -691,12 +1189,12 @@ export function Gns3StudioCanvas({
             );
           })}
 
-          {/* Nodes */}
-          {nodes.map((node) => {
+          {/* Nodes (ordered by z) */}
+          {sortedNodes.map((node) => {
             const pos = effectiveNodePos(node);
             const meta = getNodeVisualMeta(node);
             const isRunning = node.status === "started";
-            const isSelected = selectedNodeId === node.nodeId;
+            const isSelected = selectedSet.has(node.nodeId);
             const isHovered = hoveredNodeId === node.nodeId;
             const isWireSource = pendingCable?.sourceNode.nodeId === node.nodeId;
 
@@ -704,35 +1202,64 @@ export function Gns3StudioCanvas({
               <g
                 key={node.nodeId}
                 transform={`translate(${pos.x}, ${pos.y})`}
-                className={toolMode === "select" ? "cursor-move" : "cursor-pointer"}
+                className={
+                  node.locked
+                    ? "cursor-pointer"
+                    : toolMode === "select"
+                    ? "cursor-move"
+                    : "cursor-pointer"
+                }
                 onMouseEnter={() => setHoveredNodeId(node.nodeId)}
                 onMouseLeave={() => setHoveredNodeId(null)}
                 onPointerDown={(e) => {
                   e.stopPropagation();
                   setNodeMenu(null);
                   setLinkMenu(null);
+                  setDrawingMenu(null);
 
                   if (toolMode === "connect") {
-                    const popup = getRelativePopupCoords(e.clientX, e.clientY, 240, 250);
+                    const popup = getRelativePopupCoords(e.clientX, e.clientY, 290, 260);
                     setPortPicker({ node, screenX: popup.x, screenY: popup.y });
                     return;
                   }
 
                   onSelectLink(null);
-                  onSelectNode(node.nodeId);
 
-                  if (toolMode === "select" && e.button === 0) {
+                  if (e.ctrlKey || e.shiftKey) {
+                    const exists = selectedSet.has(node.nodeId);
+                    const next = exists
+                      ? selectedNodeIds.filter((id) => id !== node.nodeId)
+                      : [...selectedNodeIds, node.nodeId];
+                    onSelectNodes(next);
+                    return;
+                  }
+
+                  // Regular click: if node isn't part of multi-selection, select only this node
+                  let activeIds = selectedNodeIds;
+                  if (!selectedSet.has(node.nodeId)) {
+                    activeIds = [node.nodeId];
+                    onSelectNodes(activeIds);
+                  }
+
+                  if (toolMode === "select" && e.button === 0 && !node.locked) {
                     const pt = clientToSvg(e.clientX, e.clientY);
-                    setDraggingNode({
-                      nodeId: node.nodeId,
-                      startSvgX: pt.x,
-                      startSvgY: pt.y,
-                      origX: node.x,
-                      origY: node.y,
-                      currX: node.x,
-                      currY: node.y,
-                      moved: false,
-                    });
+                    const origins: Record<string, { x: number; y: number }> = {};
+                    for (const id of activeIds) {
+                      const nd = nodeMap.get(id);
+                      if (nd && !nd.locked) {
+                        origins[id] = { x: nd.x, y: nd.y };
+                      }
+                    }
+                    if (Object.keys(origins).length > 0) {
+                      setDraggingGroup({
+                        startSvgX: pt.x,
+                        startSvgY: pt.y,
+                        dx: 0,
+                        dy: 0,
+                        moved: false,
+                        origins,
+                      });
+                    }
                   }
                 }}
                 onDoubleClick={(e) => {
@@ -744,9 +1271,12 @@ export function Gns3StudioCanvas({
                 onContextMenu={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  onSelectNode(node.nodeId);
-                  const posMenu = getRelativePopupCoords(e.clientX, e.clientY, 240, 280);
+                  if (!selectedSet.has(node.nodeId)) {
+                    onSelectNodes([node.nodeId]);
+                  }
+                  const posMenu = getRelativePopupCoords(e.clientX, e.clientY, 250, 320);
                   setLinkMenu(null);
+                  setDrawingMenu(null);
                   setNodeMenu({ nodeId: node.nodeId, ...posMenu });
                 }}
               >
@@ -758,8 +1288,9 @@ export function Gns3StudioCanvas({
                     height="76"
                     rx="14"
                     fill="none"
-                    stroke={isWireSource ? "#fbbf24" : meta.color}
-                    strokeWidth={isSelected || isWireSource ? 2.2 : 1.5}
+                    stroke={isWireSource ? "#fbbf24" : isSelected ? "#38f0c8" : meta.color}
+                    strokeWidth={isSelected || isWireSource ? 2.4 : 1.5}
+                    strokeDasharray={isSelected && selectedNodeIds.length > 1 ? "5 3" : undefined}
                     filter="url(#studio-glow)"
                   />
                 )}
@@ -775,26 +1306,25 @@ export function Gns3StudioCanvas({
                   strokeWidth={isSelected ? 2 : 1.5}
                 />
 
-                {/* Top badge + Status LED */}
-                <rect
-                  x="-37"
-                  y="-26"
-                  width="28"
-                  height="13"
-                  rx="4"
-                  fill={`${meta.color}22`}
-                />
+                {/* Top badge + Lock + Status LED */}
+                <rect x="-37" y="-26" width="32" height="13" rx="4" fill={`${meta.color}22`} />
                 <text
-                  x="-23"
+                  x="-21"
                   y="-17"
                   textAnchor="middle"
                   fill={meta.color}
-                  fontSize="8"
+                  fontSize="7.5"
                   fontFamily="monospace"
                   fontWeight="700"
                 >
                   {meta.badge}
                 </text>
+
+                {node.locked && (
+                  <text x="16" y="-17" textAnchor="middle" fill="#fbbf24" fontSize="8.5" fontFamily="monospace">
+                    🔒
+                  </text>
+                )}
 
                 <circle
                   cx="33"
@@ -837,6 +1367,21 @@ export function Gns3StudioCanvas({
               </g>
             );
           })}
+
+          {/* Marquee Box Selection Overlay */}
+          {marquee && (
+            <rect
+              x={Math.min(marquee.startX, marquee.currX)}
+              y={Math.min(marquee.startY, marquee.currY)}
+              width={Math.abs(marquee.currX - marquee.startX)}
+              height={Math.abs(marquee.currY - marquee.startY)}
+              fill="rgba(56, 240, 200, 0.1)"
+              stroke="#38f0c8"
+              strokeWidth="1.5"
+              strokeDasharray="5 4"
+              pointerEvents="none"
+            />
+          )}
         </svg>
 
         {/* Empty Canvas Hint */}
@@ -845,32 +1390,28 @@ export function Gns3StudioCanvas({
             <div className="rounded-2xl border border-dashed border-slate-700/80 bg-[#070b14]/80 px-6 py-5 max-w-md space-y-1.5 backdrop-blur-sm">
               <div className="text-sm font-bold text-white">Lienzo GNS3 Listo</div>
               <p className="text-xs text-slate-400">
-                Arrastra cualquier equipo desde el panel izquierdo hacia aquí (o haz clic en su botón <strong>+ Añadir</strong>) para construir tu topología en vivo.
+                Arrastra cualquier equipo desde el panel izquierdo hacia aquí (o haz clic en <strong>+ Añadir</strong>) para construir tu topología en vivo.
               </p>
             </div>
           </div>
         )}
 
-        {/* Interactive Cable Port Picker Popover */}
+        {/* Interactive Cable Port Picker Popover (Real Equipment Interface Names) */}
         {portPicker && (
           <div
             onClick={(e) => e.stopPropagation()}
             style={{ left: portPicker.screenX, top: portPicker.screenY }}
-            className="absolute z-40 w-60 rounded-xl border border-signal/40 bg-[#0a101d]/95 shadow-2xl backdrop-blur-md overflow-hidden text-xs"
+            className="absolute z-40 w-72 rounded-xl border border-signal/40 bg-[#0a101d]/95 shadow-2xl backdrop-blur-md overflow-hidden text-xs"
           >
             <div className="flex items-center justify-between border-b border-slate-800 bg-[#060911] px-3 py-2">
               <span className="font-mono font-bold text-white truncate">
                 {pendingCable ? `Conectar a ${portPicker.node.name}` : `Origen: ${portPicker.node.name}`}
               </span>
-              <button
-                type="button"
-                onClick={() => setPortPicker(null)}
-                className="text-slate-400 hover:text-white"
-              >
+              <button type="button" onClick={() => setPortPicker(null)} className="text-slate-400 hover:text-white">
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
-            <div className="max-h-52 overflow-y-auto p-1.5 space-y-1">
+            <div className="max-h-56 overflow-y-auto p-1.5 space-y-1">
               {portPicker.node.ports.length === 0 ? (
                 <div className="p-2 text-[11px] text-slate-400">
                   Este dispositivo no reporta puertos configurados.
@@ -880,6 +1421,7 @@ export function Gns3StudioCanvas({
                   const busy = !!pt.linkId;
                   const sameNode = pendingCable?.sourceNode.nodeId === portPicker.node.nodeId;
                   const disabled = busy || sameNode;
+                  const showAlias = pt.shortName && pt.shortName !== pt.name;
                   return (
                     <button
                       key={`${pt.adapterNumber}-${pt.portNumber}`}
@@ -890,32 +1432,24 @@ export function Gns3StudioCanvas({
                           setPendingCable({ sourceNode: portPicker.node, sourcePort: pt });
                           setPortPicker(null);
                         } else {
-                          onConnectPorts(
-                            pendingCable.sourceNode,
-                            pendingCable.sourcePort,
-                            portPicker.node,
-                            pt
-                          );
+                          onConnectPorts(pendingCable.sourceNode, pendingCable.sourcePort, portPicker.node, pt);
                           setPendingCable(null);
                           setPortPicker(null);
                         }
                       }}
-                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 font-mono text-[11px] transition ${
+                      className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 font-mono text-[11px] transition ${
                         disabled
                           ? "opacity-45 cursor-not-allowed bg-slate-900/60 text-slate-500"
                           : "bg-[#05080f] text-slate-200 hover:bg-signal/15 hover:text-signal"
                       }`}
                     >
-                      <span className="flex items-center gap-1.5">
-                        <span
-                          className={`h-2 w-2 rounded-full ${
-                            busy ? "bg-rose-400" : "bg-emerald-400"
-                          }`}
-                        />
-                        {pt.name}
+                      <span className="flex items-center gap-1.5 min-w-0">
+                        <span className={`h-2 w-2 rounded-full shrink-0 ${busy ? "bg-rose-400" : "bg-emerald-400"}`} />
+                        <span className="truncate font-semibold">{pt.name}</span>
+                        {showAlias && <span className="text-[9px] text-slate-500 shrink-0">({pt.shortName})</span>}
                       </span>
-                      <span className="text-[10px] text-slate-400 truncate max-w-[90px]">
-                        {busy ? `→ ${pt.peerNodeName}` : "Libre"}
+                      <span className="text-[10px] text-slate-400 truncate max-w-[100px] shrink-0">
+                        {busy ? `→ ${pt.peerNodeName}:${pt.peerPortName}` : pt.linkType || "Libre"}
                       </span>
                     </button>
                   );
@@ -925,45 +1459,99 @@ export function Gns3StudioCanvas({
           </div>
         )}
 
-        {/* Inline Note Creator */}
-        {noteInput && (
+        {/* Inline Note / Shape Creator */}
+        {drawingInput && (
           <form
             onClick={(e) => e.stopPropagation()}
             onSubmit={(e) => {
               e.preventDefault();
-              if (noteInput.text.trim()) {
-                onAddNote(noteInput.text.trim(), noteInput.svgX, noteInput.svgY);
-              }
-              setNoteInput(null);
+              onAddDrawing({
+                kind: drawingInput.kind,
+                text: drawingInput.text.trim(),
+                x: drawingInput.svgX,
+                y: drawingInput.svgY,
+                width: drawingInput.width,
+                height: drawingInput.height,
+                fill: drawingInput.fill,
+                stroke: drawingInput.stroke,
+              });
+              setDrawingInput(null);
             }}
-            style={{ left: noteInput.screenX, top: noteInput.screenY }}
-            className="absolute z-40 w-64 rounded-xl border border-indigo-500/40 bg-[#0a101d]/95 p-3 shadow-2xl space-y-2 text-xs"
+            style={{ left: drawingInput.screenX, top: drawingInput.screenY }}
+            className="absolute z-40 w-72 rounded-xl border border-indigo-500/40 bg-[#0a101d]/95 p-3 shadow-2xl space-y-2 text-xs"
           >
-            <div className="font-mono text-[10px] font-bold text-indigo-300">
-              Añadir etiqueta en ({noteInput.svgX}, {noteInput.svgY})
+            <div className="font-mono text-[10px] font-bold text-indigo-300 uppercase">
+              Añadir {drawingInput.kind} en ({drawingInput.svgX}, {drawingInput.svgY})
             </div>
-            <input
-              autoFocus
-              value={noteInput.text}
-              onChange={(e) =>
-                setNoteInput((prev) => (prev ? { ...prev, text: e.target.value } : null))
-              }
-              placeholder="Ej: VLAN 10 · 192.168.10.0/24"
-              className="w-full rounded-lg border border-slate-700 bg-[#05080f] px-2.5 py-1.5 font-mono text-xs text-white focus:border-signal focus:outline-none"
-            />
+            {drawingInput.kind !== "line" && (
+              <input
+                autoFocus
+                value={drawingInput.text}
+                onChange={(e) => setDrawingInput((p) => (p ? { ...p, text: e.target.value } : null))}
+                placeholder="Texto / etiqueta (ej. Área 0 · VLAN 10)"
+                className="w-full rounded-lg border border-slate-700 bg-[#05080f] px-2.5 py-1.5 font-mono text-xs text-white focus:border-signal focus:outline-none"
+              />
+            )}
+            {(drawingInput.kind === "rect" || drawingInput.kind === "ellipse" || drawingInput.kind === "line") && (
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-[10px] font-mono text-slate-400">Ancho (px)</label>
+                  <input
+                    type="number"
+                    min={40}
+                    max={800}
+                    step={10}
+                    value={drawingInput.width}
+                    onChange={(e) =>
+                      setDrawingInput((p) => (p ? { ...p, width: Number(e.target.value) || 180 } : null))
+                    }
+                    className="w-full rounded-lg border border-slate-700 bg-[#05080f] px-2 py-1 font-mono text-xs text-white"
+                  />
+                </div>
+                {drawingInput.kind !== "line" && (
+                  <div>
+                    <label className="text-[10px] font-mono text-slate-400">Alto (px)</label>
+                    <input
+                      type="number"
+                      min={40}
+                      max={600}
+                      step={10}
+                      value={drawingInput.height}
+                      onChange={(e) =>
+                        setDrawingInput((p) => (p ? { ...p, height: Number(e.target.value) || 120 } : null))
+                      }
+                      className="w-full rounded-lg border border-slate-700 bg-[#05080f] px-2 py-1 font-mono text-xs text-white"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+            <div className="flex items-center gap-1.5">
+              <span className="font-mono text-[10px] text-slate-400">Color:</span>
+              {["#38f0c8", "#38bdf8", "#fbbf24", "#f87171", "#a78bfa", "#34d399"].map((clr) => (
+                <button
+                  key={clr}
+                  type="button"
+                  onClick={() =>
+                    setDrawingInput((p) => (p ? { ...p, stroke: clr, fill: `${clr}1c` } : null))
+                  }
+                  className={`h-4 w-4 rounded-full border ${
+                    drawingInput.stroke === clr ? "border-white scale-110" : "border-slate-700"
+                  }`}
+                  style={{ backgroundColor: clr }}
+                />
+              ))}
+            </div>
             <div className="flex justify-end gap-1.5">
               <button
                 type="button"
-                onClick={() => setNoteInput(null)}
+                onClick={() => setDrawingInput(null)}
                 className="rounded-lg border border-slate-700 px-2.5 py-1 text-[11px] text-slate-300"
               >
                 Cancelar
               </button>
-              <button
-                type="submit"
-                className="rounded-lg bg-signal px-3 py-1 text-[11px] font-bold text-ink-950"
-              >
-                Guardar
+              <button type="submit" className="rounded-lg bg-signal px-3 py-1 text-[11px] font-bold text-ink-950">
+                Insertar
               </button>
             </div>
           </form>
@@ -974,135 +1562,269 @@ export function Gns3StudioCanvas({
           <div
             onClick={(e) => e.stopPropagation()}
             style={{ left: nodeMenu.x, top: nodeMenu.y }}
-            className="absolute z-40 w-60 rounded-xl border border-slate-700 bg-[#0a101d]/95 shadow-2xl backdrop-blur-md overflow-hidden text-xs"
+            className="absolute z-40 w-64 rounded-xl border border-slate-700 bg-[#0a101d]/95 shadow-2xl backdrop-blur-md overflow-hidden text-xs"
           >
             <div className="flex items-center justify-between border-b border-slate-800 bg-[#060911] px-3.5 py-2.5">
-              <span className="font-mono font-bold text-white truncate">{activeNodeMenu.name}</span>
-              {activeNodeMenu.consolePort && (
+              <span className="font-mono font-bold text-white truncate">
+                {selectedNodeIds.length > 1
+                  ? `${selectedNodeIds.length} Nodos Seleccionados`
+                  : activeNodeMenu.name}
+              </span>
+              {selectedNodeIds.length <= 1 && activeNodeMenu.consolePort && (
                 <span className="font-mono text-[10px] text-signal">:{activeNodeMenu.consolePort}</span>
               )}
             </div>
-            <div className="p-1.5 space-y-0.5">
-              {activeNodeMenu.consolePort && activeNodeMenu.status === "started" && (
-                <>
-                  <button
-                    onClick={() => {
-                      onOpenConsole(activeNodeMenu);
-                      setNodeMenu(null);
-                    }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left font-semibold text-signal hover:bg-signal/15"
-                  >
-                    <Terminal className="h-3.5 w-3.5" /> Abrir Consola VT100
-                  </button>
 
-                  <button
-                    onClick={() => {
-                      launchExternalConsole({
-                        host: gns3Host,
-                        port: activeNodeMenu.consolePort!,
-                        consoleType: activeNodeMenu.consoleType || "telnet",
-                        nodeName: activeNodeMenu.name,
-                      });
-                      setNodeMenu(null);
-                    }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-amber-300 hover:bg-amber-500/15"
-                  >
-                    <MonitorUp className="h-3.5 w-3.5" /> Consola Externa (PuTTY / {(activeNodeMenu.consoleType || "telnet").toUpperCase()})
-                  </button>
-                </>
-              )}
-              {activeNodeMenu.webConsoleUrl && (
-                <a
-                  href={activeNodeMenu.webConsoleUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={() => setNodeMenu(null)}
-                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-slate-200 hover:bg-slate-800/70"
-                >
-                  <ExternalLink className="h-3.5 w-3.5 text-slate-400" /> Abrir en GNS3 Web UI
-                </a>
-              )}
-              {activeNodeMenu.consolePort && (
+            {selectedNodeIds.length > 1 ? (
+              <div className="p-1.5 space-y-0.5">
                 <button
                   onClick={() => {
-                    navigator.clipboard.writeText(`telnet ${gns3Host} ${activeNodeMenu.consolePort}`);
-                    setCopiedTelnet(true);
-                    setTimeout(() => setCopiedTelnet(false), 1500);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-slate-300 hover:bg-slate-800/70"
-                >
-                  {copiedTelnet ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-400" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5 text-slate-400" />
-                  )}
-                  <span>{copiedTelnet ? "¡Copiado!" : `Copiar telnet :${activeNodeMenu.consolePort}`}</span>
-                </button>
-              )}
-              {onConfigureNode && (
-                <button
-                  onClick={() => {
-                    onConfigureNode(activeNodeMenu);
-                    setNodeMenu(null);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left font-semibold text-indigo-300 hover:bg-indigo-500/15"
-                >
-                  <Settings2 className="h-3.5 w-3.5" /> Configurar Nodo y Puertos...
-                </button>
-              )}
-              <div className="my-1 border-t border-slate-800" />
-              {activeNodeMenu.status !== "started" ? (
-                <button
-                  onClick={() => {
-                    onNodeAction(activeNodeMenu, "start");
+                    onBatchNodeAction(selectedNodeIds, "start");
                     setNodeMenu(null);
                   }}
                   className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-emerald-300 hover:bg-emerald-500/15"
                 >
-                  <Play className="h-3.5 w-3.5" /> Iniciar Nodo
+                  <Play className="h-3.5 w-3.5" /> Iniciar ({selectedNodeIds.length})
                 </button>
-              ) : (
-                <>
+                <button
+                  onClick={() => {
+                    onBatchNodeAction(selectedNodeIds, "suspend");
+                    setNodeMenu(null);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-amber-300 hover:bg-amber-500/15"
+                >
+                  <Pause className="h-3.5 w-3.5" /> Suspender ({selectedNodeIds.length})
+                </button>
+                <button
+                  onClick={() => {
+                    onBatchNodeAction(selectedNodeIds, "reload");
+                    setNodeMenu(null);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-amber-300 hover:bg-amber-500/15"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" /> Reiniciar ({selectedNodeIds.length})
+                </button>
+                <button
+                  onClick={() => {
+                    onBatchNodeAction(selectedNodeIds, "stop");
+                    setNodeMenu(null);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-rose-300 hover:bg-rose-500/15"
+                >
+                  <Square className="h-3.5 w-3.5" /> Detener ({selectedNodeIds.length})
+                </button>
+                <div className="my-1 border-t border-slate-800" />
+                <button
+                  onClick={() => {
+                    onBatchNodeAction(selectedNodeIds, "duplicate");
+                    setNodeMenu(null);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sky-300 hover:bg-sky-500/15"
+                >
+                  <CopyPlus className="h-3.5 w-3.5" /> Duplicar Selección
+                </button>
+                <button
+                  onClick={() => {
+                    onBatchNodeAction(selectedNodeIds, "align_h");
+                    setNodeMenu(null);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-slate-200 hover:bg-slate-800/70"
+                >
+                  <AlignHorizontalJustifyCenter className="h-3.5 w-3.5 text-slate-400" /> Alinear Horizontalmente
+                </button>
+                <button
+                  onClick={() => {
+                    onBatchNodeAction(selectedNodeIds, "align_v");
+                    setNodeMenu(null);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-slate-200 hover:bg-slate-800/70"
+                >
+                  <AlignVerticalJustifyCenter className="h-3.5 w-3.5 text-slate-400" /> Alinear Verticalmente
+                </button>
+                <button
+                  onClick={() => {
+                    onBatchNodeAction(selectedNodeIds, "distribute_h");
+                    setNodeMenu(null);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-slate-200 hover:bg-slate-800/70"
+                >
+                  Distribuir Equitativamente
+                </button>
+                <div className="my-1 border-t border-slate-800" />
+                <button
+                  onClick={() => {
+                    onBatchNodeAction(selectedNodeIds, "delete");
+                    setNodeMenu(null);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left font-semibold text-rose-400 hover:bg-rose-500/20"
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Eliminar ({selectedNodeIds.length}) Nodos
+                </button>
+              </div>
+            ) : (
+              <div className="p-1.5 space-y-0.5">
+                {activeNodeMenu.consolePort && activeNodeMenu.status === "started" && (
+                  <>
+                    <button
+                      onClick={() => {
+                        onOpenConsole(activeNodeMenu);
+                        setNodeMenu(null);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left font-semibold text-signal hover:bg-signal/15"
+                    >
+                      <Terminal className="h-3.5 w-3.5" /> Abrir Consola VT100
+                    </button>
+                    <button
+                      onClick={() => {
+                        launchExternalConsole({
+                          host: gns3Host,
+                          port: activeNodeMenu.consolePort!,
+                          consoleType: activeNodeMenu.consoleType || "telnet",
+                          nodeName: activeNodeMenu.name,
+                        });
+                        setNodeMenu(null);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-amber-300 hover:bg-amber-500/15"
+                    >
+                      <MonitorUp className="h-3.5 w-3.5" /> Consola Externa (PuTTY / {(activeNodeMenu.consoleType || "telnet").toUpperCase()})
+                    </button>
+                  </>
+                )}
+                {activeNodeMenu.webConsoleUrl && (
+                  <a
+                    href={activeNodeMenu.webConsoleUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => setNodeMenu(null)}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-slate-200 hover:bg-slate-800/70"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5 text-slate-400" /> Abrir en GNS3 Web UI
+                  </a>
+                )}
+                {activeNodeMenu.consolePort && (
                   <button
                     onClick={() => {
-                      onNodeAction(activeNodeMenu, "suspend");
+                      navigator.clipboard.writeText(`telnet ${gns3Host} ${activeNodeMenu.consolePort}`);
+                      setCopiedTelnet(true);
+                      setTimeout(() => setCopiedTelnet(false), 1500);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-slate-300 hover:bg-slate-800/70"
+                  >
+                    {copiedTelnet ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5 text-slate-400" />
+                    )}
+                    <span>{copiedTelnet ? "¡Copiado!" : `Copiar telnet :${activeNodeMenu.consolePort}`}</span>
+                  </button>
+                )}
+                {onConfigureNode && (
+                  <button
+                    onClick={() => {
+                      onConfigureNode(activeNodeMenu);
                       setNodeMenu(null);
                     }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-amber-300 hover:bg-amber-500/15"
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left font-semibold text-indigo-300 hover:bg-indigo-500/15"
                   >
-                    <Pause className="h-3.5 w-3.5" /> Suspender Nodo
+                    <Settings2 className="h-3.5 w-3.5" /> Configurar Nodo, Puertos y Símbolo...
+                  </button>
+                )}
+                <button
+                  onClick={() => {
+                    onNodeAction(activeNodeMenu, "duplicate");
+                    setNodeMenu(null);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sky-300 hover:bg-sky-500/15"
+                >
+                  <CopyPlus className="h-3.5 w-3.5" /> Duplicar Nodo
+                </button>
+                <div className="grid grid-cols-3 gap-1 px-1 py-0.5">
+                  <button
+                    onClick={() => {
+                      onNodeAction(activeNodeMenu, activeNodeMenu.locked ? "unlock" : "lock");
+                      setNodeMenu(null);
+                    }}
+                    className="flex items-center justify-center gap-1 rounded border border-slate-700 py-1 text-[10px] text-slate-300 hover:text-white"
+                    title={activeNodeMenu.locked ? "Desbloquear posición" : "Bloquear posición"}
+                  >
+                    {activeNodeMenu.locked ? <Unlock className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
+                    {activeNodeMenu.locked ? "Soltar" : "Fijar"}
                   </button>
                   <button
                     onClick={() => {
-                      onNodeAction(activeNodeMenu, "reload");
+                      onNodeAction(activeNodeMenu, "raise");
                       setNodeMenu(null);
                     }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-amber-300 hover:bg-amber-500/15"
+                    className="flex items-center justify-center gap-1 rounded border border-slate-700 py-1 text-[10px] text-slate-300 hover:text-white"
+                    title="Traer al frente (Capa +1)"
                   >
-                    <RotateCcw className="h-3.5 w-3.5" /> Reiniciar (Reload)
+                    <ArrowUp className="h-3 w-3" /> +Capa
                   </button>
                   <button
                     onClick={() => {
-                      onNodeAction(activeNodeMenu, "stop");
+                      onNodeAction(activeNodeMenu, "lower");
                       setNodeMenu(null);
                     }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-rose-300 hover:bg-rose-500/15"
+                    className="flex items-center justify-center gap-1 rounded border border-slate-700 py-1 text-[10px] text-slate-300 hover:text-white"
+                    title="Enviar atrás (Capa -1)"
                   >
-                    <Square className="h-3.5 w-3.5" /> Detener Nodo
+                    <ArrowDown className="h-3 w-3" /> -Capa
                   </button>
-                </>
-              )}
-              <div className="my-1 border-t border-slate-800" />
-              <button
-                onClick={() => {
-                  onNodeAction(activeNodeMenu, "delete");
-                  setNodeMenu(null);
-                }}
-                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left font-semibold text-rose-400 hover:bg-rose-500/20"
-              >
-                <Trash2 className="h-3.5 w-3.5" /> Eliminar Nodo de GNS3
-              </button>
-            </div>
+                </div>
+                <div className="my-1 border-t border-slate-800" />
+                {activeNodeMenu.status !== "started" ? (
+                  <button
+                    onClick={() => {
+                      onNodeAction(activeNodeMenu, "start");
+                      setNodeMenu(null);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-emerald-300 hover:bg-emerald-500/15"
+                  >
+                    <Play className="h-3.5 w-3.5" /> Iniciar Nodo
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      onClick={() => {
+                        onNodeAction(activeNodeMenu, "suspend");
+                        setNodeMenu(null);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-amber-300 hover:bg-amber-500/15"
+                    >
+                      <Pause className="h-3.5 w-3.5" /> Suspender Nodo
+                    </button>
+                    <button
+                      onClick={() => {
+                        onNodeAction(activeNodeMenu, "reload");
+                        setNodeMenu(null);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-amber-300 hover:bg-amber-500/15"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" /> Reiniciar (Reload)
+                    </button>
+                    <button
+                      onClick={() => {
+                        onNodeAction(activeNodeMenu, "stop");
+                        setNodeMenu(null);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-rose-300 hover:bg-rose-500/15"
+                    >
+                      <Square className="h-3.5 w-3.5" /> Detener Nodo
+                    </button>
+                  </>
+                )}
+                <div className="my-1 border-t border-slate-800" />
+                <button
+                  onClick={() => {
+                    onNodeAction(activeNodeMenu, "delete");
+                    setNodeMenu(null);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left font-semibold text-rose-400 hover:bg-rose-500/20"
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Eliminar Nodo de GNS3
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -1111,10 +1833,10 @@ export function Gns3StudioCanvas({
           <div
             onClick={(e) => e.stopPropagation()}
             style={{ left: linkMenu.x, top: linkMenu.y }}
-            className="absolute z-40 w-56 rounded-xl border border-slate-700 bg-[#0a101d]/95 shadow-2xl backdrop-blur-md overflow-hidden text-xs"
+            className="absolute z-40 w-64 rounded-xl border border-slate-700 bg-[#0a101d]/95 shadow-2xl backdrop-blur-md overflow-hidden text-xs"
           >
             <div className="border-b border-slate-800 bg-[#060911] px-3 py-2 font-mono text-[11px] font-bold text-white truncate">
-              {activeLinkMenu.a}:{activeLinkMenu.aPortLabel} ↔ {activeLinkMenu.b}:{activeLinkMenu.bPortLabel}
+              {activeLinkMenu.a}:{activeLinkMenu.aPortName || activeLinkMenu.aPortLabel} ↔ {activeLinkMenu.b}:{activeLinkMenu.bPortName || activeLinkMenu.bPortLabel}
             </div>
             <div className="p-1.5 space-y-0.5">
               {!activeLinkMenu.capturing ? (
@@ -1149,6 +1871,25 @@ export function Gns3StudioCanvas({
                   </button>
                 </>
               )}
+              <button
+                onClick={() => {
+                  onLinkAction(activeLinkMenu, "suspend_toggle");
+                  setLinkMenu(null);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-amber-300 hover:bg-amber-500/15"
+              >
+                {activeLinkMenu.suspend ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+                {activeLinkMenu.suspend ? "Reanudar Enlace (Up)" : "Suspender Enlace (Down)"}
+              </button>
+              <button
+                onClick={() => {
+                  onLinkAction(activeLinkMenu, "configure_filters");
+                  setLinkMenu(null);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-purple-300 hover:bg-purple-500/15"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" /> Filtros de Paquetes (Delay/Loss)...
+              </button>
               <div className="my-1 border-t border-slate-800" />
               <button
                 onClick={() => {
@@ -1160,6 +1901,53 @@ export function Gns3StudioCanvas({
                 <Trash2 className="h-3.5 w-3.5" /> Eliminar Enlace
               </button>
             </div>
+          </div>
+        )}
+
+        {/* Drawing Right-Click Context Menu */}
+        {drawingMenu && activeDrawingMenu && (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ left: drawingMenu.x, top: drawingMenu.y }}
+            className="absolute z-40 w-52 rounded-xl border border-slate-700 bg-[#0a101d]/95 shadow-2xl backdrop-blur-md overflow-hidden text-xs p-1.5 space-y-0.5"
+          >
+            <button
+              onClick={() => {
+                onUpdateDrawing(activeDrawingMenu.drawingId, { z: (activeDrawingMenu.z ?? 1) + 1 });
+                setDrawingMenu(null);
+              }}
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-slate-200 hover:bg-slate-800"
+            >
+              <ArrowUp className="h-3.5 w-3.5" /> Traer al Frente (+Capa)
+            </button>
+            <button
+              onClick={() => {
+                onUpdateDrawing(activeDrawingMenu.drawingId, { z: Math.max(-5, (activeDrawingMenu.z ?? 1) - 1) });
+                setDrawingMenu(null);
+              }}
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-slate-200 hover:bg-slate-800"
+            >
+              <ArrowDown className="h-3.5 w-3.5" /> Enviar Atrás (-Capa)
+            </button>
+            <button
+              onClick={() => {
+                onUpdateDrawing(activeDrawingMenu.drawingId, { locked: !activeDrawingMenu.locked });
+                setDrawingMenu(null);
+              }}
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-amber-300 hover:bg-amber-500/15"
+            >
+              {activeDrawingMenu.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+              {activeDrawingMenu.locked ? "Desbloquear Dibujo" : "Bloquear Dibujo"}
+            </button>
+            <button
+              onClick={() => {
+                onDeleteDrawing(activeDrawingMenu.drawingId);
+                setDrawingMenu(null);
+              }}
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left font-semibold text-rose-400 hover:bg-rose-500/20"
+            >
+              <Trash2 className="h-3.5 w-3.5" /> Eliminar Dibujo
+            </button>
           </div>
         )}
       </div>

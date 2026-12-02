@@ -34,7 +34,9 @@ export interface MappedNodePort {
   portNumber: number;
   name: string;
   shortName: string;
+  linkType?: string;
   linkId?: string;
+  linkSuspended?: boolean;
   peerNodeName?: string;
   peerPortName?: string;
 }
@@ -198,27 +200,52 @@ export function evaluateTemplatesCatalog(
   return { catalog, unregisteredImages };
 }
 
+export function resolveNodePortLabel(
+  node: GNS3Node | undefined,
+  adapterNumber: number,
+  portNumber: number,
+  fallbackText?: string
+): string {
+  if (node && Array.isArray(node.ports)) {
+    const found = node.ports.find(
+      (p) => p.adapter_number === adapterNumber && p.port_number === portNumber
+    );
+    if (found) {
+      return found.name || found.short_name || fallbackText || `e${adapterNumber}/${portNumber}`;
+    }
+  }
+  return fallbackText || `e${adapterNumber}/${portNumber}`;
+}
+
 export function mapNodePortsWithLinks(
   node: GNS3Node,
   links: any[],
-  nodeNameById: Map<string, string>
+  nodeNameById: Map<string, string>,
+  nodeById?: Map<string, GNS3Node>
 ): MappedNodePort[] {
-  const linkLookup = new Map<string, { linkId: string; peerNodeName: string; peerPortName: string }>();
+  const linkLookup = new Map<
+    string,
+    { linkId: string; linkSuspended: boolean; peerNodeName: string; peerPortName: string }
+  >();
 
   for (const lk of links || []) {
     if (!Array.isArray(lk.nodes) || lk.nodes.length < 2) continue;
     const [a, b] = lk.nodes;
     if (a.node_id === node.node_id) {
+      const peerNode = nodeById?.get(b.node_id);
       linkLookup.set(`${a.adapter_number}:${a.port_number}`, {
         linkId: lk.link_id,
-        peerNodeName: nodeNameById.get(b.node_id) || b.node_id,
-        peerPortName: b.label?.text || `${b.adapter_number}/${b.port_number}`,
+        linkSuspended: !!lk.suspend,
+        peerNodeName: nodeNameById.get(b.node_id) || peerNode?.name || b.node_id,
+        peerPortName: resolveNodePortLabel(peerNode, b.adapter_number, b.port_number, b.label?.text),
       });
     } else if (b.node_id === node.node_id) {
+      const peerNode = nodeById?.get(a.node_id);
       linkLookup.set(`${b.adapter_number}:${b.port_number}`, {
         linkId: lk.link_id,
-        peerNodeName: nodeNameById.get(a.node_id) || a.node_id,
-        peerPortName: a.label?.text || `${a.adapter_number}/${a.port_number}`,
+        linkSuspended: !!lk.suspend,
+        peerNodeName: nodeNameById.get(a.node_id) || peerNode?.name || a.node_id,
+        peerPortName: resolveNodePortLabel(peerNode, a.adapter_number, a.port_number, a.label?.text),
       });
     }
   }
@@ -226,13 +253,17 @@ export function mapNodePortsWithLinks(
   const rawPorts = Array.isArray(node.ports) ? node.ports : [];
   return rawPorts.map((p, idx) => {
     const conn = linkLookup.get(`${p.adapter_number}:${p.port_number}`);
+    const realName = p.name || p.short_name || `Port ${idx}`;
+    const realShort = p.short_name || p.name || `p${idx}`;
     return {
       logicalIndex: idx,
       adapterNumber: p.adapter_number,
       portNumber: p.port_number,
-      name: p.name || `Port ${idx}`,
-      shortName: p.short_name || p.name || `p${idx}`,
+      name: realName,
+      shortName: realShort,
+      linkType: p.link_type,
       linkId: conn?.linkId,
+      linkSuspended: conn?.linkSuspended,
       peerNodeName: conn?.peerNodeName,
       peerPortName: conn?.peerPortName,
     };

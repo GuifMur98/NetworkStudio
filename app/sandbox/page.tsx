@@ -7,14 +7,20 @@ import {
   Box,
   Cable,
   Check,
+  CheckSquare,
+  Circle,
   Copy,
+  CopyPlus,
   Cpu,
   Download,
   ExternalLink,
   FolderPlus,
   Grid,
+  Hand,
   HardDrive,
   Layers,
+  Lock,
+  Minus,
   MonitorUp,
   MousePointer,
   Pause,
@@ -27,24 +33,32 @@ import {
   Server,
   Settings2,
   Shield,
+  SlidersHorizontal,
   Square,
   StickyNote,
   Tag,
   Terminal,
   Trash2,
+  Unlock,
+  Upload,
   WifiOff,
   X,
 } from "lucide-react";
 import {
   Gns3StudioCanvas,
+  type BatchNodeAction,
   type CanvasToolMode,
+  type SingleNodeAction,
   type StudioDrawing,
   type StudioLink,
+  type StudioLinkAction,
+  type StudioLinkFilters,
   type StudioNode,
 } from "@/components/Gns3StudioCanvas";
 import { ConsoleTerminalModal, type ConsoleTarget } from "@/components/ConsoleTerminalModal";
 import { PacketCapturePanel, type CaptureTarget } from "@/components/PacketCapturePanel";
 import { NodeConfigureModal } from "@/components/NodeConfigureModal";
+import { LinkFiltersModal } from "@/components/LinkFiltersModal";
 import { launchExternalConsole } from "@/lib/external-console";
 import type {
   CatalogTemplateItem,
@@ -128,12 +142,16 @@ export default function SandboxPage() {
   // Toolbars & UI State
   const [toolMode, setToolMode] = useState<CanvasToolMode>("select");
   const [snapToGrid, setSnapToGrid] = useState(true);
+  const [showGrid, setShowGrid] = useState(true);
   const [showInterfaceLabels, setShowInterfaceLabels] = useState(true);
   const [categoryFilter, setCategoryFilter] = useState<"all" | "router" | "switch" | "firewall" | "guest">("all");
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>([]);
   const [selectedLinkId, setSelectedLinkId] = useState<string | null>(null);
   const [rightTab, setRightTab] = useState<"inspector" | "consoles" | "saved">("inspector");
+  const [computes, setComputes] = useState<
+    { computeId: string; name: string; connected: boolean; cpuUsage: number | null; memoryUsage: number | null }[]
+  >([]);
 
   // Modals & Busy Flags
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -146,10 +164,11 @@ export default function SandboxPage() {
   const [registeringImg, setRegisteringImg] = useState<string | null>(null);
   const [copiedPort, setCopiedPort] = useState<number | null>(null);
 
-  // Console, Configure & PCAP Modals
+  // Console, Configure, Filters & PCAP Modals
   const [consoleTarget, setConsoleTarget] = useState<ConsoleTarget | null>(null);
   const [captureTarget, setCaptureTarget] = useState<CaptureTarget | null>(null);
   const [configNodeId, setConfigNodeId] = useState<string | null>(null);
+  const [filterLinkId, setFilterLinkId] = useState<string | null>(null);
 
   // Node Rename / Edit form
   const [editNodeName, setEditNodeName] = useState("");
@@ -226,6 +245,7 @@ export default function SandboxPage() {
       const data = await res.json();
       if (!res.ok || data.error) throw new Error(data.error || "No se pudo abrir el proyecto");
       if (Array.isArray(data.projects)) setProjects(data.projects);
+      if (Array.isArray(data.computes)) setComputes(data.computes);
       const snap = data.snapshot;
       if (snap) {
         setActiveProjectId(snap.projectId);
@@ -246,14 +266,24 @@ export default function SandboxPage() {
     loadSavedTopologies();
   }, [loadCatalogAndProjects, loadSavedTopologies]);
 
+  const selectedNodes = useMemo(
+    () => nodes.filter((n) => selectedNodeIds.includes(n.nodeId)),
+    [nodes, selectedNodeIds]
+  );
+
   const selectedNode = useMemo(
-    () => nodes.find((n) => n.nodeId === selectedNodeId) || null,
-    [nodes, selectedNodeId]
+    () => (selectedNodes.length === 1 ? selectedNodes[0] : null),
+    [selectedNodes]
   );
 
   const selectedLink = useMemo(
     () => links.find((l) => l.linkId === selectedLinkId) || null,
     [links, selectedLinkId]
+  );
+
+  const filterModalLink = useMemo(
+    () => links.find((l) => l.linkId === filterLinkId) || null,
+    [links, filterLinkId]
   );
 
   useEffect(() => {
@@ -313,7 +343,7 @@ export default function SandboxPage() {
           ports,
         },
       ]);
-      setSelectedNodeId(draftId);
+      setSelectedNodeIds([draftId]);
       return;
     }
 
@@ -336,7 +366,7 @@ export default function SandboxPage() {
       const data = await res.json();
       if (!res.ok || data.error) throw new Error(data.error || "Error añadiendo nodo");
       await openProjectSnapshot(pid);
-      if (data.node?.node_id) setSelectedNodeId(data.node.node_id);
+      if (data.node?.node_id) setSelectedNodeIds([data.node.node_id]);
       showToast(`Nodo "${data.node?.name || tpl.name}" añadido en (${x}, ${y}).`);
     } catch (e: any) {
       setErrorMsg(e.message);
@@ -352,14 +382,26 @@ export default function SandboxPage() {
     }
   };
 
-  const handleMoveNode = async (nodeId: string, x: number, y: number) => {
-    setNodes((prev) => prev.map((n) => (n.nodeId === nodeId ? { ...n, x, y } : n)));
-    if (!gns3Online || !activeProjectId || nodeId.startsWith("draft-")) return;
+  const handleMoveNodes = async (updates: { nodeId: string; x: number; y: number }[]) => {
+    if (updates.length === 0) return;
+    const updMap = new Map(updates.map((u) => [u.nodeId, u]));
+    setNodes((prev) =>
+      prev.map((n) => {
+        const u = updMap.get(n.nodeId);
+        return u ? { ...n, x: u.x, y: u.y } : n;
+      })
+    );
+    const persistList = updates.filter((u) => !u.nodeId.startsWith("draft-"));
+    if (!gns3Online || !activeProjectId || persistList.length === 0) return;
     try {
       await fetch("/api/gns3/studio", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "update_node", projectId: activeProjectId, nodeId, x, y }),
+        body: JSON.stringify({
+          action: "move_nodes",
+          projectId: activeProjectId,
+          updates: persistList,
+        }),
       });
     } catch {}
   };
@@ -417,15 +459,12 @@ export default function SandboxPage() {
     }
   };
 
-  const handleNodeAction = async (
-    node: StudioNode,
-    action: "start" | "stop" | "reload" | "suspend" | "delete"
-  ) => {
+  const handleNodeAction = async (node: StudioNode, action: SingleNodeAction) => {
     if (!gns3Online || !activeProjectId) {
       if (action === "delete") {
         setNodes((prev) => prev.filter((n) => n.nodeId !== node.nodeId));
         setLinks((prev) => prev.filter((l) => l.aNodeId !== node.nodeId && l.bNodeId !== node.nodeId));
-        if (selectedNodeId === node.nodeId) setSelectedNodeId(null);
+        setSelectedNodeIds((prev) => prev.filter((id) => id !== node.nodeId));
       }
       return;
     }
@@ -441,9 +480,36 @@ export default function SandboxPage() {
         });
         const d = await res.json();
         if (!res.ok || d.error) throw new Error(d.error);
-        if (selectedNodeId === node.nodeId) setSelectedNodeId(null);
+        setSelectedNodeIds((prev) => prev.filter((id) => id !== node.nodeId));
         await openProjectSnapshot(activeProjectId);
         showToast(`Nodo "${node.name}" eliminado.`);
+      } else if (action === "duplicate") {
+        const res = await fetch("/api/gns3/studio", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "duplicate_node", projectId: activeProjectId, nodeId: node.nodeId }),
+        });
+        const d = await res.json();
+        if (!res.ok || d.error) throw new Error(d.error);
+        await openProjectSnapshot(activeProjectId);
+        showToast(`Nodo "${node.name}" duplicado.`);
+      } else if (action === "lock" || action === "unlock" || action === "raise" || action === "lower") {
+        const patch: Record<string, any> =
+          action === "lock"
+            ? { locked: true }
+            : action === "unlock"
+            ? { locked: false }
+            : action === "raise"
+            ? { z: (node.z ?? 1) + 1 }
+            : { z: Math.max(-5, (node.z ?? 1) - 1) };
+        const res = await fetch("/api/gns3/studio", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "update_node", projectId: activeProjectId, nodeId: node.nodeId, ...patch }),
+        });
+        const d = await res.json();
+        if (!res.ok || d.error) throw new Error(d.error);
+        await openProjectSnapshot(activeProjectId);
       } else {
         const res = await fetch("/api/gns3/node", {
           method: "POST",
@@ -461,10 +527,75 @@ export default function SandboxPage() {
     }
   };
 
-  const handleLinkAction = async (
-    link: StudioLink,
-    action: "start_capture" | "stop_capture" | "open_capture" | "delete"
-  ) => {
+  const handleBatchNodeAction = async (nodeIds: string[], action: BatchNodeAction) => {
+    if (nodeIds.length === 0) return;
+
+    if (action === "delete" && nodeIds.length > 1) {
+      if (!window.confirm(`¿Eliminar los ${nodeIds.length} nodos seleccionados de GNS3?`)) return;
+    }
+
+    if (action === "align_h" || action === "align_v" || action === "distribute_h") {
+      const targets = nodes.filter((n) => nodeIds.includes(n.nodeId) && !n.locked);
+      if (targets.length < 2) return;
+      let updates: { nodeId: string; x: number; y: number }[] = [];
+      if (action === "align_h") {
+        const avgY = Math.round(targets.reduce((acc, n) => acc + n.y, 0) / targets.length / 20) * 20;
+        updates = targets.map((n) => ({ nodeId: n.nodeId, x: n.x, y: avgY }));
+      } else if (action === "align_v") {
+        const avgX = Math.round(targets.reduce((acc, n) => acc + n.x, 0) / targets.length / 20) * 20;
+        updates = targets.map((n) => ({ nodeId: n.nodeId, x: avgX, y: n.y }));
+      } else {
+        const sorted = [...targets].sort((a, b) => a.x - b.x);
+        const startX = sorted[0].x;
+        const avgY = Math.round(sorted.reduce((acc, n) => acc + n.y, 0) / sorted.length / 20) * 20;
+        updates = sorted.map((n, idx) => ({ nodeId: n.nodeId, x: startX + idx * 160, y: avgY }));
+      }
+      await handleMoveNodes(updates);
+      showToast(`Alineación aplicada a ${updates.length} nodos.`);
+      return;
+    }
+
+    if (!gns3Online || !activeProjectId) {
+      if (action === "delete") {
+        const delSet = new Set(nodeIds);
+        setNodes((prev) => prev.filter((n) => !delSet.has(n.nodeId)));
+        setLinks((prev) => prev.filter((l) => !delSet.has(l.aNodeId) && !delSet.has(l.bNodeId)));
+        setSelectedNodeIds([]);
+      }
+      return;
+    }
+
+    setBusyAction(`Ejecutando ${action} en ${nodeIds.length} nodos...`);
+    setErrorMsg(null);
+    try {
+      const res = await fetch("/api/gns3/studio", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: action === "duplicate" ? "duplicate_node" : "batch_node_action",
+          projectId: activeProjectId,
+          nodeIds,
+          nodeAction: action,
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok || d.error) throw new Error(d.error);
+      if (action === "delete") setSelectedNodeIds([]);
+      await openProjectSnapshot(activeProjectId);
+      showToast(`Acción "${action}" aplicada a ${nodeIds.length} nodos.`);
+    } catch (e: any) {
+      setErrorMsg(e.message);
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleLinkAction = async (link: StudioLink, action: StudioLinkAction) => {
+    if (action === "configure_filters") {
+      setFilterLinkId(link.linkId);
+      return;
+    }
+
     if (!activeProjectId) {
       if (action === "delete") {
         setLinks((prev) => prev.filter((l) => l.linkId !== link.linkId));
@@ -472,14 +603,20 @@ export default function SandboxPage() {
       return;
     }
 
-    const label = `${link.a} (${link.aPortLabel}) ↔ ${link.b} (${link.bPortLabel})`;
+    const label = `${link.a} (${link.aPortName || link.aPortLabel}) ↔ ${link.b} (${link.bPortName || link.bPortLabel})`;
 
     if (action === "open_capture") {
       setCaptureTarget({ projectId: activeProjectId, linkId: link.linkId, label, capturing: !!link.capturing });
       return;
     }
 
-    setBusyAction(action === "delete" ? "Eliminando enlace..." : "Actualizando captura...");
+    setBusyAction(
+      action === "delete"
+        ? "Eliminando enlace..."
+        : action === "suspend_toggle"
+        ? "Actualizando estado de enlace..."
+        : "Actualizando captura..."
+    );
     setErrorMsg(null);
     try {
       if (action === "delete") {
@@ -493,6 +630,21 @@ export default function SandboxPage() {
         if (selectedLinkId === link.linkId) setSelectedLinkId(null);
         await openProjectSnapshot(activeProjectId);
         showToast("Enlace eliminado.");
+      } else if (action === "suspend_toggle") {
+        const res = await fetch("/api/gns3/studio", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "update_link",
+            projectId: activeProjectId,
+            linkId: link.linkId,
+            suspend: !link.suspend,
+          }),
+        });
+        const d = await res.json();
+        if (!res.ok || d.error) throw new Error(d.error);
+        await openProjectSnapshot(activeProjectId);
+        showToast(link.suspend ? "Enlace reanudado (Up)." : "Enlace suspendido (Link Down).");
       } else {
         const res = await fetch("/api/gns3/capture", {
           method: "POST",
@@ -514,6 +666,33 @@ export default function SandboxPage() {
       }
     } catch (e: any) {
       setErrorMsg(e.message);
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleSaveLinkFilters = async (
+    linkId: string,
+    payload: { suspend?: boolean; filters?: StudioLinkFilters }
+  ) => {
+    if (!activeProjectId || !gns3Online) return;
+    setBusyAction("Aplicando filtros de enlace...");
+    setErrorMsg(null);
+    try {
+      const res = await fetch("/api/gns3/studio", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "update_link",
+          projectId: activeProjectId,
+          linkId,
+          ...payload,
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok || d.error) throw new Error(d.error || "Error aplicando filtros al enlace");
+      await openProjectSnapshot(activeProjectId);
+      showToast("Filtros y estado del enlace aplicados en GNS3.");
     } finally {
       setBusyAction(null);
     }
@@ -553,8 +732,12 @@ export default function SandboxPage() {
       name: string;
       consoleType: string;
       consoleAutoStart: boolean;
+      symbol?: string;
+      locked?: boolean;
+      z?: number;
       x: number;
       y: number;
+      customAdapters?: any[];
       properties?: Record<string, any>;
     }
   ) => {
@@ -617,9 +800,21 @@ export default function SandboxPage() {
     }
   };
 
-  const handleGlobalPower = async (action: "start_all" | "stop_all") => {
+  const handleGlobalPower = async (action: "start_all" | "stop_all" | "suspend_all" | "reload_all") => {
     if (!activeProjectId || !gns3Online) return;
-    setBusyAction(action === "start_all" ? "Encendiendo topología..." : "Apagando topología...");
+    const labels: Record<typeof action, string> = {
+      start_all: "Encendiendo topología...",
+      stop_all: "Apagando topología...",
+      suspend_all: "Suspendiendo nodos...",
+      reload_all: "Reiniciando nodos...",
+    };
+    const doneMsgs: Record<typeof action, string> = {
+      start_all: "Todos los nodos iniciados.",
+      stop_all: "Todos los nodos detenidos.",
+      suspend_all: "Todos los nodos suspendidos.",
+      reload_all: "Todos los nodos reiniciados.",
+    };
+    setBusyAction(labels[action]);
     setErrorMsg(null);
     try {
       const res = await fetch("/api/gns3/projects", {
@@ -630,9 +825,54 @@ export default function SandboxPage() {
       const d = await res.json();
       if (!res.ok || d.error) throw new Error(d.error);
       await openProjectSnapshot(activeProjectId);
-      showToast(action === "start_all" ? "Todos los nodos iniciados." : "Todos los nodos detenidos.");
+      showToast(doneMsgs[action]);
     } catch (e: any) {
       setErrorMsg(e.message);
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleDuplicateProject = async () => {
+    if (!activeProjectId || !gns3Online) return;
+    const suggested = `${activeProjectName}-copia`;
+    const newName = window.prompt("Nombre para el proyecto clonado:", suggested);
+    if (!newName || !newName.trim()) return;
+    setBusyAction("Clonando proyecto...");
+    setErrorMsg(null);
+    try {
+      const res = await fetch("/api/gns3/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "duplicate", projectId: activeProjectId, name: newName.trim() }),
+      });
+      const d = await res.json();
+      if (!res.ok || d.error) throw new Error(d.error);
+      await loadCatalogAndProjects(d.project.project_id);
+      showToast(`Proyecto clonado como "${d.project.name}".`);
+    } catch (e: any) {
+      setErrorMsg(e.message);
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleImportProjectFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !gns3Online) return;
+    setBusyAction(`Importando ${file.name}...`);
+    setErrorMsg(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/gns3/projects", { method: "POST", body: fd });
+      const d = await res.json();
+      if (!res.ok || d.error) throw new Error(d.error || "Error importando .gns3project");
+      await loadCatalogAndProjects(d.project.project_id);
+      showToast(`Proyecto "${d.project.name}" importado en GNS3.`);
+    } catch (err: any) {
+      setErrorMsg(err.message);
     } finally {
       setBusyAction(null);
     }
@@ -700,7 +940,7 @@ export default function SandboxPage() {
       const res = await fetch(url, { method: "DELETE" });
       const d = await res.json();
       if (!res.ok || d.error) throw new Error(d.error);
-      setSelectedNodeId(null);
+      setSelectedNodeIds([]);
       setSelectedLinkId(null);
       await loadCatalogAndProjects();
       showToast(`Proyecto "${activeProjectName}" eliminado.`);
@@ -856,7 +1096,7 @@ export default function SandboxPage() {
                 <select
                   value={activeProjectId}
                   onChange={(e) => openProjectSnapshot(e.target.value)}
-                  className="rounded-xl border border-slate-700 bg-[#05080f] px-3 py-1.5 font-mono text-xs text-white focus:border-signal focus:outline-none max-w-[260px]"
+                  className="rounded-xl border border-slate-700 bg-[#05080f] px-3 py-1.5 font-mono text-xs text-white focus:border-signal focus:outline-none max-w-[240px]"
                   aria-label="Proyecto GNS3 activo"
                 >
                   {projects.length === 0 && <option value="">Sin proyectos en GNS3</option>}
@@ -870,15 +1110,35 @@ export default function SandboxPage() {
                 <button
                   type="button"
                   onClick={() => setShowNewProjectModal(true)}
-                  className="inline-flex items-center gap-1 rounded-xl bg-signal px-3 py-1.5 text-xs font-bold text-ink-950 hover:bg-signal-dim transition"
+                  className="inline-flex items-center gap-1 rounded-xl bg-signal px-2.5 py-1.5 text-xs font-bold text-ink-950 hover:bg-signal-dim transition"
                 >
                   <FolderPlus className="h-3.5 w-3.5" /> Nuevo
                 </button>
 
+                {activeProjectId && (
+                  <button
+                    type="button"
+                    onClick={handleDuplicateProject}
+                    disabled={!!busyAction}
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-[#05080f] px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-signal hover:text-signal transition"
+                    title="Clonar proyecto actual (Guardar Como)"
+                  >
+                    <CopyPlus className="h-3.5 w-3.5" /> Clonar
+                  </button>
+                )}
+
+                <label
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-[#05080f] px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-signal hover:text-signal transition cursor-pointer"
+                  title="Importar proyecto .gns3project desde PC"
+                >
+                  <Upload className="h-3.5 w-3.5" /> Importar
+                  <input type="file" accept=".gns3project" onChange={handleImportProjectFile} className="hidden" />
+                </label>
+
                 <button
                   type="button"
                   onClick={() => setShowPresetsModal(true)}
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-[#05080f] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-signal hover:text-signal transition"
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-[#05080f] px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-signal hover:text-signal transition"
                 >
                   <Layers className="h-3.5 w-3.5" /> Plantillas Rápidas
                 </button>
@@ -892,11 +1152,23 @@ export default function SandboxPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
+            {gns3Online && computes.length > 0 && computes[0] && (
+              <div
+                className="hidden 2xl:inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-[#05080f] px-2.5 py-1.5 font-mono text-[10px] text-slate-300"
+                title="Uso en tiempo real del servidor GNS3 (Computes)"
+              >
+                <Cpu className="h-3 w-3 text-signal" />
+                <span>{computes[0].name}:</span>
+                <span className="text-emerald-300">CPU {computes[0].cpuUsage ?? "-"}%</span>
+                <span className="text-sky-300">RAM {computes[0].memoryUsage ?? "-"}%</span>
+              </div>
+            )}
+
             <button
               type="button"
               onClick={handleSaveSnapshotToSqlite}
               disabled={nodes.length === 0 || !!busyAction}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 transition disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 transition disabled:opacity-40"
               title="Guardar copia en SQLite"
             >
               <Save className="h-3.5 w-3.5" /> Guardar
@@ -906,17 +1178,17 @@ export default function SandboxPage() {
               <>
                 <a
                   href={`/api/gns3/projects?projectId=${encodeURIComponent(activeProjectId)}&export=1`}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-[#05080f] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-signal hover:text-signal transition"
-                  title="Descargar backup portable .gns3project"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-[#05080f] px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-signal hover:text-signal transition"
+                  title="Exportar proyecto portable .gns3project"
                 >
-                  <Download className="h-3.5 w-3.5" /> .gns3project
+                  <Download className="h-3.5 w-3.5" /> Exportar
                 </a>
 
                 <a
                   href={webProjectUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-[#05080f] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-signal hover:text-signal transition"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-[#05080f] px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-signal hover:text-signal transition"
                 >
                   <ExternalLink className="h-3.5 w-3.5" /> Web UI
                 </a>
@@ -935,65 +1207,139 @@ export default function SandboxPage() {
           </div>
         </div>
 
-        {/* Second Row: Tool Switcher & Power Controls */}
+        {/* Second Row: Full GNS3 Drawing Tools, Canvas Options & Power Controls */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-2.5">
           <div className="flex flex-wrap items-center gap-1.5">
-            <div className="flex rounded-xl border border-slate-800 bg-[#05080f] p-0.5 text-xs font-semibold">
+            <div className="flex flex-wrap rounded-xl border border-slate-800 bg-[#05080f] p-0.5 text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => setToolMode("select")}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 transition ${
                   toolMode === "select" ? "bg-signal text-ink-950 font-bold" : "text-slate-300 hover:text-white"
                 }`}
+                title="Seleccionar / Caja Múltiple / Arrastrar Nodos"
               >
                 <MousePointer className="h-3.5 w-3.5" /> Puntero
               </button>
               <button
                 type="button"
+                onClick={() => setToolMode("pan")}
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 transition ${
+                  toolMode === "pan" ? "bg-sky-400 text-ink-950 font-bold" : "text-slate-300 hover:text-white"
+                }`}
+                title="Desplazar Lienzo (Mano)"
+              >
+                <Hand className="h-3.5 w-3.5" /> Mano
+              </button>
+              <button
+                type="button"
                 onClick={() => setToolMode("connect")}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 transition ${
                   toolMode === "connect" ? "bg-amber-400 text-ink-950 font-bold" : "text-slate-300 hover:text-white"
                 }`}
+                title="Añadir Enlace entre Interfaces"
               >
                 <Cable className="h-3.5 w-3.5" /> Cablear
               </button>
               <button
                 type="button"
                 onClick={() => setToolMode("note")}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+                className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 transition ${
                   toolMode === "note" ? "bg-indigo-400 text-ink-950 font-bold" : "text-slate-300 hover:text-white"
                 }`}
+                title="Añadir Nota de Texto"
               >
                 <StickyNote className="h-3.5 w-3.5" /> Nota
+              </button>
+              <button
+                type="button"
+                onClick={() => setToolMode("rect")}
+                className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 transition ${
+                  toolMode === "rect" ? "bg-indigo-400 text-ink-950 font-bold" : "text-slate-300 hover:text-white"
+                }`}
+                title="Dibujar Rectángulo / Zona VLAN"
+              >
+                <Square className="h-3 w-3" /> Zona
+              </button>
+              <button
+                type="button"
+                onClick={() => setToolMode("ellipse")}
+                className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 transition ${
+                  toolMode === "ellipse" ? "bg-indigo-400 text-ink-950 font-bold" : "text-slate-300 hover:text-white"
+                }`}
+                title="Dibujar Elipse"
+              >
+                <Circle className="h-3 w-3" /> Elipse
+              </button>
+              <button
+                type="button"
+                onClick={() => setToolMode("line")}
+                className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 transition ${
+                  toolMode === "line" ? "bg-indigo-400 text-ink-950 font-bold" : "text-slate-300 hover:text-white"
+                }`}
+                title="Dibujar Línea Separadora"
+              >
+                <Minus className="h-3.5 w-3.5" /> Línea
               </button>
             </div>
 
             <button
               type="button"
-              onClick={() => setSnapToGrid((s) => !s)}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 font-mono text-[11px] transition ${
-                snapToGrid
+              onClick={() => setShowGrid((s) => !s)}
+              className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 font-mono text-[11px] transition ${
+                showGrid
                   ? "border-signal/50 bg-signal/15 text-signal"
                   : "border-slate-800 bg-[#05080f] text-slate-400"
               }`}
+              title="Mostrar/ocultar cuadrícula de fondo"
             >
-              <Grid className="h-3.5 w-3.5" /> Grid 20px
+              <Grid className="h-3.5 w-3.5" /> Grid
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSnapToGrid((s) => !s)}
+              className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 font-mono text-[11px] transition ${
+                snapToGrid
+                  ? "border-emerald-500/45 bg-emerald-500/10 text-emerald-300"
+                  : "border-slate-800 bg-[#05080f] text-slate-400"
+              }`}
+              title="Ajuste magnético a 20px (Snap to Grid)"
+            >
+              Snap 20px
             </button>
 
             <button
               type="button"
               onClick={() => setShowInterfaceLabels((v) => !v)}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 font-mono text-[11px] transition ${
+              className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 font-mono text-[11px] transition ${
                 showInterfaceLabels
                   ? "border-signal/50 bg-signal/15 text-signal"
                   : "border-slate-800 bg-[#05080f] text-slate-400"
               }`}
+              title="Mostrar/ocultar etiquetas reales de interfaces"
             >
               <Tag className="h-3.5 w-3.5" /> Interfaces
             </button>
+
+            {nodes.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setSelectedNodeIds((prev) =>
+                    prev.length === nodes.length ? [] : nodes.map((n) => n.nodeId)
+                  )
+                }
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-[#05080f] px-2.5 py-1.5 font-mono text-[11px] text-slate-300 hover:border-signal hover:text-signal transition"
+                title="Seleccionar todos / Deseleccionar (Ctrl+A)"
+              >
+                <CheckSquare className="h-3.5 w-3.5" />{" "}
+                {selectedNodeIds.length === nodes.length ? "Deselec." : `Todos (${nodes.length})`}
+              </button>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {busyAction && (
               <span className="font-mono text-[11px] text-signal animate-pulse">
                 {busyAction}
@@ -1005,29 +1351,56 @@ export default function SandboxPage() {
                   type="button"
                   onClick={() => handleGlobalPower("start_all")}
                   disabled={!!busyAction || nodes.length === 0}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 px-3 py-1.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/30 transition disabled:opacity-40"
+                  className="inline-flex items-center gap-1 rounded-xl bg-emerald-500/20 border border-emerald-500/40 px-2.5 py-1.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/30 transition disabled:opacity-40"
                 >
-                  <Play className="h-3.5 w-3.5 fill-current" /> Iniciar Todos
+                  <Play className="h-3.5 w-3.5 fill-current" /> Iniciar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleGlobalPower("suspend_all")}
+                  disabled={!!busyAction || nodes.length === 0}
+                  className="inline-flex items-center gap-1 rounded-xl bg-amber-500/10 border border-amber-500/35 px-2.5 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/20 transition disabled:opacity-40"
+                  title="Suspender todos los nodos"
+                >
+                  <Pause className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleGlobalPower("reload_all")}
+                  disabled={!!busyAction || nodes.length === 0}
+                  className="inline-flex items-center gap-1 rounded-xl bg-amber-500/10 border border-amber-500/35 px-2.5 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/20 transition disabled:opacity-40"
+                  title="Reiniciar todos los nodos"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => handleGlobalPower("stop_all")}
                   disabled={!!busyAction || nodes.length === 0}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-rose-500/15 border border-rose-500/40 px-3 py-1.5 text-xs font-bold text-rose-300 hover:bg-rose-500/25 transition disabled:opacity-40"
+                  className="inline-flex items-center gap-1 rounded-xl bg-rose-500/15 border border-rose-500/40 px-2.5 py-1.5 text-xs font-bold text-rose-300 hover:bg-rose-500/25 transition disabled:opacity-40"
                 >
-                  <Square className="h-3.5 w-3.5" /> Apagar Todos
+                  <Square className="h-3.5 w-3.5" /> Apagar
                 </button>
+                {consoleTargets.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setConsoleTarget(consoleTargets[0])}
+                    className="inline-flex items-center gap-1 rounded-xl bg-signal/15 border border-signal/40 px-2.5 py-1.5 text-xs font-bold text-signal hover:bg-signal hover:text-ink-950 transition"
+                    title="Abrir Consola Multi-Tab para todos los equipos encendidos"
+                  >
+                    <Terminal className="h-3.5 w-3.5" /> Consolas ({consoleTargets.length})
+                  </button>
+                )}
               </>
             )}
             <button
               type="button"
               onClick={() => loadCatalogAndProjects(activeProjectId || undefined)}
               disabled={!!busyAction}
-              className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-[#05080f] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-signal hover:text-signal transition"
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-[#05080f] px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-signal hover:text-signal transition"
               title="Sincronizar con GNS3"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${busyAction ? "animate-spin" : ""}`} />
-              Sincronizar
             </button>
           </div>
         </div>
@@ -1178,26 +1551,46 @@ export default function SandboxPage() {
             drawings={drawings}
             toolMode={toolMode}
             snapToGrid={snapToGrid}
+            showGrid={showGrid}
             showInterfaceLabels={showInterfaceLabels}
-            selectedNodeId={selectedNodeId}
+            selectedNodeIds={selectedNodeIds}
             selectedLinkId={selectedLinkId}
             gns3Host={gns3Host}
-            onSelectNode={setSelectedNodeId}
+            onSelectNodes={setSelectedNodeIds}
             onSelectLink={setSelectedLinkId}
-            onMoveNode={handleMoveNode}
+            onMoveNodes={handleMoveNodes}
             onDropTemplate={handleDropTemplateId}
             onConnectPorts={handleConnectPorts}
-            onAddNote={async (text, x, y) => {
+            onAddDrawing={async (params) => {
               if (!activeProjectId || !gns3Online) {
-                setDrawings((prev) => [...prev, { drawingId: `dn-${Date.now()}`, x, y, text }]);
+                setDrawings((prev) => [...prev, { drawingId: `dn-${Date.now()}`, ...params }]);
                 return;
               }
               const res = await fetch("/api/gns3/studio", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ action: "add_drawing", projectId: activeProjectId, text, x, y }),
+                body: JSON.stringify({ action: "add_drawing", projectId: activeProjectId, ...params }),
               });
               if (res.ok) await openProjectSnapshot(activeProjectId);
+            }}
+            onUpdateDrawing={async (drawingId, payload) => {
+              if (!activeProjectId || !gns3Online) {
+                setDrawings((prev) =>
+                  prev.map((d) => (d.drawingId === drawingId ? { ...d, ...payload } : d))
+                );
+                return;
+              }
+              await fetch("/api/gns3/studio", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  action: "update_drawing",
+                  projectId: activeProjectId,
+                  drawingId,
+                  ...payload,
+                }),
+              });
+              await openProjectSnapshot(activeProjectId);
             }}
             onDeleteDrawing={async (drawingId) => {
               if (!activeProjectId || !gns3Online) {
@@ -1214,6 +1607,7 @@ export default function SandboxPage() {
             onOpenConsole={handleOpenConsole}
             onConfigureNode={(node) => setConfigNodeId(node.nodeId)}
             onNodeAction={handleNodeAction}
+            onBatchNodeAction={handleBatchNodeAction}
             onLinkAction={handleLinkAction}
           />
         </div>
@@ -1251,8 +1645,108 @@ export default function SandboxPage() {
           </div>
 
           {rightTab === "inspector" && (
-            <div className="space-y-3 max-h-[520px] overflow-y-auto pr-1 text-xs">
-              {selectedNode ? (
+            <div className="space-y-3 max-h-[540px] overflow-y-auto pr-1 text-xs">
+              {selectedNodes.length > 1 ? (
+                <div className="space-y-3 rounded-xl border border-signal/35 bg-[#05080f] p-3">
+                  <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                    <span className="font-mono font-bold text-signal">
+                      Selección Múltiple ({selectedNodes.length} nodos)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedNodeIds([])}
+                      className="text-[10px] font-mono text-slate-400 hover:text-white"
+                    >
+                      Limpiar
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => handleBatchNodeAction(selectedNodeIds, "start")}
+                      className="inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 py-1.5 font-bold text-emerald-300"
+                    >
+                      <Play className="h-3 w-3" /> Iniciar ({selectedNodes.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleBatchNodeAction(selectedNodeIds, "stop")}
+                      className="inline-flex items-center justify-center gap-1 rounded-lg bg-rose-500/15 border border-rose-500/40 py-1.5 font-bold text-rose-300"
+                    >
+                      <Square className="h-3 w-3" /> Detener ({selectedNodes.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleBatchNodeAction(selectedNodeIds, "suspend")}
+                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-amber-500/35 bg-amber-500/10 py-1.5 text-amber-300"
+                    >
+                      <Pause className="h-3 w-3" /> Suspender
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleBatchNodeAction(selectedNodeIds, "duplicate")}
+                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-sky-500/35 bg-sky-500/10 py-1.5 text-sky-300"
+                    >
+                      <CopyPlus className="h-3 w-3" /> Duplicar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleBatchNodeAction(selectedNodeIds, "align_h")}
+                      className="rounded-lg border border-slate-700 bg-ink-900 py-1.5 text-slate-200 hover:border-signal"
+                    >
+                      Alinear Horizontal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleBatchNodeAction(selectedNodeIds, "align_v")}
+                      className="rounded-lg border border-slate-700 bg-ink-900 py-1.5 text-slate-200 hover:border-signal"
+                    >
+                      Alinear Vertical
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleBatchNodeAction(selectedNodeIds, "distribute_h")}
+                      className="col-span-2 rounded-lg border border-slate-700 bg-ink-900 py-1.5 text-slate-200 hover:border-signal"
+                    >
+                      Distribuir Equitativamente en Fila
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleBatchNodeAction(selectedNodeIds, "lock")}
+                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-700 bg-ink-900 py-1.5 text-slate-300"
+                    >
+                      <Lock className="h-3 w-3" /> Fijar Todos
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleBatchNodeAction(selectedNodeIds, "unlock")}
+                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-700 bg-ink-900 py-1.5 text-slate-300"
+                    >
+                      <Unlock className="h-3 w-3" /> Soltar Todos
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleBatchNodeAction(selectedNodeIds, "delete")}
+                      className="col-span-2 inline-flex items-center justify-center gap-1 rounded-lg border border-rose-500/40 bg-rose-950/60 py-1.5 font-bold text-rose-300 hover:bg-rose-500/25"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Eliminar Selección ({selectedNodes.length})
+                    </button>
+                  </div>
+                  <div className="space-y-1 pt-1">
+                    {selectedNodes.map((n) => (
+                      <div
+                        key={n.nodeId}
+                        className="flex items-center justify-between rounded-lg border border-slate-800 bg-ink-900 px-2.5 py-1 font-mono text-[10px]"
+                      >
+                        <span className="font-bold text-white truncate">{n.name}</span>
+                        <span className={n.status === "started" ? "text-emerald-300" : "text-slate-400"}>
+                          {n.status} · ({n.x}, {n.y})
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : selectedNode ? (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                     <div>
@@ -1415,18 +1909,25 @@ export default function SandboxPage() {
                           key={`${p.adapterNumber}-${p.portNumber}`}
                           className="flex items-center justify-between rounded-lg border border-slate-800 bg-[#05080f] px-2.5 py-1.5 font-mono text-[11px]"
                         >
-                          <span className="flex items-center gap-1.5 text-slate-200">
+                          <span className="flex items-center gap-1.5 text-slate-200 min-w-0">
                             <span
-                              className={`h-2 w-2 rounded-full ${
-                                p.linkId ? "bg-emerald-400" : "bg-slate-600"
+                              className={`h-2 w-2 rounded-full shrink-0 ${
+                                p.linkSuspended
+                                  ? "bg-amber-400"
+                                  : p.linkId
+                                  ? "bg-emerald-400"
+                                  : "bg-slate-600"
                               }`}
                             />
-                            {p.name}
+                            <span className="truncate font-semibold">{p.name}</span>
+                            {p.shortName && p.shortName !== p.name && (
+                              <span className="text-[9px] text-slate-500 shrink-0">({p.shortName})</span>
+                            )}
                           </span>
                           {p.linkId ? (
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-[10px] text-signal truncate max-w-[90px]">
-                                → {p.peerNodeName}
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <span className="text-[10px] text-signal truncate max-w-[115px]" title={`Conectado a ${p.peerNodeName}:${p.peerPortName}`}>
+                                → {p.peerNodeName}:{p.peerPortName}
                               </span>
                               <button
                                 type="button"
@@ -1451,7 +1952,7 @@ export default function SandboxPage() {
               ) : selectedLink ? (
                 <div className="space-y-3 rounded-xl border border-slate-800 bg-[#05080f] p-3">
                   <div className="font-mono font-bold text-white">
-                    {selectedLink.a}:{selectedLink.aPortLabel} ↔ {selectedLink.b}:{selectedLink.bPortLabel}
+                    {selectedLink.a}:{selectedLink.aPortName || selectedLink.aPortLabel} ↔ {selectedLink.b}:{selectedLink.bPortName || selectedLink.bPortLabel}
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <button
@@ -1466,6 +1967,21 @@ export default function SandboxPage() {
                     >
                       <Activity className="h-3.5 w-3.5" />
                       {selectedLink.capturing ? "Ver Captura PCAP Live" : "Iniciar Captura Wireshark"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleLinkAction(selectedLink, "suspend_toggle")}
+                      className="flex items-center justify-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 py-1.5 font-bold text-amber-300"
+                    >
+                      {selectedLink.suspend ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+                      {selectedLink.suspend ? "Reanudar Enlace (Up)" : "Suspender Enlace (Down)"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleLinkAction(selectedLink, "configure_filters")}
+                      className="flex items-center justify-center gap-1.5 rounded-lg border border-purple-500/40 bg-purple-500/10 py-1.5 font-bold text-purple-300"
+                    >
+                      <SlidersHorizontal className="h-3.5 w-3.5" /> Filtros de Paquetes (Delay / Loss / BPF)...
                     </button>
                     <button
                       type="button"
@@ -1762,6 +2278,12 @@ export default function SandboxPage() {
           await handleNodeAction(n, "stop");
         }}
         onSaveConfig={handleSaveNodeConfigModal}
+      />
+
+      <LinkFiltersModal
+        link={filterModalLink}
+        onClose={() => setFilterLinkId(null)}
+        onSaveLink={handleSaveLinkFilters}
       />
 
       <ConsoleTerminalModal

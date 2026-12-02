@@ -12,10 +12,45 @@ function escapeXml(str: string): string {
     .replace(/"/g, "&quot;");
 }
 
-function buildTextNoteSvg(text: string): string {
-  const safe = escapeXml(text.slice(0, 80) || "Nota");
-  const w = Math.max(120, Math.min(420, safe.length * 8 + 24));
-  return `<svg width="${w}" height="32"><rect width="${w}" height="32" rx="6" fill="#0f172a" fill-opacity="0.88" stroke="#38f0c8" stroke-opacity="0.45" stroke-width="1"/><text x="12" y="20" fill="#e2e8f0" font-family="monospace" font-size="12" font-weight="bold">${safe}</text></svg>`;
+function buildDrawingSvg(params: {
+  kind?: "note" | "rect" | "ellipse" | "line";
+  text?: string;
+  width?: number;
+  height?: number;
+  fill?: string;
+  stroke?: string;
+}): string {
+  const kind = params.kind || "note";
+  const text = escapeXml(String(params.text || "").slice(0, 120));
+  const fill = params.fill || (kind === "note" ? "#0f172a" : "#0ea5e918");
+  const stroke = params.stroke || "#38f0c8";
+
+  if (kind === "rect") {
+    const w = Math.max(60, Math.min(900, Math.round(Number(params.width) || 220)));
+    const h = Math.max(40, Math.min(700, Math.round(Number(params.height) || 130)));
+    const txt = text
+      ? `<text x="12" y="22" fill="#e2e8f0" font-family="sans-serif" font-size="13" font-weight="bold">${text}</text>`
+      : "";
+    return `<svg width="${w}" height="${h}"><rect width="${w}" height="${h}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-dasharray="6 4"/>${txt}</svg>`;
+  }
+
+  if (kind === "ellipse") {
+    const w = Math.max(60, Math.min(900, Math.round(Number(params.width) || 220)));
+    const h = Math.max(40, Math.min(700, Math.round(Number(params.height) || 130)));
+    const txt = text
+      ? `<text x="${Math.round(w / 2)}" y="${Math.round(h / 2) + 4}" text-anchor="middle" fill="#e2e8f0" font-family="sans-serif" font-size="13" font-weight="bold">${text}</text>`
+      : "";
+    return `<svg width="${w}" height="${h}"><ellipse cx="${Math.round(w / 2)}" cy="${Math.round(h / 2)}" rx="${Math.round(w / 2) - 2}" ry="${Math.round(h / 2) - 2}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>${txt}</svg>`;
+  }
+
+  if (kind === "line") {
+    const w = Math.max(40, Math.min(900, Math.round(Number(params.width) || 200)));
+    return `<svg width="${w}" height="16"><line x1="2" y1="8" x2="${w - 2}" y2="8" stroke="${stroke}" stroke-width="2.5"/></svg>`;
+  }
+
+  const safe = text || "Nota";
+  const w = Math.max(120, Math.min(460, safe.length * 8 + 26));
+  return `<svg width="${w}" height="32"><rect width="${w}" height="32" rx="6" fill="${fill}" fill-opacity="0.9" stroke="${stroke}" stroke-opacity="0.55" stroke-width="1"/><text x="12" y="20" fill="#e2e8f0" font-family="monospace" font-size="12" font-weight="bold">${safe}</text></svg>`;
 }
 
 export async function POST(req: Request) {
@@ -59,13 +94,16 @@ export async function POST(req: Request) {
     }
 
     if (action === "update_node") {
-      const { nodeId, x, y, name, properties, consoleType, consoleAutoStart, customAdapters } = body;
+      const { nodeId, x, y, z, locked, symbol, name, properties, consoleType, consoleAutoStart, customAdapters } = body;
       if (!nodeId) {
         return NextResponse.json({ error: "nodeId requerido" }, { status: 400 });
       }
       const payload: Record<string, any> = {};
       if (typeof x === "number" && Number.isFinite(x)) payload.x = Math.round(x);
       if (typeof y === "number" && Number.isFinite(y)) payload.y = Math.round(y);
+      if (typeof z === "number" && Number.isFinite(z)) payload.z = Math.round(z);
+      if (typeof locked === "boolean") payload.locked = locked;
+      if (typeof symbol === "string" && symbol.trim()) payload.symbol = symbol.trim();
       if (typeof name === "string" && name.trim()) payload.name = name.trim();
       if (typeof consoleType === "string" && consoleType.trim()) payload.console_type = consoleType.trim();
       if (typeof consoleAutoStart === "boolean") payload.console_auto_start = consoleAutoStart;
@@ -74,6 +112,65 @@ export async function POST(req: Request) {
 
       const updated = await client.updateNode(projectId, nodeId, payload);
       return NextResponse.json({ success: true, node: updated });
+    }
+
+    if (action === "move_nodes") {
+      const { updates } = body;
+      if (!Array.isArray(updates) || updates.length === 0) {
+        return NextResponse.json({ error: "updates[] requerido" }, { status: 400 });
+      }
+      await Promise.all(
+        updates.map((u: any) =>
+          client.updateNode(projectId, String(u.nodeId), {
+            x: Math.round(Number(u.x) || 0),
+            y: Math.round(Number(u.y) || 0),
+          })
+        )
+      );
+      return NextResponse.json({ success: true, count: updates.length });
+    }
+
+    if (action === "duplicate_node") {
+      const ids: string[] = Array.isArray(body.nodeIds)
+        ? body.nodeIds
+        : body.nodeId
+        ? [String(body.nodeId)]
+        : [];
+      if (ids.length === 0) {
+        return NextResponse.json({ error: "nodeId o nodeIds requerido" }, { status: 400 });
+      }
+      const existingNodes = await client.getProjectNodes(projectId);
+      const created = [];
+      for (const id of ids) {
+        const src = existingNodes.find((n) => n.node_id === id);
+        const targetX = (src?.x ?? 0) + 80;
+        const targetY = (src?.y ?? 0) + 60;
+        const targetZ = typeof src?.z === "number" ? src.z : 1;
+        const dup = await client.duplicateNode(projectId, id, targetX, targetY, targetZ);
+        created.push(dup);
+      }
+      return NextResponse.json({ success: true, nodes: created });
+    }
+
+    if (action === "batch_node_action") {
+      const { nodeIds, nodeAction } = body;
+      if (!Array.isArray(nodeIds) || nodeIds.length === 0 || !nodeAction) {
+        return NextResponse.json({ error: "nodeIds[] y nodeAction requeridos" }, { status: 400 });
+      }
+      const results = await Promise.allSettled(
+        nodeIds.map(async (id: string) => {
+          if (nodeAction === "start") return client.startNode(projectId, id);
+          if (nodeAction === "stop") return client.stopNode(projectId, id);
+          if (nodeAction === "suspend") return client.suspendNode(projectId, id);
+          if (nodeAction === "reload") return client.reloadNode(projectId, id);
+          if (nodeAction === "delete") return client.deleteNode(projectId, id);
+          if (nodeAction === "lock") return client.updateNode(projectId, id, { locked: true });
+          if (nodeAction === "unlock") return client.updateNode(projectId, id, { locked: false });
+          throw new Error(`Acción inválida: ${nodeAction}`);
+        })
+      );
+      const failed = results.filter((r) => r.status === "rejected").length;
+      return NextResponse.json({ success: true, total: nodeIds.length, failed });
     }
 
     if (action === "delete_node") {
@@ -116,6 +213,18 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: true, link: created });
     }
 
+    if (action === "update_link") {
+      const { linkId, suspend, filters } = body;
+      if (!linkId) {
+        return NextResponse.json({ error: "linkId requerido" }, { status: 400 });
+      }
+      const payload: Record<string, any> = {};
+      if (typeof suspend === "boolean") payload.suspend = suspend;
+      if (filters && typeof filters === "object") payload.filters = filters;
+      const updated = await client.updateLink(projectId, linkId, payload);
+      return NextResponse.json({ success: true, link: updated });
+    }
+
     if (action === "delete_link") {
       const { linkId } = body;
       if (!linkId) {
@@ -126,25 +235,30 @@ export async function POST(req: Request) {
     }
 
     if (action === "add_drawing") {
-      const { text = "Nota", x = 0, y = 0 } = body;
+      const { kind = "note", text = "Nota", x = 0, y = 0, z, width, height, fill, stroke } = body;
       const drawing = await client.createDrawing(
         projectId,
-        buildTextNoteSvg(String(text)),
+        buildDrawingSvg({ kind, text, width, height, fill, stroke }),
         Math.round(Number(x) || 0),
-        Math.round(Number(y) || 0)
+        Math.round(Number(y) || 0),
+        typeof z === "number" ? Math.round(z) : kind === "rect" || kind === "ellipse" ? 0 : 2
       );
       return NextResponse.json({ success: true, drawing });
     }
 
     if (action === "update_drawing") {
-      const { drawingId, text, x, y } = body;
+      const { drawingId, kind, text, x, y, z, locked, width, height, fill, stroke } = body;
       if (!drawingId) {
         return NextResponse.json({ error: "drawingId requerido" }, { status: 400 });
       }
       const payload: Record<string, any> = {};
       if (typeof x === "number") payload.x = Math.round(x);
       if (typeof y === "number") payload.y = Math.round(y);
-      if (typeof text === "string") payload.svg = buildTextNoteSvg(text);
+      if (typeof z === "number") payload.z = Math.round(z);
+      if (typeof locked === "boolean") payload.locked = locked;
+      if (typeof text === "string" || kind || width || height || fill || stroke) {
+        payload.svg = buildDrawingSvg({ kind, text, width, height, fill, stroke });
+      }
       const updated = await client.updateDrawing(projectId, drawingId, payload);
       return NextResponse.json({ success: true, drawing: updated });
     }

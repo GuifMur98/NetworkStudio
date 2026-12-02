@@ -24,12 +24,30 @@ interface Props {
       name: string;
       consoleType: string;
       consoleAutoStart: boolean;
+      symbol?: string;
+      locked?: boolean;
+      z?: number;
       x: number;
       y: number;
+      customAdapters?: any[];
       properties?: Record<string, any>;
     }
   ) => Promise<void>;
 }
+
+const GNS3_SYMBOL_PRESETS = [
+  { value: "", label: "Por defecto del dispositivo" },
+  { value: ":/symbols/router.svg", label: "Router (:/symbols/router.svg)" },
+  { value: ":/symbols/multilayer_switch.svg", label: "Switch L3 / Multilayer (:/symbols/multilayer_switch.svg)" },
+  { value: ":/symbols/ethernet_switch.svg", label: "Switch L2 (:/symbols/ethernet_switch.svg)" },
+  { value: ":/symbols/ethernet_hub.svg", label: "Ethernet Hub (:/symbols/ethernet_hub.svg)" },
+  { value: ":/symbols/firewall.svg", label: "Firewall (:/symbols/firewall.svg)" },
+  { value: ":/symbols/server.svg", label: "Server / Linux (:/symbols/server.svg)" },
+  { value: ":/symbols/vpcs_guest.svg", label: "VPCS / Host PC (:/symbols/vpcs_guest.svg)" },
+  { value: ":/symbols/cloud.svg", label: "Cloud (:/symbols/cloud.svg)" },
+  { value: ":/symbols/nat.svg", label: "NAT (:/symbols/nat.svg)" },
+  { value: ":/symbols/qemu_guest.svg", label: "QEMU VM Guest (:/symbols/qemu_guest.svg)" },
+];
 
 interface SwitchPortRow {
   name: string;
@@ -53,8 +71,14 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
   const [name, setName] = useState("");
   const [consoleType, setConsoleType] = useState("telnet");
   const [consoleAutoStart, setConsoleAutoStart] = useState(false);
+  const [symbol, setSymbol] = useState("");
+  const [locked, setLocked] = useState(false);
+  const [posZ, setPosZ] = useState(1);
   const [posX, setPosX] = useState(0);
   const [posY, setPosY] = useState(0);
+  const [customAdapters, setCustomAdapters] = useState<
+    { adapter_number: number; adapter_type?: string; mac_address?: string; port_name?: string }[]
+  >([]);
 
   // QEMU Hardware & Network
   const [ram, setRam] = useState(1024);
@@ -85,8 +109,21 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
     setName(node.name);
     setConsoleType(node.consoleType || "telnet");
     setConsoleAutoStart(!!node.consoleAutoStart);
+    setSymbol(node.symbol || "");
+    setLocked(!!node.locked);
+    setPosZ(typeof node.z === "number" ? node.z : 1);
     setPosX(node.x || 0);
     setPosY(node.y || 0);
+    setCustomAdapters(
+      Array.isArray(node.customAdapters)
+        ? node.customAdapters.map((ca: any) => ({
+            adapter_number: Number(ca.adapter_number ?? 0),
+            adapter_type: ca.adapter_type || "",
+            mac_address: ca.mac_address || "",
+            port_name: ca.port_name || "",
+          }))
+        : []
+    );
 
     const p = node.properties || {};
     setRam(typeof p.ram === "number" ? p.ram : 1024);
@@ -217,12 +254,26 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
         }
       }
 
+      const cleanedCustomAdapters = customAdapters
+        .filter((ca) => ca.adapter_type || ca.mac_address || ca.port_name)
+        .map((ca) => {
+          const obj: Record<string, any> = { adapter_number: Number(ca.adapter_number) };
+          if (ca.adapter_type?.trim()) obj.adapter_type = ca.adapter_type.trim();
+          if (ca.mac_address?.trim()) obj.mac_address = ca.mac_address.trim();
+          if (ca.port_name?.trim()) obj.port_name = ca.port_name.trim();
+          return obj;
+        });
+
       await onSaveConfig(node.nodeId, {
         name: name.trim() || node.name,
         consoleType,
         consoleAutoStart,
+        symbol: symbol.trim() || undefined,
+        locked,
+        z: Math.round(Number(posZ) || 1),
         x: Math.round(Number(posX) || 0),
         y: Math.round(Number(posY) || 0),
+        customAdapters: !isRunning && isQemu ? cleanedCustomAdapters : undefined,
         properties,
       });
       onClose();
@@ -363,6 +414,41 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
                 />
               </div>
 
+              <div className="space-y-1.5">
+                <label className="font-mono text-slate-400">Símbolo / Icono GNS3 (`symbol`)</label>
+                <select
+                  value={symbol}
+                  onChange={(e) => setSymbol(e.target.value)}
+                  className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white"
+                >
+                  {GNS3_SYMBOL_PRESETS.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="font-mono text-slate-400">Capa Z (`z-index` en Lienzo)</label>
+                <input
+                  type="number"
+                  value={posZ}
+                  onChange={(e) => setPosZ(Number(e.target.value) || 1)}
+                  className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white"
+                />
+              </div>
+
+              <label className="sm:col-span-2 inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-[#05080f] px-3.5 py-2.5 text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={locked}
+                  onChange={(e) => setLocked(e.target.checked)}
+                  className="rounded border-slate-700 bg-ink-900 text-amber-400"
+                />
+                <span>Bloquear posición en el lienzo (`locked`)</span>
+              </label>
+
               <label className="sm:col-span-2 inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-[#05080f] px-3.5 py-2.5 text-slate-300 cursor-pointer">
                 <input
                   type="checkbox"
@@ -473,6 +559,102 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
                     />
                     <span>Replicar estado Link Up/Down al emulador</span>
                   </label>
+
+                  {/* Custom Adapters & Real Interface Table */}
+                  <div className="sm:col-span-2 rounded-xl border border-slate-800 bg-[#05080f] p-3 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <div className="font-mono text-xs font-bold text-white">
+                          Adaptadores Personalizados e Interfaces Reales (`custom_adapters`)
+                        </div>
+                        <div className="text-[10px] text-slate-400">
+                          Nombres reales reportados por GNS3 (o personaliza nombre/MAC/driver por puerto)
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={isRunning}
+                        onClick={() => {
+                          const list = Array.from({ length: adapters }, (_, idx) => {
+                            const existing = customAdapters.find((c) => c.adapter_number === idx);
+                            const realPort = node.ports.find((p) => p.adapterNumber === idx);
+                            return (
+                              existing || {
+                                adapter_number: idx,
+                                adapter_type: "",
+                                mac_address: "",
+                                port_name: realPort?.name || "",
+                              }
+                            );
+                          });
+                          setCustomAdapters(list);
+                        }}
+                        className="rounded-lg border border-signal/40 bg-signal/10 px-2.5 py-1 font-mono text-[10px] font-bold text-signal hover:bg-signal/20 disabled:opacity-40"
+                      >
+                        Editar Todos ({adapters})
+                      </button>
+                    </div>
+
+                    <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
+                      {Array.from({ length: adapters }, (_, idx) => {
+                        const realPort = node.ports.find((p) => p.adapterNumber === idx);
+                        const custom = customAdapters.find((c) => c.adapter_number === idx);
+                        const updateSlot = (patch: Partial<{ adapter_type: string; mac_address: string; port_name: string }>) => {
+                          setCustomAdapters((prev) => {
+                            const exists = prev.some((c) => c.adapter_number === idx);
+                            if (exists) {
+                              return prev.map((c) => (c.adapter_number === idx ? { ...c, ...patch } : c));
+                            }
+                            return [
+                              ...prev,
+                              {
+                                adapter_number: idx,
+                                adapter_type: "",
+                                mac_address: "",
+                                port_name: realPort?.name || "",
+                                ...patch,
+                              },
+                            ];
+                          });
+                        };
+
+                        return (
+                          <div key={idx} className="grid grid-cols-12 gap-1.5 items-center font-mono text-[10px]">
+                            <div className="col-span-2 text-slate-400 truncate">
+                              NIC {idx} {realPort?.shortName ? `(${realPort.shortName})` : ""}
+                            </div>
+                            <input
+                              disabled={isRunning}
+                              value={custom?.port_name ?? realPort?.name ?? ""}
+                              onChange={(e) => updateSlot({ port_name: e.target.value })}
+                              placeholder={realPort?.name || `Ethernet${idx}`}
+                              className="col-span-4 rounded-lg border border-slate-700 bg-ink-900 px-2 py-1 text-white disabled:opacity-50"
+                              title="Nombre de interfaz real (port_name)"
+                            />
+                            <select
+                              disabled={isRunning}
+                              value={custom?.adapter_type || ""}
+                              onChange={(e) => updateSlot({ adapter_type: e.target.value })}
+                              className="col-span-3 rounded-lg border border-slate-700 bg-ink-900 px-1.5 py-1 text-slate-200 disabled:opacity-50"
+                            >
+                              <option value="">Heredar ({adapterType})</option>
+                              <option value="e1000">e1000</option>
+                              <option value="virtio-net-pci">virtio-net-pci</option>
+                              <option value="vmxnet3">vmxnet3</option>
+                              <option value="rtl8139">rtl8139</option>
+                            </select>
+                            <input
+                              disabled={isRunning}
+                              value={custom?.mac_address || ""}
+                              onChange={(e) => updateSlot({ mac_address: e.target.value })}
+                              placeholder="MAC auto"
+                              className="col-span-3 rounded-lg border border-slate-700 bg-ink-900 px-2 py-1 text-slate-200 disabled:opacity-50"
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               )}
 

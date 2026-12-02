@@ -37,6 +37,8 @@ export interface GNS3Port {
   port_number: number;
   name: string;
   short_name?: string;
+  link_type?: string;
+  data_link_types?: Record<string, string>;
 }
 
 export interface GNS3Node {
@@ -44,9 +46,15 @@ export interface GNS3Node {
   name: string;
   status: "started" | "stopped" | "suspended";
   node_type: string;
+  symbol?: string;
+  locked?: boolean;
+  z?: number;
   console?: number;
   console_type?: string;
+  console_auto_start?: boolean;
+  console_host?: string;
   ports?: GNS3Port[];
+  custom_adapters?: any[];
   properties?: Record<string, any>;
   x: number;
   y: number;
@@ -192,6 +200,76 @@ export class GNS3Client {
 
   async stopProject(projectId: string): Promise<any> {
     return this.request(`/projects/${projectId}/nodes/stop`, { method: "POST" });
+  }
+
+  async suspendProject(projectId: string): Promise<any> {
+    return this.request(`/projects/${projectId}/nodes/suspend`, { method: "POST" });
+  }
+
+  async reloadProject(projectId: string): Promise<any> {
+    return this.request(`/projects/${projectId}/nodes/reload`, { method: "POST" });
+  }
+
+  async duplicateNode(
+    projectId: string,
+    nodeId: string,
+    x = 40,
+    y = 40,
+    z = 1
+  ): Promise<GNS3Node> {
+    return this.request<GNS3Node>(`/projects/${projectId}/nodes/${nodeId}/duplicate`, {
+      method: "POST",
+      body: JSON.stringify({
+        x: Math.round(x),
+        y: Math.round(y),
+        z: Math.round(z),
+      }),
+    });
+  }
+
+  async updateLink(
+    projectId: string,
+    linkId: string,
+    payload: {
+      suspend?: boolean;
+      filters?: {
+        frequency_drop?: number[];
+        packet_loss?: number[];
+        delay?: number[];
+        corrupt?: number[];
+        bpf?: string[];
+      };
+      nodes?: any[];
+    }
+  ): Promise<any> {
+    return this.request(`/projects/${projectId}/links/${linkId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async importProject(projectId: string, fileBytes: Buffer, name?: string): Promise<GNS3Project> {
+    const qs = name ? `?name=${encodeURIComponent(name)}` : "";
+    const url = `${this.baseUrl}/v2/projects/${projectId}/import${qs}`;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        Authorization: this.authHeader,
+        "Content-Type": "application/octet-stream",
+      },
+      body: new Uint8Array(fileBytes),
+      signal: AbortSignal.timeout(45000),
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      const txt = await res.text();
+      throw new Error(`Error importando proyecto (${res.status}): ${txt}`);
+    }
+    return (await res.json()) as GNS3Project;
+  }
+
+  async getSymbols(): Promise<{ symbol_id: string; filename: string; builtin: boolean; theme?: string }[]> {
+    return this.request<any[]>("/symbols").catch(() => []);
   }
 
   async deleteProject(projectId: string): Promise<any> {

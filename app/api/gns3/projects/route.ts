@@ -14,13 +14,20 @@ function buildProjectSnapshot(
 ) {
   const { baseUrl, hostname } = getGns3HostMeta();
   const nodeNameById = new Map<string, string>();
-  for (const n of nodes) nodeNameById.set(n.node_id, n.name);
+  const nodeById = new Map<string, any>();
+  for (const n of nodes) {
+    nodeNameById.set(n.node_id, n.name);
+    nodeById.set(n.node_id, n);
+  }
 
   const devices = nodes.map((n) => ({
     nodeId: n.node_id,
     name: n.name,
     status: n.status,
     nodeType: n.node_type,
+    symbol: n.symbol,
+    locked: !!n.locked,
+    z: typeof n.z === "number" ? n.z : 1,
     x: typeof n.x === "number" ? n.x : 0,
     y: typeof n.y === "number" ? n.y : 0,
     consolePort: n.console,
@@ -34,7 +41,7 @@ function buildProjectSnapshot(
     telnetUrl: n.console ? `telnet://${hostname}:${n.console}` : null,
     webUrl: `${baseUrl}/static/web-ui/server/1/project/${projectId}`,
     webConsoleUrl: `${baseUrl}/static/web-ui/server/1/project/${projectId}/nodes/${n.node_id}`,
-    ports: mapNodePortsWithLinks(n, links, nodeNameById),
+    ports: mapNodePortsWithLinks(n, links, nodeNameById, nodeById),
   }));
 
   const mappedLinks = links
@@ -47,9 +54,11 @@ function buildProjectSnapshot(
       const findPort = (node: any, ad: number, pt: number) => {
         const list = Array.isArray(node.ports) ? node.ports : [];
         const idx = list.findIndex((p: any) => p.adapter_number === ad && p.port_number === pt);
+        const pObj = idx >= 0 ? list[idx] : null;
         return {
           idx: idx >= 0 ? idx : node.node_type === "qemu" ? ad : pt,
-          label: (idx >= 0 ? list[idx].short_name || list[idx].name : null) || `e${ad}/${pt}`,
+          label: pObj?.short_name || pObj?.name || `e${ad}/${pt}`,
+          fullName: pObj?.name || pObj?.short_name || `e${ad}/${pt}`,
         };
       };
 
@@ -62,11 +71,15 @@ function buildProjectSnapshot(
         aNodeId: n0.node_id,
         aPort: pA.idx,
         aPortLabel: pA.label,
+        aPortName: pA.fullName,
         b: n1.name,
         bNodeId: n1.node_id,
         bPort: pB.idx,
         bPortLabel: pB.label,
+        bPortName: pB.fullName,
         capturing: !!lk.capturing,
+        suspend: !!lk.suspend,
+        filters: lk.filters || {},
       };
     })
     .filter(Boolean);
@@ -83,21 +96,48 @@ function buildProjectSnapshot(
       svg: d.svg,
       x: d.x,
       y: d.y,
-      z: d.z,
-      text: extractDrawingText(d.svg),
+      z: typeof d.z === "number" ? d.z : 1,
+      locked: !!d.locked,
+      rotation: d.rotation || 0,
+      ...parseDrawingSvgMeta(d.svg),
     })),
   };
 }
 
-function extractDrawingText(svg: string): string {
-  const m = String(svg || "").match(/<text[^>]*>([\s\S]*?)<\/text>/i);
-  if (!m) return "";
-  return m[1]
-    .replace(/<[^>]+>/g, "")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .trim();
+function parseDrawingSvgMeta(svg: string): {
+  kind: "note" | "rect" | "ellipse" | "line";
+  text: string;
+  width: number;
+  height: number;
+  fill?: string;
+  stroke?: string;
+} {
+  const s = String(svg || "");
+  const textMatch = s.match(/<text[^>]*>([\s\S]*?)<\/text>/i);
+  const text = textMatch
+    ? textMatch[1].replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim()
+    : "";
+  const wMatch = s.match(/<svg[^>]*\swidth=["']?(\d+(?:\.\d+)?)/i);
+  const hMatch = s.match(/<svg[^>]*\sheight=["']?(\d+(?:\.\d+)?)/i);
+  const width = wMatch ? Math.max(40, Math.round(Number(wMatch[1]))) : 160;
+  const height = hMatch ? Math.max(24, Math.round(Number(hMatch[1]))) : 40;
+  const fillMatch = s.match(/<(?:rect|ellipse)[^>]*\sfill=["']([^"']+)/i);
+  const strokeMatch = s.match(/<(?:rect|ellipse|line)[^>]*\sstroke=["']([^"']+)/i);
+
+  let kind: "note" | "rect" | "ellipse" | "line" = "note";
+  if (/<ellipse/i.test(s)) kind = "ellipse";
+  else if (/<line/i.test(s) && !/<text/i.test(s)) kind = "line";
+  else if (/<rect/i.test(s) && !/<text/i.test(s)) kind = "rect";
+  else if (/<rect/i.test(s) && width >= 140 && height >= 70) kind = "rect";
+
+  return {
+    kind,
+    text,
+    width,
+    height,
+    fill: fillMatch?.[1],
+    stroke: strokeMatch?.[1],
+  };
 }
 
 export async function GET(req: Request) {
@@ -137,15 +177,25 @@ export async function GET(req: Request) {
       if (found.status !== "opened") {
         await client.openProject(projectId);
       }
-      const [nodes, links, drawings] = await Promise.all([
+      const [nodes, links, drawings, computes] = await Promise.all([
         client.getProjectNodes(projectId),
         client.getProjectLinks(projectId),
         client.getProjectDrawings(projectId),
+        client.getComputes().catch(() => []),
       ]);
 
       return NextResponse.json({
         online: true,
         projects,
+        computes: Array.isArray(computes)
+          ? computes.map((c: any) => ({
+              computeId: c.compute_id,
+              name: c.name || c.compute_id,
+              connected: !!c.connected,
+              cpuUsage: typeof c.cpu_usage_percent === "number" ? c.cpu_usage_percent : null,
+              memoryUsage: typeof c.memory_usage_percent === "number" ? c.memory_usage_percent : null,
+            }))
+          : [],
         snapshot: buildProjectSnapshot(projectId, found.name, nodes, links, drawings),
       });
     }
@@ -165,9 +215,25 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
+    const contentType = req.headers.get("content-type") || "";
+    const client = getGNS3Client();
+
+    if (contentType.includes("multipart/form-data")) {
+      const form = await req.formData();
+      const file = form.get("file");
+      const rawName = String(form.get("name") || "").trim();
+      if (!(file instanceof File)) {
+        return NextResponse.json({ error: "Archivo .gns3project requerido" }, { status: 400 });
+      }
+      const buf = Buffer.from(await file.arrayBuffer());
+      const projectUuid = crypto.randomUUID();
+      const baseName = rawName || file.name.replace(/\.gns3project$/i, "").trim() || `imported-${Date.now()}`;
+      const imported = await client.importProject(projectUuid, buf, baseName);
+      return NextResponse.json({ success: true, project: imported });
+    }
+
     const body = await req.json();
     const { action = "create", name, projectId } = body;
-    const client = getGNS3Client();
 
     if (action === "create") {
       const cleanName = String(name || "").trim() || `studio-${Date.now()}`;
@@ -205,6 +271,16 @@ export async function POST(req: Request) {
 
     if (action === "stop_all" && projectId) {
       await client.stopProject(projectId);
+      return NextResponse.json({ success: true });
+    }
+
+    if (action === "suspend_all" && projectId) {
+      await client.suspendProject(projectId);
+      return NextResponse.json({ success: true });
+    }
+
+    if (action === "reload_all" && projectId) {
+      await client.reloadProject(projectId);
       return NextResponse.json({ success: true });
     }
 

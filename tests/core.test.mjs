@@ -257,4 +257,53 @@ test("gns3-catalog: verificación de imágenes disponibles, detección de confli
   assert.ok(cat.hasLinkPortConflict(links, "n1", 0, 0, "n3", 0, 0));
   assert.ok(cat.hasLinkPortConflict(links, "n1", 1, 0, "n1", 2, 0));
   assert.equal(cat.hasLinkPortConflict(links, "n1", 1, 0, "n2", 1, 0), null);
+
+  // Verificar resolución de nombres reales de interfaces (GigabitEthernet0/0 <-> ether1)
+  const nodeR1 = {
+    node_id: "r1",
+    name: "R1",
+    status: "started",
+    node_type: "qemu",
+    x: 0,
+    y: 0,
+    ports: [
+      { adapter_number: 0, port_number: 0, name: "GigabitEthernet0/0", short_name: "Gi0/0", link_type: "ethernet" },
+      { adapter_number: 1, port_number: 0, name: "GigabitEthernet0/1", short_name: "Gi0/1", link_type: "ethernet" },
+    ],
+  };
+  const nodeChr = {
+    node_id: "chr1",
+    name: "CHR1",
+    status: "started",
+    node_type: "qemu",
+    x: 200,
+    y: 0,
+    ports: [
+      { adapter_number: 0, port_number: 0, name: "ether1", short_name: "ether1", link_type: "ethernet" },
+    ],
+  };
+  const mapById = new Map([
+    ["r1", nodeR1],
+    ["chr1", nodeChr],
+  ]);
+  const nameById = new Map([
+    ["r1", "R1"],
+    ["chr1", "CHR1"],
+  ]);
+  const realLinks = [
+    {
+      link_id: "lk-real",
+      suspend: true,
+      nodes: [
+        { node_id: "r1", adapter_number: 0, port_number: 0 },
+        { node_id: "chr1", adapter_number: 0, port_number: 0 },
+      ],
+    },
+  ];
+  const r1Ports = cat.mapNodePortsWithLinks(nodeR1, realLinks, nameById, mapById);
+  assert.equal(r1Ports[0].name, "GigabitEthernet0/0");
+  assert.equal(r1Ports[0].shortName, "Gi0/0");
+  assert.equal(r1Ports[0].peerNodeName, "CHR1");
+  assert.equal(r1Ports[0].peerPortName, "ether1");
+  assert.equal(r1Ports[0].linkSuspended, true);
 });
