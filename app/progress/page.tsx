@@ -41,10 +41,26 @@ export default function ProgressPage() {
   );
 
   const totalCcnaLessons = modules.reduce((acc, m) => acc + m.lessons.length, 0);
+  const totalTrackLessons = tracks.reduce(
+    (acc, t) => acc + t.modules.reduce((ma, m) => ma + (m.lessons?.length || 0), 0),
+    0
+  );
+  const totalAllLessons = totalCcnaLessons + totalTrackLessons;
   const ccnaLessonsDone = modules.reduce(
     (acc, m) => acc + m.lessons.filter((l) => completedLessonSet.has(`${m.slug}:${l.slug}`)).length,
     0
   );
+  const trackLessonsDone = tracks.reduce(
+    (acc, t) =>
+      acc +
+      t.modules.reduce(
+        (ma, m) =>
+          ma + (m.lessons || []).filter((l) => completedLessonSet.has(`${m.slug}:${l.slug}`)).length,
+        0
+      ),
+    0
+  );
+  const totalAllLessonsDone = ccnaLessonsDone + trackLessonsDone;
   const ccnaLabsDone = ccnaLabs.filter((l) => completedLabSet.has(l.slug)).length;
 
   const totalAllLabs = ccnaLabs.length + tracks.reduce((acc, t) => acc + t.labs.length, 0);
@@ -69,7 +85,7 @@ export default function ProgressPage() {
             Panel de Progreso y Salud de Infraestructura
           </h1>
           <p className="text-xs sm:text-sm text-slate-300 mt-1">
-            Seguimiento consolidado de lecciones, 120 laboratorios GNS3 multi-ruta, simulacros de examen y estado del servidor.
+            Seguimiento consolidado de {totalAllLessons} lecciones, {totalAllLabs} laboratorios GNS3 multi-ruta, simulacros de examen y estado del servidor.
           </p>
         </div>
 
@@ -86,14 +102,14 @@ export default function ProgressPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="noc-panel rounded-2xl p-5 space-y-1.5">
           <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Lecciones CCNA</span>
+            <span>Lecciones Completadas</span>
             <BookOpen className="h-4 w-4 text-signal" />
           </div>
           <div className="text-2xl font-extrabold font-mono text-white">
-            {ccnaLessonsDone} / {totalCcnaLessons}
+            {totalAllLessonsDone} / {totalAllLessons}
           </div>
           <div className="text-[11px] font-mono text-signal">
-            {totalCcnaLessons > 0 ? Math.round((ccnaLessonsDone / totalCcnaLessons) * 100) : 0}% completado
+            {ccnaLessonsDone}/{totalCcnaLessons} en CCNA · {trackLessonsDone} en Tracks
           </div>
         </div>
 

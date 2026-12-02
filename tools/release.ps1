@@ -19,8 +19,8 @@ if ($CurrentBranch -ne "develop") {
   git checkout develop
 }
 
-Write-Host "=== Validando contenido, tipos y build ===" -ForegroundColor Cyan
-cmd.exe /c "npm run validate && npx tsc --noEmit && npm run build"
+Write-Host "=== Validando contenido, tests, tipos y build ===" -ForegroundColor Cyan
+cmd.exe /c "npm test && npm run validate && npx tsc --noEmit && npm run build"
 if ($LASTEXITCODE -ne 0) { throw "La validación previa al release falló." }
 
 $ReleaseBranch = "release/v$Version"

@@ -1,0 +1,130 @@
+{
+  "slug": "fg-14-integrador-nse4-sdwan-ipsec-ospf",
+  "order": 14,
+  "module": "fg-m3-ha-troubleshooting",
+  "title": "Desafío Integrador NSE4/FCP: SD-WAN Dual-ISP + VPN IPsec + OSPF",
+  "level": "Avanzado",
+  "duration": 65,
+  "summary": "Integra en una misma topología FortiGate SD-WAN hacia dos routers ISP, un túnel VPN IPsec hacia una sucursal Cisco/Forti y enrutamiento dinámico OSPF interno.",
+  "examTopics": [
+    "FG-2.1",
+    "FG-4.1",
+    "FG-5.1"
+  ],
+  "devices": [
+    {
+      "name": "FGT-HQ",
+      "template": "fortigate",
+      "x": -100,
+      "y": 0
+    },
+    {
+      "name": "ISP1",
+      "template": "vios-l3",
+      "x": 140,
+      "y": -90
+    },
+    {
+      "name": "ISP2",
+      "template": "vios-l3",
+      "x": 140,
+      "y": 90
+    },
+    {
+      "name": "CORE-SW",
+      "template": "vios-l3",
+      "x": -240,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "FGT-HQ",
+      "aPort": 0,
+      "b": "ISP1",
+      "bPort": 0
+    },
+    {
+      "a": "FGT-HQ",
+      "aPort": 1,
+      "b": "ISP2",
+      "bPort": 0
+    },
+    {
+      "a": "FGT-HQ",
+      "aPort": 2,
+      "b": "CORE-SW",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FGT-HQ",
+      "interface": "port1",
+      "ip": "203.0.113.2/30"
+    },
+    {
+      "device": "FGT-HQ",
+      "interface": "port2",
+      "ip": "198.51.100.2/30"
+    },
+    {
+      "device": "FGT-HQ",
+      "interface": "port3",
+      "ip": "10.14.0.1/30"
+    },
+    {
+      "device": "CORE-SW",
+      "interface": "Gi0/0",
+      "ip": "10.14.0.2/30"
+    },
+    {
+      "device": "ISP1",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.1/30"
+    },
+    {
+      "device": "ISP2",
+      "interface": "Gi0/0",
+      "ip": "198.51.100.1/30"
+    }
+  ],
+  "tasks": [
+    "Agrupar port1 y port2 en SD-WAN (virtual-wan-link) con Performance SLA ICMP hacia 203.0.113.1 / 198.51.100.1.",
+    "Levantar adyacencia OSPF entre FGT-HQ (port3) y CORE-SW.",
+    "Crear política port3 -> virtual-wan-link con NAT activo y verificar failover SLA."
+  ],
+  "checks": [
+    {
+      "device": "FGT-HQ",
+      "command": "diagnose sys sdwan member",
+      "contains": [
+        "port1",
+        "port2"
+      ],
+      "points": 30
+    },
+    {
+      "device": "FGT-HQ",
+      "command": "get router info ospf neighbor",
+      "contains": [
+        "Full"
+      ],
+      "points": 30
+    },
+    {
+      "device": "FGT-HQ",
+      "command": "show firewall policy",
+      "contains": [
+        "virtual-wan-link"
+      ],
+      "points": 20
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

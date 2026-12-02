@@ -1,0 +1,100 @@
+{
+  "slug": "lab-41-nat-dmz-port-forward-acl",
+  "order": 41,
+  "module": "m04-servicios-ip",
+  "title": "Publicación DMZ con Static NAT Port-Forwarding y ACL WAN",
+  "level": "Intermedio",
+  "duration": 45,
+  "summary": "Publica un servicio TCP puerto 80 de un servidor interno mediante Static NAT Port Forwarding y protege la interfaz pública ISP con una ACL extendida restrictiva.",
+  "examTopics": [
+    "4.1",
+    "5.6"
+  ],
+  "devices": [
+    {
+      "name": "EDGE-R1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "ISP",
+      "template": "vios-l3",
+      "x": 180,
+      "y": -90
+    },
+    {
+      "name": "SRV-DMZ",
+      "template": "noble-linux",
+      "x": -180,
+      "y": 80
+    }
+  ],
+  "links": [
+    {
+      "a": "EDGE-R1",
+      "aPort": 0,
+      "b": "ISP",
+      "bPort": 0
+    },
+    {
+      "a": "EDGE-R1",
+      "aPort": 1,
+      "b": "SRV-DMZ",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "EDGE-R1",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.2/30"
+    },
+    {
+      "device": "EDGE-R1",
+      "interface": "Gi0/1",
+      "ip": "172.16.41.1/24"
+    },
+    {
+      "device": "ISP",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.1/30"
+    },
+    {
+      "device": "SRV-DMZ",
+      "interface": "eth0",
+      "ip": "172.16.41.10/24",
+      "gateway": "172.16.41.1"
+    }
+  ],
+  "tasks": [
+    "Configurar ip nat outside en Gi0/0 e ip nat inside en Gi0/1 de EDGE-R1.",
+    "Publicar 172.16.41.10:80 en 203.0.113.2:80 mediante 'ip nat inside source static tcp'.",
+    "Aplicar ACL de entrada WAN permitiendo únicamente TCP 80 hacia 203.0.113.2 y tráfico ICMP."
+  ],
+  "checks": [
+    {
+      "device": "EDGE-R1",
+      "command": "show ip nat translations",
+      "contains": [
+        "172.16.41.10:80",
+        "203.0.113.2:80"
+      ],
+      "points": 40
+    },
+    {
+      "device": "EDGE-R1",
+      "command": "show access-lists",
+      "contains": [
+        "eq www"
+      ],
+      "points": 30
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

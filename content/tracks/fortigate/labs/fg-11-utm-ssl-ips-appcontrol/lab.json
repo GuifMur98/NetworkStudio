@@ -1,0 +1,99 @@
+{
+  "slug": "fg-11-utm-ssl-ips-appcontrol",
+  "order": 11,
+  "module": "fg-m2-servicios-avanzado",
+  "title": "Perfiles NGFW UTM: SSL Inspection, Application Control e IPS Sensor",
+  "level": "Intermedio",
+  "duration": 45,
+  "summary": "Crea un perfil personalizado de Application Control, habilita un sensor IPS y aplica Certificate Inspection en una política saliente FortiGate.",
+  "examTopics": [
+    "FG-3.1",
+    "FG-3.2"
+  ],
+  "devices": [
+    {
+      "name": "FGT1",
+      "template": "fortigate",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "LAN-PC",
+      "template": "vpcs",
+      "x": -180,
+      "y": 60
+    },
+    {
+      "name": "WAN-R",
+      "template": "vios-l3",
+      "x": 180,
+      "y": -60
+    }
+  ],
+  "links": [
+    {
+      "a": "FGT1",
+      "aPort": 0,
+      "b": "WAN-R",
+      "bPort": 0
+    },
+    {
+      "a": "FGT1",
+      "aPort": 1,
+      "b": "LAN-PC",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FGT1",
+      "interface": "port1",
+      "ip": "198.51.100.2/30"
+    },
+    {
+      "device": "FGT1",
+      "interface": "port2",
+      "ip": "192.168.11.1/24"
+    },
+    {
+      "device": "WAN-R",
+      "interface": "Gi0/0",
+      "ip": "198.51.100.1/30"
+    },
+    {
+      "device": "LAN-PC",
+      "interface": "Ethernet0",
+      "ip": "192.168.11.10/24",
+      "gateway": "192.168.11.1"
+    }
+  ],
+  "tasks": [
+    "Crear sensor IPS personalizado IPS_NOC y Application Control APP_CORP en FGT1.",
+    "Aplicar ambos perfiles junto a 'certificate-inspection' y 'set utm-status enable' en política port2 -> port1."
+  ],
+  "checks": [
+    {
+      "device": "FGT1",
+      "command": "show firewall policy",
+      "contains": [
+        "utm-status enable",
+        "certificate-inspection"
+      ],
+      "points": 50
+    },
+    {
+      "device": "FGT1",
+      "command": "show ips sensor",
+      "contains": [
+        "IPS_NOC"
+      ],
+      "points": 30
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

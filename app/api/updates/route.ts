@@ -5,6 +5,9 @@ import { getRuntimeConfig } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
+const UPDATES_CACHE_TTL_MS = 10 * 60 * 1000;
+const updatesCache = new Map<string, { payload: any; cachedAt: number }>();
+
 function readAppVersion(): string {
   try {
     const pkgPath = path.resolve(process.cwd(), "package.json");
@@ -27,10 +30,17 @@ function compareSemver(a: string, b: string): number {
   return 0;
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   const currentVersion = readAppVersion();
   const cfg = getRuntimeConfig();
   const repo = cfg.githubRepo || "GuifMur98/NetworkStudio";
+  const force = new URL(req.url).searchParams.get("force") === "1";
+  const cacheKey = `${repo}@${currentVersion}`;
+
+  const cached = updatesCache.get(cacheKey);
+  if (!force && cached && Date.now() - cached.cachedAt < UPDATES_CACHE_TTL_MS) {
+    return NextResponse.json({ ...cached.payload, cached: true });
+  }
 
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
@@ -52,7 +62,7 @@ export async function GET() {
         assets.find((a: any) => /setup.*\.exe$/i.test(a.name)) ||
         assets.find((a: any) => /\.exe$/i.test(a.name));
 
-      return NextResponse.json({
+      const payload = {
         repo,
         currentVersion,
         latestVersion: latestTag || currentVersion,
@@ -64,7 +74,9 @@ export async function GET() {
         downloadUrl: setupAsset?.browser_download_url || rel.html_url || null,
         downloadSizeMb: setupAsset?.size ? Math.round((setupAsset.size / 1024 / 1024) * 10) / 10 : null,
         source: "github-release",
-      });
+      };
+      updatesCache.set(cacheKey, { payload, cachedAt: Date.now() });
+      return NextResponse.json(payload);
     }
 
     // Fallback to tags if repo exists without published releases yet

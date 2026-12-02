@@ -9,6 +9,7 @@ import {
   Shield,
   CheckCircle2,
   Cpu,
+  BookOpen,
 } from "lucide-react";
 import { getTrack } from "@/lib/content";
 import { getDb } from "@/lib/db";
@@ -27,16 +28,28 @@ export default async function TrackDetailPage({ params }: Props) {
   if (!track) notFound();
 
   let completedSlugs = new Set<string>();
+  let completedLessonKeys = new Set<string>();
   try {
     const db = getDb();
     const rows = db
       .prepare("SELECT lab_slug FROM lab_progress WHERE completed = 1 OR status = 'completed'")
       .all() as { lab_slug: string }[];
     completedSlugs = new Set(rows.map((r) => r.lab_slug));
+
+    const lRows = db
+      .prepare("SELECT module_slug, lesson_slug FROM lesson_progress WHERE completed = 1")
+      .all() as { module_slug: string; lesson_slug: string }[];
+    completedLessonKeys = new Set(lRows.map((r) => `${r.module_slug}:${r.lesson_slug}`));
   } catch {}
 
   const completedCount = track.labs.filter((l) => completedSlugs.has(l.slug)).length;
   const freeCount = track.labs.filter((l) => l.free).length;
+  const totalTrackLessons = track.modules.reduce((acc, m) => acc + (m.lessons?.length || 0), 0);
+  const completedLessonsCount = track.modules.reduce(
+    (acc, m) =>
+      acc + (m.lessons || []).filter((l) => completedLessonKeys.has(`${m.slug}:${l.slug}`)).length,
+    0
+  );
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
@@ -72,7 +85,15 @@ export default async function TrackDetailPage({ params }: Props) {
             </p>
           </div>
 
-          <div className="rounded-xl border border-slate-800 bg-[#05080f] p-4 min-w-[210px] space-y-2 text-xs font-mono">
+          <div className="rounded-xl border border-slate-800 bg-[#05080f] p-4 min-w-[220px] space-y-2 text-xs font-mono">
+            {totalTrackLessons > 0 && (
+              <div className="flex justify-between">
+                <span className="text-slate-400">Lecciones:</span>
+                <span className="font-bold text-white">
+                  {completedLessonsCount}/{totalTrackLessons}
+                </span>
+              </div>
+            )}
             <div className="flex justify-between">
               <span className="text-slate-400">Labs totales:</span>
               <span className="font-bold text-white">{track.labs.length}</span>
@@ -111,7 +132,8 @@ export default async function TrackDetailPage({ params }: Props) {
           .sort((a, b) => a.order - b.order)
           .map((mod) => {
             const modLabs = track.labs.filter((l) => l.module === mod.slug);
-            if (modLabs.length === 0) return null;
+            const modLessons = mod.lessons || [];
+            if (modLabs.length === 0 && modLessons.length === 0) return null;
 
             return (
               <section key={mod.slug} className="space-y-4">
@@ -126,9 +148,42 @@ export default async function TrackDetailPage({ params }: Props) {
                     <p className="text-xs text-slate-400">{mod.description}</p>
                   </div>
                   <span className="rounded-lg border border-ink-800 bg-ink-900 px-3 py-1 font-mono text-[11px] text-slate-300 shrink-0 self-start">
+                    {modLessons.length > 0 ? `${modLessons.length} lecciones · ` : ""}
                     {modLabs.length} {modLabs.length === 1 ? "laboratorio" : "laboratorios"}
                   </span>
                 </div>
+
+                {modLessons.length > 0 && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {modLessons.map((lesson) => {
+                      const lessonDone = completedLessonKeys.has(`${mod.slug}:${lesson.slug}`);
+                      return (
+                        <Link
+                          key={lesson.slug}
+                          href={`/tracks/${track.slug}/study/${mod.slug}/${lesson.slug}`}
+                          className="group flex items-center justify-between gap-3 rounded-xl border border-indigo-500/25 bg-[#070d1b] px-4 py-3 transition hover:border-signal/60 hover:bg-[#0b1326]"
+                        >
+                          <div className="flex items-start gap-2.5 min-w-0">
+                            <BookOpen className="h-4 w-4 text-indigo-400 shrink-0 mt-0.5" />
+                            <div className="min-w-0">
+                              <div className="font-mono text-[10px] text-indigo-300">
+                                LECCIÓN {lesson.order} · {lesson.duration} min
+                              </div>
+                              <div className="text-xs font-semibold text-white group-hover:text-signal truncate">
+                                {lesson.title}
+                              </div>
+                            </div>
+                          </div>
+                          {lessonDone ? (
+                            <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                          ) : (
+                            <ArrowRight className="h-3.5 w-3.5 text-slate-500 group-hover:text-signal shrink-0" />
+                          )}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {modLabs.map((lab) => {

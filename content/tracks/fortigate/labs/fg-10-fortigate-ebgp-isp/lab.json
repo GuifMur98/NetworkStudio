@@ -1,0 +1,86 @@
+{
+  "slug": "fg-10-fortigate-ebgp-isp",
+  "order": 10,
+  "module": "fg-m3-ha-troubleshooting",
+  "title": "Enrutamiento eBGP en FortiGate hacia ISP Cisco IOS",
+  "level": "Avanzado",
+  "duration": 50,
+  "summary": "Establece sesión eBGP entre FortiGate (AS 65100) y un router ISP Cisco IOS (AS 65001), anunciando el prefijo LAN corporativo y validando intercambio de prefijos.",
+  "examTopics": [
+    "FG-2.2"
+  ],
+  "devices": [
+    {
+      "name": "FGT1",
+      "template": "fortigate",
+      "x": -140,
+      "y": 0
+    },
+    {
+      "name": "ISP-R1",
+      "template": "vios-l3",
+      "x": 140,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "FGT1",
+      "aPort": 0,
+      "b": "ISP-R1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FGT1",
+      "interface": "port1",
+      "ip": "203.0.113.2/30"
+    },
+    {
+      "device": "FGT1",
+      "interface": "port2",
+      "ip": "10.100.1.1/24"
+    },
+    {
+      "device": "ISP-R1",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.1/30"
+    },
+    {
+      "device": "ISP-R1",
+      "interface": "Loopback0",
+      "ip": "198.51.100.1/24"
+    }
+  ],
+  "tasks": [
+    "Configurar port1 WAN y port2 LAN en FGT1.",
+    "Configurar router bgp 65001 en ISP-R1 anunciando 198.51.100.0/24.",
+    "Configurar router bgp AS 65100 en FGT1 anunciando 10.100.1.0/24."
+  ],
+  "checks": [
+    {
+      "device": "FGT1",
+      "command": "get router info bgp summary",
+      "contains": [
+        "203.0.113.1",
+        "65001"
+      ],
+      "points": 40
+    },
+    {
+      "device": "ISP-R1",
+      "command": "show ip bgp",
+      "contains": [
+        "10.100.1.0"
+      ],
+      "points": 40
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

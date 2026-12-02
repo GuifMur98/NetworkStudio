@@ -3,22 +3,28 @@
   "order": 2,
   "title": "Fortinet FortiGate (FortiOS 7.x)",
   "subtitle": "Seguridad Perimetral NGFW, VPN IPsec & SD-WAN",
-  "badge": "8 Laboratorios • FortiOS 7.x + Cisco/Linux",
+  "badge": "14 Laboratorios · 8 Lecciones · FortiOS 7.x + Cisco/Linux",
   "color": "#34d399",
-  "description": "Laboratorios prácticos en GNS3 con FortiGate-VM64-KVM: acceso inicial CLI/GUI, políticas NAT, interoperabilidad OSPF/estática con Cisco IOS, perfiles de seguridad, DHCP/DNS, VPN IPsec Site-to-Site, SD-WAN con doble ISP e identidad de usuarios.",
+  "description": "Lecciones interactivas y laboratorios prácticos en GNS3 con FortiGate-VM64-KVM: acceso inicial CLI/GUI, políticas NAT/VIP, interoperabilidad OSPF/eBGP con Cisco IOS, perfiles UTM/SSL/IPS, DHCP/DNS, VPN IPsec Site-to-Site, SD-WAN con doble ISP, cluster HA y troubleshooting CLI.",
   "osNotes": "FortiGate KVM evaluación: usuario por defecto 'admin' (sin contraseña inicial; al entrar por primera vez define tu clave). Nota: en licencia de evaluación FortiOS no hay firmas actualizadas y VPN IPsec opera en modos compatibles.",
   "modules": [
     {
       "slug": "fg-m1-fundamentos",
       "order": 1,
       "title": "Despliegue, Políticas e Integración Cisco",
-      "description": "Interfaz CLI/GUI, interfaces WAN/LAN, rutas, NAT e interoperabilidad multi-vendor."
+      "description": "Interfaz CLI/GUI, interfaces WAN/LAN, zonas, rutas, NAT/VIP e interoperabilidad multi-vendor."
     },
     {
       "slug": "fg-m2-servicios-avanzado",
       "order": 2,
       "title": "Servicios, IPsec VPN, SD-WAN e Identidad",
-      "description": "DHCP/DNS objects, túneles IPsec, SD-WAN SLA y autenticación de usuarios."
+      "description": "DHCP/DNS objects, perfiles UTM/IPS/SSL, túneles IPsec, SD-WAN SLA y autenticación de usuarios."
+    },
+    {
+      "slug": "fg-m3-ha-troubleshooting",
+      "order": 3,
+      "title": "Alta Disponibilidad HA, BGP y Diagnóstico CLI",
+      "description": "Cluster FGCP Active-Passive, eBGP con ISP Cisco y troubleshooting con debug flow / sniffer."
     }
   ]
 }

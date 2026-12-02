@@ -1,0 +1,218 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { createRequire } from "node:module";
+import { execFileSync } from "node:child_process";
+import ts from "typescript";
+
+const ROOT = path.resolve(import.meta.dirname, "..");
+const require = createRequire(import.meta.url);
+
+function loadTsModule(relPath) {
+  const fullPath = path.join(ROOT, relPath);
+  const src = fs.readFileSync(fullPath, "utf8");
+  const { outputText } = ts.transpileModule(src, {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      esModuleInterop: true,
+    },
+  });
+  const mod = { exports: {} };
+  const fn = vm.runInThisContext(
+    `(function(exports, require, module, __filename, __dirname) {\n${outputText}\n})`,
+    { filename: fullPath }
+  );
+  fn(mod.exports, require, mod, fullPath, path.dirname(fullPath));
+  return mod.exports;
+}
+
+function buildPcapWithFrame(frameBytes) {
+  const globalHeader = Buffer.alloc(24);
+  globalHeader.writeUInt32LE(0xa1b2c3d4, 0);
+  globalHeader.writeUInt16LE(2, 4);
+  globalHeader.writeUInt16LE(4, 6);
+  globalHeader.writeUInt32LE(65535, 16);
+  globalHeader.writeUInt32LE(1, 20);
+
+  const recHeader = Buffer.alloc(16);
+  recHeader.writeUInt32LE(1700000000, 0);
+  recHeader.writeUInt32LE(0, 4);
+  recHeader.writeUInt32LE(frameBytes.length, 8);
+  recHeader.writeUInt32LE(frameBytes.length, 12);
+
+  return Buffer.concat([globalHeader, recHeader, frameBytes]);
+}
+
+test("subnet-utils: IPv4 subnetting, CIDR/wildcard, VLSM y route summarization", () => {
+  const subnet = loadTsModule("lib/subnet-utils.ts");
+
+  const s = subnet.calculateSubnet("192.168.10.45", 26);
+  assert.equal(s.network, "192.168.10.0");
+  assert.equal(s.broadcast, "192.168.10.63");
+  assert.equal(s.mask, "255.255.255.192");
+  assert.equal(s.wildcard, "0.0.0.63");
+  assert.equal(s.firstHost, "192.168.10.1");
+  assert.equal(s.lastHost, "192.168.10.62");
+  assert.equal(s.usableHosts, 62);
+  assert.equal(subnet.maskToCidr("255.255.255.192"), 26);
+  assert.equal(subnet.cidrToMask(26), "255.255.255.192");
+
+  const vlsm = subnet.calculateVLSM("10.10.0.0", 24, [
+    { id: "lan", name: "LAN", hostsNeeded: 50 },
+    { id: "wan", name: "WAN", hostsNeeded: 2 },
+  ]);
+  assert.equal(vlsm.allocated.length, 2);
+  assert.equal(vlsm.allocated[0].network, "10.10.0.0");
+  assert.equal(vlsm.allocated[0].cidr, 26);
+  assert.equal(vlsm.allocated[1].network, "10.10.0.64");
+  assert.equal(vlsm.allocated[1].cidr, 30);
+
+  const sum = subnet.summarizeRoutes([
+    "172.16.4.0",
+    "172.16.5.0",
+    "172.16.6.0",
+    "172.16.7.0",
+  ]);
+  assert.equal(sum.summaryRoute, "172.16.4.0/22");
+  assert.equal(sum.summaryMask, "255.255.252.0");
+});
+
+test("pcap-parser: decodifica ICMP IPv4 y OSPF encapsulado en 802.1Q VLAN", () => {
+  const { parsePcapBuffer } = loadTsModule("lib/pcap-parser.ts");
+
+  assert.deepEqual(parsePcapBuffer(Buffer.alloc(10)), []);
+
+  // Frame 1: Ethernet(14) + IPv4(20) + ICMP Echo Request(8)
+  const icmpFrame = Buffer.alloc(14 + 20 + 8);
+  icmpFrame.writeUInt16BE(0x0800, 12);
+  icmpFrame[14] = 0x45;
+  icmpFrame[14 + 9] = 1; // ICMP
+  Buffer.from([10, 0, 0, 1]).copy(icmpFrame, 14 + 12);
+  Buffer.from([10, 0, 0, 2]).copy(icmpFrame, 14 + 16);
+  icmpFrame[14 + 20] = 8; // Echo request
+
+  const parsedIcmp = parsePcapBuffer(buildPcapWithFrame(icmpFrame));
+  assert.equal(parsedIcmp.length, 1);
+  assert.equal(parsedIcmp[0].protocol, "ICMP");
+  assert.equal(parsedIcmp[0].src, "10.0.0.1");
+  assert.equal(parsedIcmp[0].dst, "10.0.0.2");
+  assert.equal(parsedIcmp[0].info, "Echo (ping) request");
+
+  // Frame 2: Ethernet(14) + 802.1Q VLAN 20(4) + IPv4(20) + OSPF Hello(2)
+  const ospfFrame = Buffer.alloc(14 + 4 + 20 + 4);
+  ospfFrame.writeUInt16BE(0x8100, 12);
+  ospfFrame.writeUInt16BE(20, 14);
+  ospfFrame.writeUInt16BE(0x0800, 16);
+  ospfFrame[18] = 0x45;
+  ospfFrame[18 + 9] = 89; // OSPF
+  Buffer.from([192, 168, 20, 1]).copy(ospfFrame, 18 + 12);
+  Buffer.from([224, 0, 0, 5]).copy(ospfFrame, 18 + 16);
+  ospfFrame[18 + 20] = 2; // OSPFv2
+  ospfFrame[18 + 21] = 1; // Hello
+
+  const parsedOspf = parsePcapBuffer(buildPcapWithFrame(ospfFrame));
+  assert.equal(parsedOspf.length, 1);
+  assert.equal(parsedOspf[0].vlan, 20);
+  assert.equal(parsedOspf[0].protocol, "OSPF");
+  assert.equal(parsedOspf[0].info, "Hello Packet");
+});
+
+test("catálogo académico v1.0.3: conteos globales, checks RegExp y validador CLI", () => {
+  const modDir = path.join(ROOT, "content/ccna/modules");
+  const modFolders = fs
+    .readdirSync(modDir, { withFileTypes: true })
+    .filter((d) => d.isDirectory());
+  assert.equal(modFolders.length, 6);
+
+  let ccnaLessons = 0;
+  for (const m of modFolders) {
+    const files = fs
+      .readdirSync(path.join(modDir, m.name))
+      .filter((f) => f.endsWith(".md"));
+    ccnaLessons += files.length;
+  }
+  assert.equal(ccnaLessons, 49);
+
+  const ccnaLabsDir = path.join(ROOT, "content/ccna/labs");
+  const ccnaLabDirs = fs
+    .readdirSync(ccnaLabsDir, { withFileTypes: true })
+    .filter((d) => d.isDirectory());
+  assert.equal(ccnaLabDirs.length, 44);
+
+  const tracksDir = path.join(ROOT, "content/tracks");
+  const trackDirs = fs
+    .readdirSync(tracksDir, { withFileTypes: true })
+    .filter((d) => d.isDirectory());
+  assert.equal(trackDirs.length, 5);
+
+  let trackLessons = 0;
+  let trackLabs = 0;
+  const allLabFiles = ccnaLabDirs.map((d) =>
+    path.join(ccnaLabsDir, d.name, "lab.json")
+  );
+
+  for (const t of trackDirs) {
+    const tLessonsPath = path.join(tracksDir, t.name, "lessons");
+    if (fs.existsSync(tLessonsPath)) {
+      const modDirs = fs
+        .readdirSync(tLessonsPath, { withFileTypes: true })
+        .filter((d) => d.isDirectory());
+      for (const md of modDirs) {
+        trackLessons += fs
+          .readdirSync(path.join(tLessonsPath, md.name))
+          .filter((f) => f.endsWith(".md")).length;
+      }
+    }
+    const tLabsPath = path.join(tracksDir, t.name, "labs");
+    const tLabFolders = fs
+      .readdirSync(tLabsPath, { withFileTypes: true })
+      .filter((d) => d.isDirectory());
+    trackLabs += tLabFolders.length;
+    for (const l of tLabFolders) {
+      allLabFiles.push(path.join(tLabsPath, l.name, "lab.json"));
+    }
+  }
+
+  assert.equal(trackLessons, 28);
+  assert.equal(trackLabs, 105);
+  assert.equal(ccnaLessons + trackLessons, 77);
+  assert.equal(ccnaLabDirs.length + trackLabs, 149);
+
+  // Validar todos los checks y patrones regex de los 149 labs
+  for (const labPath of allLabFiles) {
+    const lab = JSON.parse(fs.readFileSync(labPath, "utf8"));
+    for (const chk of lab.checks || []) {
+      assert.ok(chk.device && chk.command, `Check inválido en ${labPath}`);
+      assert.ok(chk.points > 0, `Check sin puntos positivos en ${labPath}`);
+      if (chk.regex) {
+        assert.doesNotThrow(
+          () => new RegExp(chk.regex, "im"),
+          `RegExp inválido en ${labPath}: ${chk.regex}`
+        );
+      }
+    }
+  }
+
+  // Verificar bancos de examen (210 preguntas)
+  const ccnaExam = JSON.parse(
+    fs.readFileSync(path.join(ROOT, "content/exams/ccna-practice.json"), "utf8")
+  );
+  const trackExams = JSON.parse(
+    fs.readFileSync(path.join(ROOT, "content/exams/tracks-practice.json"), "utf8")
+  );
+  const trackQTotal = Object.values(trackExams).reduce(
+    (sum, bank) => sum + (Array.isArray(bank?.questions) ? bank.questions.length : 0),
+    0
+  );
+  assert.equal(ccnaExam.questions.length, 90);
+  assert.equal(trackQTotal, 120);
+
+  // Ejecutar validador oficial
+  execFileSync("node", ["tools/validate-content.mjs"], {
+    cwd: ROOT,
+    stdio: "pipe",
+  });
+});

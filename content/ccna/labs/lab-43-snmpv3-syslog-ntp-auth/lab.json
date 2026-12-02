@@ -1,0 +1,86 @@
+{
+  "slug": "lab-43-snmpv3-syslog-ntp-auth",
+  "order": 43,
+  "module": "m04-servicios-ip",
+  "title": "Telemetría NOC: SNMPv3 AuthPriv, NTP Autenticado y Syslog Timestamp",
+  "level": "Intermedio",
+  "duration": 45,
+  "summary": "Configura un servidor de tiempo NTP con llave MD5 autenticada entre R1 y R2, habilita monitoreo cifrado SNMPv3 AuthPriv (SHA + AES) y registros Syslog con fecha exacta.",
+  "examTopics": [
+    "4.4",
+    "4.5"
+  ],
+  "devices": [
+    {
+      "name": "R1-CLIENT",
+      "template": "vios-l3",
+      "x": -160,
+      "y": 0
+    },
+    {
+      "name": "R2-NTPSRV",
+      "template": "vios-l3",
+      "x": 160,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "R1-CLIENT",
+      "aPort": 0,
+      "b": "R2-NTPSRV",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1-CLIENT",
+      "interface": "Gi0/0",
+      "ip": "10.99.0.2/30"
+    },
+    {
+      "device": "R2-NTPSRV",
+      "interface": "Gi0/0",
+      "ip": "10.99.0.1/30"
+    }
+  ],
+  "tasks": [
+    "Configurar R2-NTPSRV como 'ntp master 3' con clave autenticada ID 10 MD5 NtpClave2026.",
+    "Sincronizar R1-CLIENT contra 10.99.0.1 usando ntp authenticate y ntp trusted-key 10.",
+    "Configurar grupo SNMPv3 NOC_PRIV (priv) y usuario ADMIN_NOC auth sha / priv aes 128 en R1-CLIENT.",
+    "Habilitar service timestamps log datetime msec localtime y logging buffered 32768."
+  ],
+  "checks": [
+    {
+      "device": "R1-CLIENT",
+      "command": "show ntp status",
+      "contains": [
+        "Clock is synchronized"
+      ],
+      "points": 30
+    },
+    {
+      "device": "R1-CLIENT",
+      "command": "show snmp user",
+      "contains": [
+        "ADMIN_NOC",
+        "NOC_PRIV"
+      ],
+      "points": 30
+    },
+    {
+      "device": "R1-CLIENT",
+      "command": "show running-config | include timestamps",
+      "contains": [
+        "datetime msec"
+      ],
+      "points": 20
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

@@ -1,0 +1,117 @@
+{
+  "slug": "lab-37-wireshark-arp-icmp-dhcp",
+  "order": 37,
+  "module": "m01-fundamentos",
+  "title": "Análisis Wireshark en Vivo: ARP, DHCP DORA, ICMP y DNS",
+  "level": "Básico",
+  "duration": 40,
+  "summary": "Despliega router DHCP y clientes VPCS en GNS3, captura tramas en vivo desde NetworkStudio y verifica paquetes ARP Broadcast, intercambio DHCP DORA e ICMP.",
+  "examTopics": [
+    "1.3",
+    "1.4",
+    "4.2"
+  ],
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -90
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 0,
+      "y": 40
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -170,
+      "y": 150
+    },
+    {
+      "name": "PC2",
+      "template": "vpcs",
+      "x": 170,
+      "y": 150
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 2,
+      "b": "PC2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "192.168.37.1/24"
+    },
+    {
+      "device": "PC1",
+      "interface": "Ethernet0",
+      "ip": "DHCP 192.168.37.0/24",
+      "gateway": "192.168.37.1"
+    },
+    {
+      "device": "PC2",
+      "interface": "Ethernet0",
+      "ip": "DHCP 192.168.37.0/24",
+      "gateway": "192.168.37.1"
+    }
+  ],
+  "tasks": [
+    "Configurar Gi0/0 en R1 con 192.168.37.1/24 y levantar un pool DHCP POOL_LAN37.",
+    "Iniciar captura PCAP en el enlace R1 <-> SW1 desde el menú contextual de topología.",
+    "Ejecutar 'ip dhcp' en PC1 y PC2 y lanzar ping entre PC1 y PC2.",
+    "Inspeccionar las tramas ARP, DHCP DORA e ICMP capturadas en NetworkStudio."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show ip dhcp binding",
+      "contains": [
+        "192.168.37."
+      ],
+      "points": 35
+    },
+    {
+      "device": "R1",
+      "command": "show ip arp",
+      "contains": [
+        "192.168.37.1"
+      ],
+      "points": 25
+    },
+    {
+      "device": "PC1",
+      "command": "show ip",
+      "contains": [
+        "192.168.37."
+      ],
+      "points": 20
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

@@ -13,6 +13,8 @@ import {
   Network,
   Activity,
   Download,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import { LabDevice, LabLink, LabAddressing } from "@/lib/content";
 
@@ -79,7 +81,11 @@ export function TopologyViewer({
   } | null>(null);
   const [copiedTelnet, setCopiedTelnet] = useState(false);
   const [showAddressing, setShowAddressing] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const dragRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
     const closeMenu = () => {
@@ -108,6 +114,11 @@ export function TopologyViewer({
 
   const width = Math.max(640, maxX - minX);
   const height = Math.max(360, maxY - minY);
+
+  const vbW = width / zoom;
+  const vbH = height / zoom;
+  const vbX = minX + (width - vbW) / 2 - pan.x;
+  const vbY = minY + (height - vbH) / 2 - pan.y;
 
   // Mapear direcciones IP por dispositivo
   const ipByDevice: Record<string, string[]> = {};
@@ -217,14 +228,65 @@ export function TopologyViewer({
           <span className="flex items-center gap-1">
             <span className="h-2 w-2 rounded-full bg-rose-400" /> Firewall
           </span>
+          <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-[#05080f] p-0.5 ml-1">
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.15).toFixed(2)))}
+              className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white transition"
+              title="Alejar topología"
+              aria-label="Alejar topología"
+            >
+              <ZoomOut className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setZoom(1);
+                setPan({ x: 0, y: 0 });
+              }}
+              className="rounded px-1.5 py-0.5 text-[10px] text-slate-300 hover:bg-slate-800 hover:text-signal transition"
+              title="Restablecer zoom y encuadre"
+            >
+              {Math.round(zoom * 100)}%
+            </button>
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.min(2.2, +(z + 0.15).toFixed(2)))}
+              className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white transition"
+              title="Acercar topología"
+              aria-label="Acercar topología"
+            >
+              <ZoomIn className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       </div>
 
       {/* SVG Canvas */}
       <div className="relative flex items-center justify-center p-4">
         <svg
-          viewBox={`${minX} ${minY} ${width} ${height}`}
-          className="h-auto w-full max-h-[480px] select-none"
+          ref={svgRef}
+          viewBox={`${vbX} ${vbY} ${vbW} ${vbH}`}
+          className="h-auto w-full max-h-[480px] select-none cursor-grab active:cursor-grabbing"
+          onPointerDown={(e) => {
+            if (e.target === svgRef.current || (e.target as Element).getAttribute("data-bg") === "1") {
+              dragRef.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y };
+            }
+          }}
+          onPointerMove={(e) => {
+            if (!dragRef.current || !svgRef.current) return;
+            const rect = svgRef.current.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const dx = ((e.clientX - dragRef.current.x) / rect.width) * vbW;
+            const dy = ((e.clientY - dragRef.current.y) / rect.height) * vbH;
+            setPan({ x: dragRef.current.panX + dx, y: dragRef.current.panY + dy });
+          }}
+          onPointerUp={() => {
+            dragRef.current = null;
+          }}
+          onPointerLeave={() => {
+            dragRef.current = null;
+          }}
         >
           <defs>
             <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
@@ -241,7 +303,14 @@ export function TopologyViewer({
           </defs>
 
           {/* Grid background */}
-          <rect x={minX} y={minY} width={width} height={height} fill="url(#grid)" />
+          <rect
+            data-bg="1"
+            x={minX - width}
+            y={minY - height}
+            width={width * 3}
+            height={height * 3}
+            fill="url(#grid)"
+          />
 
           {/* Enlaces (Links) */}
           {links.map((link, idx) => {
@@ -356,12 +425,21 @@ export function TopologyViewer({
               <g
                 key={dev.name}
                 transform={`translate(${dev.x}, ${dev.y})`}
-                className="cursor-pointer"
+                role="button"
+                tabIndex={0}
+                aria-label={`Dispositivo ${dev.name} (${dev.template})`}
+                className="cursor-pointer focus:outline-none"
                 onMouseEnter={() => setHoveredNode(dev.name)}
                 onMouseLeave={() => setHoveredNode(null)}
                 onClick={() => onSelectDevice?.(dev.name)}
                 onDoubleClick={(e) => handleNodeDoubleClick(e, dev.name)}
                 onContextMenu={(e) => handleNodeContextMenu(e, dev.name)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onOpenConsole?.(dev.name);
+                  }
+                }}
               >
                 {isHovered && (
                   <rect

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { AppShell } from "@/components/AppShell";
-import { getAllModules, getAllLabs, getAllManuals } from "@/lib/content";
+import { getAllTracks, getPlatformTotals } from "@/lib/content";
 
 const displayFont = localFont({
   src: "./fonts/PlusJakartaSans.woff2",
@@ -38,10 +38,15 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const modules = getAllModules();
-  const labs = getAllLabs();
-  const manuals = getAllManuals();
-  const totalLessons = modules.reduce((acc, m) => acc + m.lessons.length, 0);
+  const totals = getPlatformTotals();
+  const tracks = getAllTracks();
+  const trackCounts: Record<string, { lessons: number; labs: number }> = {};
+  for (const t of tracks) {
+    trackCounts[t.slug] = {
+      lessons: t.modules.reduce((acc, m) => acc + (m.lessons?.length || 0), 0),
+      labs: t.labs.length,
+    };
+  }
 
   return (
     <html
@@ -50,9 +55,12 @@ export default function RootLayout({
     >
       <body className="min-h-screen bg-ink-950 font-sans text-slate-100 antialiased selection:bg-signal selection:text-ink-950">
         <AppShell
-          totalLessons={totalLessons}
-          totalLabs={labs.length}
-          totalManuals={manuals.length}
+          totalLessons={totals.totalLessons}
+          totalLabs={totals.totalLabs}
+          totalManuals={totals.totalManuals}
+          ccnaLessons={totals.ccnaLessons}
+          ccnaLabs={totals.ccnaLabs}
+          trackCounts={trackCounts}
         >
           {children}
         </AppShell>

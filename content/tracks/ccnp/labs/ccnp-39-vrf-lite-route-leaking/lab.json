@@ -1,0 +1,100 @@
+{
+  "slug": "ccnp-39-vrf-lite-route-leaking",
+  "order": 39,
+  "module": "ccnp-m2-infra",
+  "title": "VRF-Lite con Route Leaking Controlado vía MP-BGP Route-Targets",
+  "level": "Avanzado",
+  "duration": 55,
+  "summary": "Aísla dos departamentos en VRFs distintas (CORP y SERVICIOS) sobre un mismo router y comparte únicamente la red de servicios comunes importando/exportando Route-Targets.",
+  "examTopics": [
+    "ENCOR-1.3"
+  ],
+  "devices": [
+    {
+      "name": "CORE-VRF",
+      "template": "vios-l3",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "CORP-PC",
+      "template": "vpcs",
+      "x": -180,
+      "y": 70
+    },
+    {
+      "name": "SRV-COMMON",
+      "template": "vpcs",
+      "x": 180,
+      "y": 70
+    }
+  ],
+  "links": [
+    {
+      "a": "CORE-VRF",
+      "aPort": 0,
+      "b": "CORP-PC",
+      "bPort": 0
+    },
+    {
+      "a": "CORE-VRF",
+      "aPort": 1,
+      "b": "SRV-COMMON",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "CORE-VRF",
+      "interface": "Gi0/0",
+      "ip": "10.10.1.1/24"
+    },
+    {
+      "device": "CORE-VRF",
+      "interface": "Gi0/1",
+      "ip": "10.99.1.1/24"
+    },
+    {
+      "device": "CORP-PC",
+      "interface": "Ethernet0",
+      "ip": "10.10.1.10/24",
+      "gateway": "10.10.1.1"
+    },
+    {
+      "device": "SRV-COMMON",
+      "interface": "Ethernet0",
+      "ip": "10.99.1.10/24",
+      "gateway": "10.99.1.1"
+    }
+  ],
+  "tasks": [
+    "Crear vrf definition CORP (RD 65000:10) y vrf definition SERVICIOS (RD 65000:99).",
+    "Configurar import/export mutuo de Route-Target 65000:99 y 65000:10 y redistribuir connected bajo BGP address-family ipv4 vrf.",
+    "Verificar aislamiento inicial vs acceso controlado entre 10.10.1.10 y 10.99.1.10."
+  ],
+  "checks": [
+    {
+      "device": "CORE-VRF",
+      "command": "show ip route vrf CORP",
+      "contains": [
+        "10.99.1.0"
+      ],
+      "points": 40
+    },
+    {
+      "device": "CORE-VRF",
+      "command": "show vrf brief",
+      "contains": [
+        "CORP",
+        "SERVICIOS"
+      ],
+      "points": 40
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

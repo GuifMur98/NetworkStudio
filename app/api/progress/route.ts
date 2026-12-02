@@ -1,17 +1,16 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
-import { getAllModules, getAllLabs } from "@/lib/content";
+import { getPlatformTotals } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
     const db = getDb();
-    const modules = getAllModules();
-    const allLabs = getAllLabs();
+    const totals = getPlatformTotals();
 
-    const totalLessons = modules.reduce((acc, m) => acc + m.lessons.length, 0);
-    const totalLabs = allLabs.length;
+    const totalLessons = totals.totalLessons;
+    const totalLabs = totals.totalLabs;
     const totalItems = totalLessons + totalLabs;
 
     // 1. Lecciones completadas

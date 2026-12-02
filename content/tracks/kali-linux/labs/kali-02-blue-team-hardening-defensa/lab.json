@@ -1,0 +1,101 @@
+{
+  "slug": "kali-02-blue-team-hardening-defensa",
+  "order": 2,
+  "module": "kali-m1-auditoria",
+  "title": "Blue Team vs Red Team: Detección Nmap, ACL de Bloqueo y Re-Test",
+  "level": "Avanzado",
+  "duration": 55,
+  "summary": "Escanea un servidor expuesto a través de un router Cisco desde un host auditor Linux, implementa ACL restrictiva y VTY SSHv2-only en Cisco y confirma cierre mediante re-escaneo.",
+  "examTopics": [
+    "KALI-2.1",
+    "KALI-2.2"
+  ],
+  "devices": [
+    {
+      "name": "AUDITOR",
+      "template": "noble-linux",
+      "x": -180,
+      "y": 0
+    },
+    {
+      "name": "FW-R1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "APP-SRV",
+      "template": "noble-linux",
+      "x": 180,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "AUDITOR",
+      "aPort": 0,
+      "b": "FW-R1",
+      "bPort": 0
+    },
+    {
+      "a": "FW-R1",
+      "aPort": 1,
+      "b": "APP-SRV",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "AUDITOR",
+      "interface": "eth0",
+      "ip": "192.168.90.10/24",
+      "gateway": "192.168.90.1"
+    },
+    {
+      "device": "FW-R1",
+      "interface": "Gi0/0",
+      "ip": "192.168.90.1/24"
+    },
+    {
+      "device": "FW-R1",
+      "interface": "Gi0/1",
+      "ip": "10.90.0.1/24"
+    },
+    {
+      "device": "APP-SRV",
+      "interface": "eth0",
+      "ip": "10.90.0.10/24",
+      "gateway": "10.90.0.1"
+    }
+  ],
+  "tasks": [
+    "Desde AUDITOR, descubrir puertos abiertos en 10.90.0.10 y 192.168.90.1.",
+    "En FW-R1, aplicar ACL_BLUETEAM bloqueando Telnet/SSH desde AUDITOR hacia el router y permitiendo únicamente TCP 443 hacia APP-SRV.",
+    "Repetir escaneo desde AUDITOR y verificar en 'show access-lists' los contadores de bloqueo (matches)."
+  ],
+  "checks": [
+    {
+      "device": "FW-R1",
+      "command": "show access-lists ACL_BLUETEAM",
+      "contains": [
+        "deny",
+        "permit tcp"
+      ],
+      "points": 45
+    },
+    {
+      "device": "FW-R1",
+      "command": "show line vty 0 4",
+      "contains": [
+        "ssh"
+      ],
+      "points": 35
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

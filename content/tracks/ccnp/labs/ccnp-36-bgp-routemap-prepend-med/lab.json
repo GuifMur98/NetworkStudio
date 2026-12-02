@@ -1,0 +1,103 @@
+{
+  "slug": "ccnp-36-bgp-routemap-prepend-med",
+  "order": 36,
+  "module": "ccnp-m1-routing",
+  "title": "BGP Dual-ISP: Local Preference, AS-Path Prepend y MED con Route-Maps",
+  "level": "Avanzado",
+  "duration": 55,
+  "summary": "Controla tráfico saliente vía Local Preference hacia ISP1 y tráfico entrante vía AS-Path Prepend hacia ISP2 en un borde eBGP Dual-Homed.",
+  "examTopics": [
+    "ENCOR-3.2"
+  ],
+  "devices": [
+    {
+      "name": "EDGE-R1",
+      "template": "vios-l3",
+      "x": -100,
+      "y": 0
+    },
+    {
+      "name": "ISP1",
+      "template": "vios-l3",
+      "x": 140,
+      "y": -90
+    },
+    {
+      "name": "ISP2",
+      "template": "vios-l3",
+      "x": 140,
+      "y": 90
+    }
+  ],
+  "links": [
+    {
+      "a": "EDGE-R1",
+      "aPort": 0,
+      "b": "ISP1",
+      "bPort": 0
+    },
+    {
+      "a": "EDGE-R1",
+      "aPort": 1,
+      "b": "ISP2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "EDGE-R1",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.2/30"
+    },
+    {
+      "device": "EDGE-R1",
+      "interface": "Gi0/1",
+      "ip": "198.51.100.2/30"
+    },
+    {
+      "device": "EDGE-R1",
+      "interface": "Loopback0",
+      "ip": "192.0.2.1/24"
+    },
+    {
+      "device": "ISP1",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.1/30"
+    },
+    {
+      "device": "ISP2",
+      "interface": "Gi0/0",
+      "ip": "198.51.100.1/30"
+    }
+  ],
+  "tasks": [
+    "Levantar sesiones eBGP entre EDGE-R1 (AS 65100), ISP1 (AS 65001) e ISP2 (AS 65002).",
+    "Aplicar route-map IN en ISP1 fijando local-preference 200.",
+    "Aplicar route-map OUT en ISP2 añadiendo 'set as-path prepend 65100 65100 65100'."
+  ],
+  "checks": [
+    {
+      "device": "EDGE-R1",
+      "command": "show ip bgp",
+      "contains": [
+        "200",
+        "65001"
+      ],
+      "points": 40
+    },
+    {
+      "device": "ISP2",
+      "command": "show ip bgp",
+      "contains": [
+        "65100 65100 65100"
+      ],
+      "points": 40
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

@@ -1,0 +1,85 @@
+{
+  "slug": "ccnp-40-copp-urpf-bgp-hardening",
+  "order": 40,
+  "module": "ccnp-m3-auto",
+  "title": "Hardening CCNP: CoPP Estratificado, uRPF, BGP MD5 y TTL Security",
+  "level": "Avanzado",
+  "duration": 55,
+  "summary": "Protege el plano de control de un router BGP/OSPF de borde usando Control Plane Policing (CoPP), uRPF en WAN, autenticación MD5 y GTSM (ttl-security hops 1).",
+  "examTopics": [
+    "ENCOR-4.1",
+    "SPCOR-5.1"
+  ],
+  "devices": [
+    {
+      "name": "EDGE-R1",
+      "template": "vios-l3",
+      "x": -140,
+      "y": 0
+    },
+    {
+      "name": "ISP-R2",
+      "template": "vios-l3",
+      "x": 140,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "EDGE-R1",
+      "aPort": 0,
+      "b": "ISP-R2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "EDGE-R1",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.2/30"
+    },
+    {
+      "device": "ISP-R2",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.1/30"
+    }
+  ],
+  "tasks": [
+    "Establecer sesión eBGP con password MD5 y 'neighbor ... ttl-security hops 1'.",
+    "Habilitar uRPF ('ip verify unicast source reachable-via rx') en Gi0/0.",
+    "Crear policy-map PM_COPP separando BGP de class-default y aplicarlo en 'control-plane'."
+  ],
+  "checks": [
+    {
+      "device": "EDGE-R1",
+      "command": "show policy-map control-plane",
+      "contains": [
+        "PM_COPP"
+      ],
+      "points": 35
+    },
+    {
+      "device": "EDGE-R1",
+      "command": "show ip interface GigabitEthernet0/0",
+      "contains": [
+        "IP verify source reachable-via RX"
+      ],
+      "points": 25
+    },
+    {
+      "device": "EDGE-R1",
+      "command": "show ip bgp neighbors",
+      "contains": [
+        "TTL Security",
+        "MD5"
+      ],
+      "points": 20
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

@@ -1,0 +1,134 @@
+{
+  "slug": "ccnp-35-redistribucion-mutua-tags",
+  "order": 35,
+  "module": "ccnp-m1-routing",
+  "title": "Redistribución Mutua de 2 Puntos (OSPF ↔ EIGRP) con Route Tags",
+  "level": "Avanzado",
+  "duration": 60,
+  "summary": "Conecta dominios OSPF y EIGRP a través de dos routers frontera ASBR usando Route-Maps y Route Tags para prevenir domain routing loops.",
+  "examTopics": [
+    "ENCOR-3.1"
+  ],
+  "devices": [
+    {
+      "name": "OSPF-CORE",
+      "template": "vios-l3",
+      "x": -220,
+      "y": 0
+    },
+    {
+      "name": "ASBR1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -100
+    },
+    {
+      "name": "ASBR2",
+      "template": "vios-l3",
+      "x": 0,
+      "y": 100
+    },
+    {
+      "name": "EIGRP-CORE",
+      "template": "vios-l3",
+      "x": 220,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "OSPF-CORE",
+      "aPort": 0,
+      "b": "ASBR1",
+      "bPort": 0
+    },
+    {
+      "a": "OSPF-CORE",
+      "aPort": 1,
+      "b": "ASBR2",
+      "bPort": 0
+    },
+    {
+      "a": "ASBR1",
+      "aPort": 1,
+      "b": "EIGRP-CORE",
+      "bPort": 0
+    },
+    {
+      "a": "ASBR2",
+      "aPort": 1,
+      "b": "EIGRP-CORE",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "OSPF-CORE",
+      "interface": "Loopback0",
+      "ip": "10.10.1.1/24"
+    },
+    {
+      "device": "OSPF-CORE",
+      "interface": "Gi0/0",
+      "ip": "172.16.1.1/30"
+    },
+    {
+      "device": "ASBR1",
+      "interface": "Gi0/0",
+      "ip": "172.16.1.2/30"
+    },
+    {
+      "device": "ASBR1",
+      "interface": "Gi0/1",
+      "ip": "172.16.2.1/30"
+    },
+    {
+      "device": "EIGRP-CORE",
+      "interface": "Loopback0",
+      "ip": "10.20.1.1/24"
+    },
+    {
+      "device": "EIGRP-CORE",
+      "interface": "Gi0/0",
+      "ip": "172.16.2.2/30"
+    }
+  ],
+  "tasks": [
+    "Configurar OSPF área 0 entre OSPF-CORE, ASBR1 y ASBR2; EIGRP AS 100 entre ASBR1, ASBR2 y EIGRP-CORE.",
+    "Crear route-map TAG_FROM_EIGRP (deny tag 110, permit set tag 90) y TAG_FROM_OSPF (deny tag 90, permit set tag 110).",
+    "Redistribuir mutuamente en ASBR1 y ASBR2 usando ambos Route-Maps y verificar ausencia de re-anuncios con tag."
+  ],
+  "checks": [
+    {
+      "device": "OSPF-CORE",
+      "command": "show ip route ospf",
+      "contains": [
+        "10.20.1.0"
+      ],
+      "points": 30
+    },
+    {
+      "device": "EIGRP-CORE",
+      "command": "show ip route eigrp",
+      "contains": [
+        "10.10.1.0"
+      ],
+      "points": 30
+    },
+    {
+      "device": "ASBR1",
+      "command": "show route-map",
+      "contains": [
+        "TAG_FROM_EIGRP",
+        "TAG_FROM_OSPF"
+      ],
+      "points": 20
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

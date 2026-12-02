@@ -2,6 +2,25 @@
 
 Todos los cambios notables de **NetworkStudio** se documentan en este archivo siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/) y [Semantic Versioning](https://semver.org/).
 
+## [1.0.3] - 2026-12-01
+
+### Añadido
+- **Expansión Integral del Catálogo Académico (`77` lecciones, `149` labs GNS3, `210` preguntas):**
+  - **+34 lecciones teóricas nuevas con quizzes interactivos y audio TTS:** 6 lecciones de refuerzo en CCNA (`m01`–`m06`: ARP/ICMP/Wireshark, Voice VLAN/WLAN WPA3, Troubleshooting OSPF, Telemetría SNMPv3/NetFlow/NTP, IPv6 FHS/Hardening, Python Netmiko/RESTCONF) y **28 lecciones interactivas nuevas dentro de los 5 Tracks** (`/tracks/[trackSlug]/study/[moduleSlug]/[lessonSlug]`).
+  - **+29 laboratorios GNS3 nuevos:** 8 en CCNA (`lab-37`–`lab-44`: Wireshark ARP/ICMP/DHCP, Voice VLAN/LLDP/STP, OSPF MD5 Auth, EIGRP Stub/Variance, NAT DMZ/Port Forward, DHCPv6/SLAAC/OSPFv3, SNMPv3/Syslog/NTP Auth, Desafío Final NOC Troubleshooting), 6 en Fortinet (`fg-09`–`fg-14`: VIP/DNAT DMZ, eBGP ISP, UTM/SSL/IPS/AppControl, Cluster HA, Troubleshooting `debug flow`, Integrador NSE4 SD-WAN+IPsec+OSPF), 6 en CCNP (`ccnp-35`–`ccnp-40`: Redistribución mutua + tags, BGP route-map Prepend/MED, OSPF Virtual-Link/NSSA, MP-BGP IPv6 Dual-Stack, VRF-Lite Route Leaking, CoPP/uRPF/BGP Hardening), 5 en CCNA Security (`sec-21`–`sec-25`: ASAv NAT/Object-Groups, ASAv-IOS IPsec VPN, IPSG/DAI/Snooping, ZPF DMZ/Self-Zone, FortiGate-Cisco IKEv2 Dual) y 4 en Linux/Kali (`lnx-22`–`lnx-24` + `kali-02`: Nginx TLS/`ss`, DNS/DHCP Linux, Ansible+SSH Cisco, Blue Team Hardening/Defensa).
+  - **4 Nuevos Bancos de Examen (`120` preguntas adicionales en `content/exams/tracks-practice.json`):** Simuladores interactivos para **CCNP ENCOR/SPCOR (30P)**, **Fortinet NSE4/FCP (30P)**, **CCNA Security (30P)** y **Linux RHCSA EX200 (30P)** integrados en `/exam/ccna` (`210` preguntas totales).
+- **Paleta de Comandos Global (`Ctrl+K`) y API `/api/search`:** Búsqueda instantánea sobre lecciones CCNA, lecciones de tracks, 149 laboratorios, 26 manuales, calculadoras y simuladores desde cualquier pantalla.
+- **Consola Multi-Pestaña (`xterm.js`), Pegado por Líneas (`paste_lines`) y Chips por Sistema Operativo:** Cambio en 1 clic entre dispositivos encendidos del laboratorio sin cerrar la consola y comandos rápidos adaptados a Cisco IOS, FortiOS y GNU/Linux.
+- **Zoom/Pan Interactivo y Accesibilidad en `TopologyViewer` SVG:** Botones `+`, `100%`, `-`, arrastre del lienzo y navegación por teclado en nodos (`Enter`/`Espacio`).
+- **Tutor IA en Streaming SSE (`LabTutorDrawer` + `/api/assistant`):** Respuestas en tiempo real para Ollama, Google Gemini y fallback heurístico local cuando `stream: true`.
+- **Autoconfiguración CLI Multi-OS (`/api/gns3/deploy`):** Inyección automática de IPs base para Cisco IOS (`vios-l3`/`vios-l2`), FortiGate (`fortigate`), Cisco ASA (`asav`) y Ubuntu/Linux (`noble-linux`), más checks `regex`/`anyOf` en `/api/gns3/evaluate`.
+- **Suite Automática de Pruebas (`tests/core.test.mjs` / `npm test`):** Verificación unitaria con `node --test` de subnetting, VLSM, sumarización CIDR, decodificación PCAP binaria y consistencia del currículo (integrada en `.github/workflows/ci.yml`).
+
+### Mejorado y Corregido
+- **Rendimiento & Caché (`lib/content.ts`, `/api/health`, `/api/updates`):** Caché global en memoria (`globalThis`, TTL `3000ms` en dev / permanente en producción), endpoint liviano `GET /api/health` utilizado en el arranque Desktop (`desktop/main.js`) y caché de 10 minutos para `/api/updates`.
+- **Sincronización de Progreso sin Polling Redundante (`AppShell`):** Actualización reactiva mediante evento `ns:progress-updated` tras completar quizzes, exámenes o evaluaciones de laboratorio.
+- **Validación Estricita y Resiliencia UI:** Rango de puerto TCP `1..65535` en `/api/gns3/console` y páginas globales `app/error.tsx`, `app/loading.tsx` y `app/not-found.tsx`.
+
 ## [1.0.2] - 2026-12-01
 
 ### Corregido

@@ -58,6 +58,7 @@ export function LabTutorDrawer({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: q,
+          stream: true,
           labContext: {
             slug: labSlug,
             title: labTitle,
@@ -71,16 +72,89 @@ export function LabTutorDrawer({
           })),
         }),
       });
-      const data = await res.json();
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content: data.reply || "No se pudo obtener respuesta del tutor.",
-          provider: data.provider,
-          model: data.model,
-        },
-      ]);
+
+      const contentType = res.headers.get("content-type") || "";
+      if (contentType.includes("text/event-stream") && res.body) {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let accumulated = "";
+        let providerName = "";
+        let modelName = "";
+        let inserted = false;
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() || "";
+
+          for (const rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line.startsWith("data:")) continue;
+            try {
+              const evt = JSON.parse(line.slice(5).trim());
+              if (evt.provider) providerName = evt.provider;
+              if (evt.model) modelName = evt.model;
+              if (evt.delta) {
+                accumulated += evt.delta;
+                if (!inserted) {
+                  inserted = true;
+                  setMessages((prev) => [
+                    ...prev,
+                    {
+                      role: "assistant",
+                      content: accumulated,
+                      provider: providerName,
+                      model: modelName,
+                    },
+                  ]);
+                } else {
+                  setMessages((prev) => {
+                    const next = [...prev];
+                    const last = next[next.length - 1];
+                    if (last && last.role === "assistant") {
+                      next[next.length - 1] = {
+                        ...last,
+                        content: accumulated,
+                        provider: providerName || last.provider,
+                        model: modelName || last.model,
+                      };
+                    }
+                    return next;
+                  });
+                }
+              }
+            } catch {
+              // Ignorar fragmento SSE parcial
+            }
+          }
+        }
+
+        if (!inserted) {
+          setMessages((prev) => [
+            ...prev,
+            {
+              role: "assistant",
+              content: accumulated || "No se pudo obtener respuesta del tutor.",
+              provider: providerName || undefined,
+              model: modelName || undefined,
+            },
+          ]);
+        }
+      } else {
+        const data = await res.json();
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: "assistant",
+            content: data.reply || "No se pudo obtener respuesta del tutor.",
+            provider: data.provider,
+            model: data.model,
+          },
+        ]);
+      }
     } catch (e: any) {
       setMessages((prev) => [
         ...prev,

@@ -168,6 +168,7 @@ for (const m of requiredModules) {
 const TRACKS_DIR = path.resolve(process.cwd(), "content/tracks");
 let trackCount = 0;
 let trackLabsCount = 0;
+let trackLessonsCount = 0;
 if (fs.existsSync(TRACKS_DIR)) {
   const trackDirs = fs.readdirSync(TRACKS_DIR).filter((d) => fs.statSync(path.join(TRACKS_DIR, d)).isDirectory());
   for (const td of trackDirs) {
@@ -184,6 +185,7 @@ if (fs.existsSync(TRACKS_DIR)) {
     const tLabs = fs.existsSync(tLabsDir)
       ? fs.readdirSync(tLabsDir).filter((d) => fs.statSync(path.join(tLabsDir, d)).isDirectory())
       : [];
+    const tLabSlugs = new Set();
     for (const ld of tLabs) {
       const f = path.join(tLabsDir, ld, "lab.json");
       if (!fs.existsSync(f)) {
@@ -199,15 +201,88 @@ if (fs.existsSync(TRACKS_DIR)) {
       }
       for (const c of lab.checks || []) {
         if (!names.has(c.device)) fail(`${f}: check apunta a device inexistente ${c.device}`);
+        if (typeof c.points !== "number" || c.points <= 0) fail(`${f}: check con puntos inválidos (${c.points})`);
       }
       if (!fs.existsSync(path.join(tLabsDir, ld, "guide.md"))) fail(`${td}/${ld}: falta guide.md`);
       if (!fs.existsSync(path.join(tLabsDir, ld, "solution.md"))) fail(`${td}/${ld}: falta solution.md`);
+      tLabSlugs.add(lab.slug);
       trackLabsCount++;
+    }
+
+    const tLessonsDir = path.join(TRACKS_DIR, td, "lessons");
+    if (fs.existsSync(tLessonsDir)) {
+      const modDirs = fs.readdirSync(tLessonsDir).filter((d) => fs.statSync(path.join(tLessonsDir, d)).isDirectory());
+      for (const md of modDirs) {
+        if (!tModSlugs.has(md)) fail(`${tLessonsDir}/${md}: módulo no existe en ${td}/track.json`);
+        const mdFiles = fs.readdirSync(path.join(tLessonsDir, md)).filter((f) => f.endsWith(".md"));
+        for (const lf of mdFiles) {
+          const full = path.join(tLessonsDir, md, lf);
+          const parsed = parseFrontmatter(fs.readFileSync(full, "utf8"));
+          if (!parsed) {
+            fail(`${full}: frontmatter YAML inválido`);
+            continue;
+          }
+          const { data, body } = parsed;
+          for (const key of ["title", "order", "duration", "objectives", "quiz"]) {
+            if (!data[key]) fail(`${full}: falta frontmatter "${key}"`);
+          }
+          if (!Array.isArray(data.quiz) || data.quiz.length < 3) {
+            fail(`${full}: quiz debe tener al menos 3 preguntas`);
+          } else {
+            for (const q of data.quiz) {
+              if (!q.q || !Array.isArray(q.options) || q.options.length !== 4 || typeof q.answer !== "number" || q.answer < 0 || q.answer > 3) {
+                fail(`${full}: pregunta quiz mal formada`);
+              }
+            }
+          }
+          if (body.trim().length < 250) fail(`${full}: contenido demasiado corto`);
+          if (data.lab && !tLabSlugs.has(data.lab)) {
+            warnings.push(`${full}: referencia lab "${data.lab}" no encontrada en ${td}`);
+          }
+          trackLessonsCount++;
+        }
+      }
     }
   }
 }
 
-console.log(`Módulos: ${moduleSlugs.size} | Lecciones: ${lessons.length} | Labs CCNA: ${labSlugs.size} | Tracks: ${trackCount} (${trackLabsCount} labs)`);
+// Validar manuales y bancos de examen
+const MANUALS_DIR = path.resolve(process.cwd(), "content/manuals");
+let manualsCount = 0;
+if (fs.existsSync(MANUALS_DIR)) {
+  for (const mf of fs.readdirSync(MANUALS_DIR).filter((f) => f.endsWith(".md"))) {
+    const full = path.join(MANUALS_DIR, mf);
+    const parsed = parseFrontmatter(fs.readFileSync(full, "utf8"));
+    if (!parsed || !parsed.data?.title || parsed.body.trim().length < 150) {
+      fail(`${full}: manual inválido o vacío`);
+    } else {
+      manualsCount++;
+    }
+  }
+}
+
+const EXAMS_DIR = path.resolve(process.cwd(), "content/exams");
+let examQuestionsCount = 0;
+if (fs.existsSync(EXAMS_DIR)) {
+  for (const ef of fs.readdirSync(EXAMS_DIR).filter((f) => f.endsWith(".json"))) {
+    const full = path.join(EXAMS_DIR, ef);
+    const data = readJson(full);
+    if (!data) continue;
+    const banks = Array.isArray(data.questions) ? [data] : Object.values(data);
+    for (const bank of banks) {
+      if (!bank || !Array.isArray(bank.questions)) continue;
+      for (const q of bank.questions) {
+        const prompt = q.question || q.q;
+        if (!prompt || !Array.isArray(q.options) || q.options.length !== 4 || typeof q.answer !== "number" || q.answer < 0 || q.answer > 3) {
+          fail(`${full}: pregunta mal formada (${q.id || prompt})`);
+        }
+        examQuestionsCount++;
+      }
+    }
+  }
+}
+
+console.log(`Módulos CCNA: ${moduleSlugs.size} | Lecciones: ${lessons.length + trackLessonsCount} (${lessons.length} CCNA + ${trackLessonsCount} Tracks) | Labs: ${labSlugs.size + trackLabsCount} (${labSlugs.size} CCNA + ${trackLabsCount} Tracks) | Manuales: ${manualsCount} | Preguntas Examen: ${examQuestionsCount}`);
 for (const w of warnings) console.log(`  warn: ${w}`);
 if (errors.length) {
   console.error(`\n${errors.length} error(es):`);

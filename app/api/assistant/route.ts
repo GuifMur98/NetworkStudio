@@ -291,10 +291,202 @@ async function callGemini(
   return { reply, model };
 }
 
+async function streamOllamaToSse(
+  baseUrl: string,
+  preferredModel: string,
+  systemContent: string,
+  history: any[],
+  message: string
+): Promise<{ body: ReadableStream<Uint8Array> } | null> {
+  let targetModel = preferredModel.trim();
+  if (!targetModel) {
+    try {
+      const tagsRes = await fetch(`${baseUrl}/api/tags`, {
+        signal: AbortSignal.timeout(2500),
+        cache: "no-store",
+      });
+      if (!tagsRes.ok) return null;
+      const tagsData = await tagsRes.json();
+      targetModel = tagsData.models?.[0]?.name || "";
+    } catch {
+      return null;
+    }
+  }
+  if (!targetModel) return null;
+
+  const messages = [
+    { role: "system", content: systemContent },
+    ...history.map((m: any) => ({
+      role: m.sender === "user" ? "user" : "assistant",
+      content: m.text,
+    })),
+    { role: "user", content: message },
+  ];
+
+  const res = await fetch(`${baseUrl}/api/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(45000),
+    body: JSON.stringify({
+      model: targetModel,
+      messages,
+      stream: true,
+      options: { temperature: 0.3 },
+    }),
+  });
+
+  if (!res.ok || !res.body) return null;
+
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
+  const reader = res.body.getReader();
+
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      let buf = "";
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buf += decoder.decode(value, { stream: true });
+          const lines = buf.split("\n");
+          buf = lines.pop() || "";
+          for (const line of lines) {
+            if (!line.trim()) continue;
+            try {
+              const json = JSON.parse(line);
+              const delta = json.message?.content || "";
+              if (delta) {
+                controller.enqueue(
+                  encoder.encode(
+                    `data: ${JSON.stringify({ delta, provider: "ollama", model: targetModel, done: !!json.done })}\n\n`
+                  )
+                );
+              }
+            } catch {}
+          }
+        }
+        controller.enqueue(
+          encoder.encode(`data: ${JSON.stringify({ delta: "", provider: "ollama", model: targetModel, done: true })}\n\n`)
+        );
+      } finally {
+        controller.close();
+      }
+    },
+  });
+
+  return { body: stream };
+}
+
+async function streamGeminiToSse(
+  apiKey: string,
+  model: string,
+  systemContent: string,
+  history: any[],
+  message: string
+): Promise<{ body: ReadableStream<Uint8Array> } | null> {
+  const contents = [
+    { role: "user", parts: [{ text: systemContent }] },
+    ...history.map((m: any) => ({
+      role: m.sender === "user" ? "user" : "model",
+      parts: [{ text: m.text }],
+    })),
+    { role: "user", parts: [{ text: message }] },
+  ];
+
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${apiKey}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(30000),
+      body: JSON.stringify({ contents }),
+    }
+  );
+
+  if (!res.ok || !res.body) return null;
+
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
+  const reader = res.body.getReader();
+
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      let buf = "";
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buf += decoder.decode(value, { stream: true });
+          const lines = buf.split("\n");
+          buf = lines.pop() || "";
+          for (const raw of lines) {
+            const line = raw.trim();
+            if (!line.startsWith("data:")) continue;
+            try {
+              const parsed = JSON.parse(line.slice(5).trim());
+              const delta = parsed.candidates?.[0]?.content?.parts?.[0]?.text || "";
+              if (delta) {
+                controller.enqueue(
+                  encoder.encode(
+                    `data: ${JSON.stringify({ delta, provider: "gemini", model, done: false })}\n\n`
+                  )
+                );
+              }
+            } catch {}
+          }
+        }
+        controller.enqueue(
+          encoder.encode(`data: ${JSON.stringify({ delta: "", provider: "gemini", model, done: true })}\n\n`)
+        );
+      } finally {
+        controller.close();
+      }
+    },
+  });
+
+  return { body: stream };
+}
+
+function createLocalSseStream(reply: string): ReadableStream<Uint8Array> {
+  const encoder = new TextEncoder();
+  const words = reply.split(/(\s+)/);
+  const chunks: string[] = [];
+  let acc = "";
+  for (const token of words) {
+    acc += token;
+    if (acc.length >= 28) {
+      chunks.push(acc);
+      acc = "";
+    }
+  }
+  if (acc) chunks.push(acc);
+
+  return new ReadableStream<Uint8Array>({
+    async start(controller) {
+      for (const delta of chunks) {
+        controller.enqueue(
+          encoder.encode(
+            `data: ${JSON.stringify({ delta, provider: "local-heuristic", model: "motor-heuristico-cisco", done: false })}\n\n`
+          )
+        );
+        await new Promise((r) => setTimeout(r, 12));
+      }
+      controller.enqueue(
+        encoder.encode(
+          `data: ${JSON.stringify({ delta: "", provider: "local-heuristic", model: "motor-heuristico-cisco", done: true })}\n\n`
+        )
+      );
+      controller.close();
+    },
+  });
+}
+
 export async function POST(req: Request) {
   try {
     const body = await req.json();
     const message: string = body.message || body.prompt || "";
+    const wantStream = body.stream === true;
     const { labContext, conversationHistory = [] } = body;
 
     if (!message) {
@@ -305,6 +497,50 @@ export async function POST(req: Request) {
     const ctxText = formatLabContext(labContext);
     const systemContent = `${SYSTEM_PROMPT}\n\nContexto del laboratorio activo:\n${ctxText}`;
     const apiKey = config.geminiApiKey || "";
+
+    if (wantStream) {
+      const sseHeaders = {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+        Connection: "keep-alive",
+      };
+
+      if (config.provider === "ollama" || config.provider === "auto") {
+        try {
+          const s = await streamOllamaToSse(
+            config.ollamaBaseUrl,
+            config.ollamaModel,
+            systemContent,
+            conversationHistory,
+            message
+          );
+          if (s) return new Response(s.body, { headers: sseHeaders });
+        } catch (err) {
+          console.warn("Ollama stream failed:", err);
+        }
+      }
+
+      if ((config.provider === "gemini" || config.provider === "auto") && apiKey) {
+        try {
+          const s = await streamGeminiToSse(
+            apiKey,
+            config.geminiModel,
+            systemContent,
+            conversationHistory,
+            message
+          );
+          if (s) return new Response(s.body, { headers: sseHeaders });
+        } catch (err) {
+          console.warn("Gemini stream failed:", err);
+        }
+      }
+
+      const fallbackReply = generateLocalResponse(
+        message,
+        typeof labContext === "string" ? labContext : labContext?.title
+      );
+      return new Response(createLocalSseStream(fallbackReply), { headers: sseHeaders });
+    }
 
     // 1. Ollama explícito o primero en modo Auto
     if (config.provider === "ollama" || config.provider === "auto") {

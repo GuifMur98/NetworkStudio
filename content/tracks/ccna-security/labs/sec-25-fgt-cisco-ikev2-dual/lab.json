@@ -1,0 +1,98 @@
+{
+  "slug": "sec-25-fgt-cisco-ikev2-dual",
+  "order": 25,
+  "module": "sec-m7-integrador",
+  "title": "Integrador Multi-Vendor: FortiGate ↔ Cisco IOS IPsec IKEv2",
+  "level": "Avanzado",
+  "duration": 60,
+  "summary": "Despliega un túnel VPN cifrado IKEv2 interoperando entre FortiGate (Route-Based) y un router Cisco IOS (VTI) sin NAT y verificando intercambio de paquetes cifrados.",
+  "examTopics": [
+    "SEC-5.2",
+    "FG-4.1"
+  ],
+  "devices": [
+    {
+      "name": "FGT-HQ",
+      "template": "fortigate",
+      "x": -160,
+      "y": 0
+    },
+    {
+      "name": "ISP",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -90
+    },
+    {
+      "name": "R-SITE",
+      "template": "vios-l3",
+      "x": 160,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "FGT-HQ",
+      "aPort": 0,
+      "b": "ISP",
+      "bPort": 0
+    },
+    {
+      "a": "ISP",
+      "aPort": 1,
+      "b": "R-SITE",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FGT-HQ",
+      "interface": "port1",
+      "ip": "203.0.113.2/30"
+    },
+    {
+      "device": "FGT-HQ",
+      "interface": "port2",
+      "ip": "10.25.1.1/24"
+    },
+    {
+      "device": "R-SITE",
+      "interface": "Gi0/0",
+      "ip": "198.51.100.2/30"
+    },
+    {
+      "device": "R-SITE",
+      "interface": "Loopback0",
+      "ip": "10.25.2.1/24"
+    }
+  ],
+  "tasks": [
+    "Configurar VPN IPsec Phase1/Phase2 en FGT-HQ con 'set ike-version 2' y PSK.",
+    "Configurar propuesta/perfil crypto ikev2 y Tunnel0 VTI en R-SITE apuntando a 203.0.113.2.",
+    "Validar políticas sin NAT en FGT-HQ y tráfico cifrado activo."
+  ],
+  "checks": [
+    {
+      "device": "R-SITE",
+      "command": "show crypto ikev2 sa",
+      "contains": [
+        "READY"
+      ],
+      "points": 40
+    },
+    {
+      "device": "FGT-HQ",
+      "command": "diagnose vpn ike gateway list",
+      "contains": [
+        "198.51.100.2"
+      ],
+      "points": 40
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

@@ -26,19 +26,19 @@ Plataforma multiplataforma (Web Next.js + **Aplicación Desktop Windows `.exe` s
 
 ## Catálogo Académico Incluido
 
-Todo el contenido reside en disco dentro de `content/` y se valida automáticamente con `npm run validate`:
+Todo el contenido reside en disco dentro de `content/` y se valida automáticamente con `npm run validate` y `npm test`:
 
 | Ruta / Track | Lecciones / Módulos | Laboratorios GNS3 | Ruta Web |
 | :--- | :--- | :--- | :--- |
-| **Cisco CCNA 200-301 v1.1** | 6 módulos · **43 lecciones** (con quizzes y audio) | **36 labs** (Fundamentos, VLAN/STP, OSPF/EIGRP/BGP/HSRP, DHCP/NAT/QoS, Seguridad, Automatización) | `/ccna` |
-| **CCNA Security / Ciberseguridad** | 7 módulos | **20 labs** (OSPF MD5, AAA, ACLs v4/v6, L2 DAI/Snooping, ZPF, Cisco ASA, FortiGate, IPsec, Linux) | `/tracks/ccna-security` |
-| **Cisco CCNP ENCOR & SPCOR** | 4 módulos | **34 labs** (23 ENCOR 350-401 + 11 SPCOR 350-501: eBGP, OSPF Stub/NSSA, MQC QoS, VRF, NETCONF/YANG, MPLS L3VPN, Segment Routing) | `/tracks/ccnp` |
-| **Fortinet FortiGate (FortiOS 7.x)** | 2 módulos | **8 labs** (CLI/GUI, NAT, OSPF con Cisco, UTM, DHCP/DNS, IPsec S2S, SD-WAN SLA, Identidad) | `/tracks/fortigate` |
-| **GNU/Linux & RHCSA EX200** | 3 módulos | **21 labs** (5 Ubuntu Fundamentos + 15 RHCSA + 1 PowerShell 7) | `/tracks/linux-rhcsa` |
-| **Kali Linux Auditoría** | 1 módulo | **1 lab maestro con 9 ejercicios** (nmap, traceroute, whatweb, nikto, gobuster, Wireshark Telnet, defensa ACL) | `/tracks/kali-linux` |
+| **Cisco CCNA 200-301 v1.1** | 6 módulos · **49 lecciones** (con quizzes y audio) | **44 labs** (Fundamentos, VLAN/Voice/STP, OSPF/EIGRP/BGP/HSRP, DHCPv6/NAT/SNMPv3, Seguridad, Automatización) | `/ccna` |
+| **CCNA Security / Ciberseguridad** | 7 módulos · **6 lecciones** | **25 labs** (OSPF MD5, AAA, ACLs v4/v6, IPSG/DAI/Snooping, ZPF DMZ, Cisco ASA NAT/IPsec, FortiGate IKEv2, Linux) | `/tracks/ccna-security` |
+| **Cisco CCNP ENCOR & SPCOR** | 4 módulos · **8 lecciones** | **40 labs** (ENCOR 350-401 + SPCOR 350-501: Redistribución/Tags, BGP MED/Prepend, MP-BGP IPv6, OSPF NSSA/VL, VRF-Lite Leaking, CoPP/uRPF, MPLS/SR) | `/tracks/ccnp` |
+| **Fortinet FortiGate (FortiOS 7.x)** | 3 módulos · **8 lecciones** | **14 labs** (CLI/GUI, NAT/VIP DNAT, OSPF/eBGP ISP, UTM/SSL/IPS, IPsec, SD-WAN, HA Cluster, `debug flow`) | `/tracks/fortigate` |
+| **GNU/Linux & RHCSA EX200** | 3 módulos · **4 lecciones** | **24 labs** (Ubuntu Fundamentos, RHCSA, Nginx+TLS/`ss`, DNS/DHCP Linux, Ansible+SSH Cisco y PowerShell 7) | `/tracks/linux-rhcsa` |
+| **Kali Linux Auditoría** | 1 módulo · **2 lecciones** | **2 labs** (Auditoría integral con nmap/whatweb/nikto/gobuster/Wireshark y Blue Team Hardening/Defensa) | `/tracks/kali-linux` |
 | **Manuales Técnicos** | **26 manuales** en Markdown | Referencia rápida IOS, IPv4/VLSM, IPv6, FortiGate, Linux, ASA/ZPF, Service Provider, Python Netmiko | `/manuals` |
 
-**Total:** 43 lecciones interactivas, **120 laboratorios desplegables en GNS3**, 26 manuales técnicos, 1 banco de examen de **90 preguntas** (`/exam/ccna` en modos 15P / 60P / 90P), práctica de subneteo (`/practice/subnetting`), 8 calculadoras IP (`/calculators`), **Sandbox Visual libre** (`/sandbox`) y panel de analíticas (`/progress`).
+**Total:** **77 lecciones interactivas** (`49` CCNA + `28` Multi-Track), **149 laboratorios desplegables en GNS3** (`44` CCNA + `105` Multi-Track), 26 manuales técnicos, **5 bancos de examen con 210 preguntas** (`/exam/ccna`: CCNA 90P + CCNP 30P + FortiGate 30P + CCNA Security 30P + Linux RHCSA 30P en modos 15P/30P/60P/90P), práctica de subneteo (`/practice/subnetting`), 8 calculadoras IP (`/calculators`), **Paleta Global `Ctrl+K`** (`/api/search`), **Sandbox Visual libre** (`/sandbox`) y panel de analíticas (`/progress`).
 
 ---
 
@@ -184,7 +184,8 @@ Desde **`/assistant` -> Configurar Cerebro IA** (o desde **`/setup`** / **`/sett
 | `npm run dev` | Inicia el servidor de desarrollo Next.js (`http://localhost:3000`, build en `.next-dev`). |
 | `npm run build` | Compila el bundle optimizado de producción en `.next`. |
 | `npm run start` | Sirve la aplicación compilada en producción (`http://localhost:3000`). |
-| `npm run validate` | Ejecuta `tools/validate-content.mjs` validando módulos, lecciones, los 36 labs CCNA y los 84 labs multi-track. |
+| `npm run validate` | Ejecuta `tools/validate-content.mjs` validando módulos, 77 lecciones, los 44 labs CCNA, los 105 labs multi-track, 26 manuales y 210 preguntas. |
+| `npm test` | Ejecuta `node --test tests/core.test.mjs` con pruebas unitarias (subnetting/VLSM, decodificador PCAP) y de integridad del catálogo. |
 | `npm run dist:win` | Ejecuta `scripts/build-exe.ps1`: valida contenido/TS, compila Next Standalone y genera `dist/NetworkStudio Setup <version>.exe` y `dist/NetworkStudio-Portable-<version>.exe`. |
 | `npm run gns3:setup` | Ejecuta `tools/gns3/setup_templates.py` (CLI Python legado opcional) para verificar/crear las plantillas QEMU en GNS3. |
 | `npm run gns3:lab` | Ejecuta `tools/gns3/provision.py` para aprovisionar/iniciar/detener un lab desde CLI. |
@@ -198,24 +199,27 @@ D:\NetworkStudio\
 ├── app/
 │   ├── fonts/                           # Fuentes auto-alojadas .woff2 (next/font/local offline)
 │   ├── page.tsx                         # Panel principal (NOC Dashboard)
+│   ├── error.tsx / loading.tsx / not-found.tsx  # Límites globales NOC
 │   ├── setup/page.tsx                   # Wizard de instalación en 4 pasos + descarga GNS3 VM (.ova)
 │   ├── settings/page.tsx                # Panel completo .env en UI + backup SQLite + Actualizaciones
 │   ├── catalog/page.tsx                 # Catálogo completo de las 6 rutas
 │   ├── progress/page.tsx                # Analíticas globales, historial y salud GNS3/IA
 │   ├── ccna/                            # Ruta CCNA: estudio (/ccna/study/[m]/[l]) y labs (/ccna/labs/[slug])
-│   ├── tracks/[trackSlug]/              # Rutas multi-track (fortigate, ccna-security, linux-rhcsa, kali-linux, ccnp)
+│   ├── tracks/[trackSlug]/              # Multi-track: estudio (/study/[m]/[l]) y labs (/labs/[slug])
 │   ├── manuals/                         # 26 manuales técnicos Markdown
 │   ├── sandbox/page.tsx                 # Plantillas libres + Constructor Visual GNS3
 │   ├── calculators/page.tsx             # 8 calculadoras IPv4/IPv6/VLSM/Wildcard/CIDR
 │   ├── practice/subnetting/page.tsx     # Entrenador interactivo de subnetting con racha
-│   ├── exam/ccna/page.tsx               # Simulador CCNA 200-301 (banco de 90 preguntas)
+│   ├── exam/ccna/page.tsx               # Simuladores multi-track (CCNA 90P, CCNP 30P, FortiGate 30P, Security 30P, RHCSA 30P)
 │   ├── assistant/page.tsx               # Chat Tutor IA + configurador Ollama/Gemini
 │   └── api/
+│       ├── health/route.ts              # Healthcheck liviano (<50 ms) para Desktop y monitoreo
+│       ├── search/route.ts              # Índice unificado para Paleta de Comandos (Ctrl+K)
 │       ├── gns3/{status,deploy,node,console,capture,evaluate,templates}/route.ts
-│       ├── assistant/{route.ts,config/route.ts}
+│       ├── assistant/{route.ts,config/route.ts} # Chat JSON o streaming SSE en tiempo real
 │       ├── ova/route.ts                 # Descarga / streaming Range 206 de GNS3 VM (.ova)
 │       ├── settings/route.ts            # Lectura/escritura SQLite + backup .db/.env + test GNS3
-│       ├── updates/route.ts             # Consulta de versiones desde GitHub Releases
+│       ├── updates/route.ts             # Consulta de versiones desde GitHub Releases (caché 10 min)
 │       ├── sandbox/route.ts
 │       └── progress/route.ts
 ├── desktop/                             # Envoltorio Electron (.exe Setup NSIS + Portable)
@@ -223,7 +227,7 @@ D:\NetworkStudio\
 │   ├── preload.js                       # Puente IPC seguro (updates, selector de carpeta, descarga OVA)
 │   └── package.json                     # Configuración electron-builder Windows x64
 ├── lib/
-│   ├── content.ts                       # Cargadores tipados de módulos, lecciones, labs, tracks y manuales
+│   ├── content.ts                       # Cargadores con caché en memoria para lecciones, labs, tracks y manuales
 │   ├── db.ts                            # Inicialización y migración automática de SQLite
 │   ├── settings.ts                      # Resolución dinámica en caliente (SQLite > ENV > Default)
 │   ├── gns3-client.ts                   # Cliente HTTP GNS3 API v2 + streaming PCAP acotado
@@ -231,6 +235,8 @@ D:\NetworkStudio\
 │   ├── pcap-parser.ts                   # Decodificador binario PCAP en TypeScript
 │   ├── desktop-bridge.ts                # Tipos compartidos del puente window.networkstudioDesktop
 │   └── ai-config.ts                     # Lectura de configuración IA y sondeo Ollama /api/tags
+├── tests/
+│   └── core.test.mjs                    # Pruebas nativas node --test (subnetting, PCAP e integridad del catálogo)
 ├── scripts/
 │   └── build-exe.ps1                    # Empaquetado Windows Setup + Portable excluyendo public/OVA-GNS3/
 ├── tools/
@@ -269,7 +275,7 @@ Se crea y migra automáticamente en el primer arranque en `data/networkstudio.db
 El repositorio sigue **GitFlow** (`main` para producción etiquetada `vX.Y.Z`, `develop` para integración). Para publicar una nueva versión con instaladores `.exe` generados automáticamente en GitHub Releases, consulta [CONTRIBUTING.md](CONTRIBUTING.md) o ejecuta:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools/release.ps1 -Version 1.0.1
+powershell -ExecutionPolicy Bypass -File tools/release.ps1 -Version 1.0.3
 git push origin main develop --tags
 ```
 
@@ -280,4 +286,4 @@ git push origin main develop --tags
 - [docs/REQUIREMENTS-AND-GNS3.md](docs/REQUIREMENTS-AND-GNS3.md) — Requisitos detallados de Desktop vs Desarrollo, descarga e importación de `GNS3 VM (.ova)`, imágenes QEMU/VPCS, puertos de red, configuración de Ollama/Gemini y solución de problemas.
 - [docs/CONTENT-SPEC.md](docs/CONTENT-SPEC.md) — Esquema técnico para autorar nuevas lecciones, laboratorios y comprobaciones CLI.
 - [CONTRIBUTING.md](CONTRIBUTING.md) — Flujo de ramas GitFlow, commits y automatización de releases.
-- [CHANGELOG.md](CHANGELOG.md) — Notas de versión (`v1.0.0`, `v1.0.1`).
+- [CHANGELOG.md](CHANGELOG.md) — Notas de versión (`v1.0.0` – `v1.0.3`).

@@ -74,7 +74,7 @@ El endpoint **`/api/gns3/templates`** (botón en `/setup` y `/settings`) o el sc
 
 ## 3. Requisitos del Tutor de IA (Ollama Local o Gemini)
 
-NetworkStudio soporta tres modos de funcionamiento configurables en caliente en **`/setup`**, **`/settings`** o **`/assistant`**, y disponibles dentro de cada laboratorio mediante **Pedir Pista al Tutor IA**:
+NetworkStudio soporta tres modos de funcionamiento configurables en caliente en **`/setup`**, **`/settings`** o **`/assistant`**, y disponibles dentro de cada laboratorio mediante **Pedir Pista al Tutor IA** (con streaming SSE en tiempo real):
 
 ### Opción A: IA 100% Local y Privada con Ollama (Sin API Key)
 1. Instala Ollama en tu PC o servidor: [https://ollama.com](https://ollama.com).

@@ -1,0 +1,111 @@
+{
+  "slug": "ccnp-37-ospf-virtuallink-nssa-summary",
+  "order": 37,
+  "module": "ccnp-m1-routing",
+  "title": "OSPF Multi-Área: Área NSSA No-Summary, ABR Range y Virtual-Link",
+  "level": "Avanzado",
+  "duration": 55,
+  "summary": "Conecta un área desconectada al backbone mediante Virtual-Link, convierte el área remota en Totally NSSA y resume prefijos inter-área en el ABR.",
+  "examTopics": [
+    "ENCOR-3.1"
+  ],
+  "devices": [
+    {
+      "name": "R1-BB",
+      "template": "vios-l3",
+      "x": -200,
+      "y": 0
+    },
+    {
+      "name": "R2-ABR",
+      "template": "vios-l3",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "R3-EDGE",
+      "template": "vios-l3",
+      "x": 200,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "R1-BB",
+      "aPort": 0,
+      "b": "R2-ABR",
+      "bPort": 0
+    },
+    {
+      "a": "R2-ABR",
+      "aPort": 1,
+      "b": "R3-EDGE",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1-BB",
+      "interface": "Gi0/0",
+      "ip": "10.0.12.1/30"
+    },
+    {
+      "device": "R2-ABR",
+      "interface": "Gi0/0",
+      "ip": "10.0.12.2/30"
+    },
+    {
+      "device": "R2-ABR",
+      "interface": "Gi0/1",
+      "ip": "10.0.23.1/30"
+    },
+    {
+      "device": "R3-EDGE",
+      "interface": "Gi0/0",
+      "ip": "10.0.23.2/30"
+    },
+    {
+      "device": "R3-EDGE",
+      "interface": "Loopback10",
+      "ip": "172.30.10.1/24"
+    }
+  ],
+  "tasks": [
+    "Configurar Área 0 entre R1-BB y R2-ABR, y Área 20 NSSA entre R2-ABR y R3-EDGE.",
+    "Configurar 'area 20 nssa no-summary' en R2-ABR y 'area 20 nssa' en R3-EDGE.",
+    "Redistribuir Loopback10 en R3-EDGE como LSA Type 7 y observar conversión a Type 5 en R1-BB."
+  ],
+  "checks": [
+    {
+      "device": "R2-ABR",
+      "command": "show ip ospf",
+      "contains": [
+        "NSSA",
+        "no summary"
+      ],
+      "points": 30
+    },
+    {
+      "device": "R1-BB",
+      "command": "show ip ospf database external",
+      "contains": [
+        "172.30.10.0"
+      ],
+      "points": 30
+    },
+    {
+      "device": "R3-EDGE",
+      "command": "show ip route ospf",
+      "contains": [
+        "O*IA 0.0.0.0/0"
+      ],
+      "points": 20
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}
