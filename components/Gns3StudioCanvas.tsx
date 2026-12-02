@@ -50,6 +50,7 @@ export interface StudioNode {
   consolePort?: number;
   consoleType?: string;
   consoleAutoStart?: boolean;
+  auxPort?: number;
   ram?: number;
   adapters?: number;
   diskImage?: string;
@@ -1688,6 +1689,22 @@ export function Gns3StudioCanvas({
                     >
                       <MonitorUp className="h-3.5 w-3.5" /> Consola Externa (PuTTY / {(activeNodeMenu.consoleType || "telnet").toUpperCase()})
                     </button>
+                    {activeNodeMenu.auxPort && (
+                      <button
+                        onClick={() => {
+                          launchExternalConsole({
+                            host: gns3Host,
+                            port: activeNodeMenu.auxPort!,
+                            consoleType: "telnet",
+                            nodeName: `${activeNodeMenu.name}-AUX`,
+                          });
+                          setNodeMenu(null);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sky-300 hover:bg-sky-500/15"
+                      >
+                        <Terminal className="h-3.5 w-3.5" /> Consola Auxiliar (AUX :{activeNodeMenu.auxPort})
+                      </button>
+                    )}
                   </>
                 )}
                 {activeNodeMenu.webConsoleUrl && (

@@ -53,6 +53,7 @@ export interface GNS3Node {
   console_type?: string;
   console_auto_start?: boolean;
   console_host?: string;
+  aux?: number;
   ports?: GNS3Port[];
   custom_adapters?: any[];
   properties?: Record<string, any>;
@@ -409,6 +410,10 @@ export class GNS3Client {
     });
   }
 
+  async deleteTemplate(templateId: string): Promise<any> {
+    return this.request(`/templates/${templateId}`, { method: "DELETE" });
+  }
+
   async getQemuImages(): Promise<{ filename: string; filesize: number; md5sum?: string }[]> {
     return this.request<{ filename: string; filesize: number; md5sum?: string }[]>(
       "/computes/local/qemu/images"
@@ -416,22 +421,82 @@ export class GNS3Client {
   }
 
   async getEmulatorImages(
-    emulator: "qemu" | "iou" | "dynamips" | "docker"
-  ): Promise<{ filename: string; filesize?: number }[]> {
+    emulator: "qemu" | "iou" | "dynamips" | "docker",
+    computeId = "local"
+  ): Promise<{ filename: string; filesize?: number; computeId: string }[]> {
     if (emulator === "docker") {
-      const list = await this.request<any[]>("/computes/local/docker/images").catch(() => []);
+      const list = await this.request<any[]>(`/computes/${computeId}/docker/images`).catch(() => []);
       return Array.isArray(list)
-        ? list.map((img) => ({ filename: String(img.image || img.filename || "") })).filter((x) => !!x.filename)
+        ? list
+            .map((img) => ({ filename: String(img.image || img.filename || ""), computeId }))
+            .filter((x) => !!x.filename)
         : [];
     }
-    const list = await this.request<any[]>(`/computes/local/${emulator}/images`).catch(() => []);
+    const list = await this.request<any[]>(`/computes/${computeId}/${emulator}/images`).catch(() => []);
     return Array.isArray(list)
-      ? list.map((img) => ({ filename: String(img.filename || img.name || ""), filesize: img.filesize }))
+      ? list.map((img) => ({
+          filename: String(img.filename || img.name || ""),
+          filesize: img.filesize,
+          computeId,
+        }))
       : [];
+  }
+
+  async uploadEmulatorImage(
+    emulator: "qemu" | "iou" | "dynamips",
+    filename: string,
+    bytes: Buffer,
+    computeId = "local"
+  ): Promise<void> {
+    const url = `${this.baseUrl}/v2/computes/${encodeURIComponent(computeId)}/${emulator}/images/${encodeURIComponent(filename)}`;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        Authorization: this.authHeader,
+        "Content-Type": "application/octet-stream",
+      },
+      body: new Uint8Array(bytes),
+      signal: AbortSignal.timeout(120000),
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      const txt = await res.text();
+      throw new Error(`Error subiendo imagen (${res.status}): ${txt}`);
+    }
   }
 
   async getComputes(): Promise<any[]> {
     return this.request<any[]>("/computes");
+  }
+
+  async updateProject(projectId: string, payload: Record<string, any>): Promise<GNS3Project> {
+    return this.request<GNS3Project>(`/projects/${projectId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getProjectSnapshots(projectId: string): Promise<{ snapshot_id: string; name: string; created_at: number }[]> {
+    return this.request<any[]>(`/projects/${projectId}/snapshots`).catch(() => []);
+  }
+
+  async createProjectSnapshot(projectId: string, name: string): Promise<any> {
+    return this.request(`/projects/${projectId}/snapshots`, {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    });
+  }
+
+  async restoreProjectSnapshot(projectId: string, snapshotId: string): Promise<any> {
+    return this.request(`/projects/${projectId}/snapshots/${snapshotId}/restore`, {
+      method: "POST",
+    });
+  }
+
+  async deleteProjectSnapshot(projectId: string, snapshotId: string): Promise<any> {
+    return this.request(`/projects/${projectId}/snapshots/${snapshotId}`, {
+      method: "DELETE",
+    });
   }
 
   async createEmptyProject(name: string): Promise<GNS3Project> {

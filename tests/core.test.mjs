@@ -306,4 +306,11 @@ test("gns3-catalog: verificación de imágenes disponibles, detección de confli
   assert.equal(r1Ports[0].peerNodeName, "CHR1");
   assert.equal(r1Ports[0].peerPortName, "ether1");
   assert.equal(r1Ports[0].linkSuspended, true);
+
+  // Verificar detección de imágenes FMG, FAZ, ISE, IOU y Dynamips
+  assert.equal(cat.inferImagePreset("FMG_VM64_KVM-v7.2.0.qcow2", "qemu").suggestedName, "fortimanager");
+  assert.equal(cat.inferImagePreset("FAZ_VM64_KVM-v7.2.1.qcow2", "qemu").suggestedName, "fortianalyzer");
+  assert.equal(cat.inferImagePreset("ise-3.3.0.430.qcow2", "qemu").suggestedName, "ise-3-3-0-430");
+  assert.equal(cat.inferImagePreset("L2-ADVENTERPRISEK9-M-15.2.bin", "iou").suggestedCategory, "switch");
+  assert.equal(cat.inferImagePreset("c7200-adventerprisek9.image", "dynamips").suggestedCategory, "router");
 });

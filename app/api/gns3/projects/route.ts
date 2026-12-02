@@ -33,6 +33,7 @@ function buildProjectSnapshot(
     consolePort: n.console,
     consoleType: n.console_type || "telnet",
     consoleAutoStart: !!n.console_auto_start,
+    auxPort: n.aux,
     ram: n.properties?.ram,
     adapters: n.properties?.adapters,
     diskImage: n.properties?.hda_disk_image,
@@ -177,16 +178,19 @@ export async function GET(req: Request) {
       if (found.status !== "opened") {
         await client.openProject(projectId);
       }
-      const [nodes, links, drawings, computes] = await Promise.all([
+      const [nodes, links, drawings, computes, gns3Snapshots] = await Promise.all([
         client.getProjectNodes(projectId),
         client.getProjectLinks(projectId),
         client.getProjectDrawings(projectId),
         client.getComputes().catch(() => []),
+        client.getProjectSnapshots(projectId).catch(() => []),
       ]);
 
       return NextResponse.json({
         online: true,
         projects,
+        projectMeta: found,
+        snapshots: Array.isArray(gns3Snapshots) ? gns3Snapshots : [],
         computes: Array.isArray(computes)
           ? computes.map((c: any) => ({
               computeId: c.compute_id,
@@ -281,6 +285,34 @@ export async function POST(req: Request) {
 
     if (action === "reload_all" && projectId) {
       await client.reloadProject(projectId);
+      return NextResponse.json({ success: true });
+    }
+
+    if (action === "update_project" && projectId) {
+      const payload: Record<string, any> = {};
+      if (typeof body.name === "string" && body.name.trim()) payload.name = body.name.trim();
+      if (typeof body.auto_open === "boolean") payload.auto_open = body.auto_open;
+      if (typeof body.auto_close === "boolean") payload.auto_close = body.auto_close;
+      if (typeof body.auto_start === "boolean") payload.auto_start = body.auto_start;
+      if (typeof body.scene_width === "number") payload.scene_width = Math.round(body.scene_width);
+      if (typeof body.scene_height === "number") payload.scene_height = Math.round(body.scene_height);
+      const updated = await client.updateProject(projectId, payload);
+      return NextResponse.json({ success: true, project: updated });
+    }
+
+    if (action === "create_snapshot" && projectId) {
+      const snapName = String(name || "").trim() || `Snapshot ${new Date().toLocaleString()}`;
+      const snap = await client.createProjectSnapshot(projectId, snapName);
+      return NextResponse.json({ success: true, snapshot: snap });
+    }
+
+    if (action === "restore_snapshot" && projectId && body.snapshotId) {
+      const restored = await client.restoreProjectSnapshot(projectId, String(body.snapshotId));
+      return NextResponse.json({ success: true, snapshot: restored });
+    }
+
+    if (action === "delete_snapshot" && projectId && body.snapshotId) {
+      await client.deleteProjectSnapshot(projectId, String(body.snapshotId));
       return NextResponse.json({ success: true });
     }
 

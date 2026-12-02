@@ -284,129 +284,135 @@ export function AppShell({
     const isCompact = !isMobile && collapsed;
 
     return (
-      <div className="flex h-full w-full flex-col justify-between bg-[#070b14] text-slate-200 select-none overflow-hidden">
-        {/* Top Brand (Consistent h-14 Header — toggle button anchored on desktop seam) */}
-        <div className="min-w-0">
-          <div className="flex h-14 items-center justify-between border-b border-slate-800/80 px-3.5">
-            <Link
-              href="/"
-              className="group flex items-center gap-2.5 overflow-hidden min-w-0"
-              title="NetworkStudio"
-            >
-              <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-signal/35 bg-[#0d1524] shadow-glow transition-colors duration-200 group-hover:border-signal">
-                <Server className="h-4.5 w-4.5 text-signal" />
-                <span
-                  className={`absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border border-[#070b14] ${
-                    gns3Status.online ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
-                  }`}
-                />
-              </div>
-              <div
-                className={`overflow-hidden whitespace-nowrap transition-[opacity,max-width,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                  isCompact
-                    ? "max-w-0 opacity-0 -translate-x-2 pointer-events-none"
-                    : "max-w-[180px] opacity-100 translate-x-0"
+      <div className="flex h-full w-full flex-col bg-[#070b14] text-slate-200 select-none overflow-hidden">
+        {/* Top Brand Header (shrink-0) */}
+        <div className="shrink-0 flex h-14 items-center justify-between border-b border-slate-800/80 px-3.5">
+          <Link
+            href="/"
+            className={`group flex items-center overflow-hidden min-w-0 ${
+              isCompact ? "justify-center w-full" : "gap-2.5"
+            }`}
+            title="NetworkStudio"
+          >
+            <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-signal/35 bg-[#0d1524] shadow-glow transition-colors duration-200 group-hover:border-signal">
+              <Server className="h-4.5 w-4.5 text-signal" />
+              <span
+                className={`absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border border-[#070b14] ${
+                  gns3Status.online ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
                 }`}
-              >
-                <div className="font-display text-sm font-extrabold tracking-tight text-white">
-                  Network<span className="text-signal">Studio</span>
-                </div>
-                <div className="font-mono text-[10px] tracking-wider text-slate-500">
-                  NOC WORKBENCH v2
-                </div>
+              />
+            </div>
+            <div
+              className={`overflow-hidden whitespace-nowrap transition-[opacity,max-width,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                isCompact
+                  ? "max-w-0 opacity-0 -translate-x-2 pointer-events-none"
+                  : "max-w-[180px] opacity-100 translate-x-0"
+              }`}
+            >
+              <div className="font-display text-sm font-extrabold tracking-tight text-white">
+                Network<span className="text-signal">Studio</span>
               </div>
-            </Link>
-
-            {isMobile && (
-              <button
-                onClick={() => setMobileOpen(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800/70 hover:text-white transition"
-                aria-label="Cerrar menú"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-
-          {/* Navigation Groups (Mounted persistently for smooth fluid transitions) */}
-          <nav className="space-y-4 px-2.5 py-4 overflow-y-auto overflow-x-hidden max-h-[calc(100vh-225px)]">
-            {navGroups.map((group) => (
-              <div key={group.title} className="space-y-1">
-                <div
-                  className={`px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 whitespace-nowrap overflow-hidden transition-[height,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    isCompact ? "h-0 opacity-0 mb-0" : "h-4 opacity-100 mb-1"
-                  }`}
-                >
-                  {group.title}
-                </div>
-
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-                  const active = isRouteActive(item.href);
-
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      title={isCompact ? item.label : undefined}
-                      className={`group relative flex h-9 items-center rounded-xl px-2.5 text-[13px] font-medium transition-colors duration-200 ${
-                        active
-                          ? "bg-[#101c2e] text-white shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] border border-signal/30"
-                          : "text-slate-400 hover:bg-slate-800/50 hover:text-slate-100 border border-transparent"
-                      }`}
-                    >
-                      {active && (
-                        <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-signal shadow-[0_0_10px_#38f0c8]" />
-                      )}
-
-                      <div className="flex items-center min-w-0 flex-1">
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center">
-                          <Icon
-                            className={`h-4 w-4 transition-colors duration-200 ${
-                              active
-                                ? "text-signal"
-                                : "text-slate-400 group-hover:text-slate-200"
-                            }`}
-                          />
-                        </span>
-                        <span
-                          className={`truncate whitespace-nowrap overflow-hidden transition-[opacity,max-width,margin,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                            isCompact
-                              ? "max-w-0 ml-0 opacity-0 -translate-x-2"
-                              : "max-w-[160px] ml-2 opacity-100 translate-x-0"
-                          }`}
-                        >
-                          {item.label}
-                        </span>
-                      </div>
-
-                      {item.badge && (
-                        <span
-                          className={`overflow-hidden whitespace-nowrap rounded-md font-mono text-[10px] font-semibold transition-[opacity,max-width,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                            isCompact
-                              ? "max-w-0 px-0 py-0 opacity-0"
-                              : "max-w-[64px] px-1.5 py-0.5 opacity-100"
-                          } ${
-                            active
-                              ? "bg-signal/15 text-signal"
-                              : "bg-slate-800/80 text-slate-400"
-                          }`}
-                        >
-                          {item.badge}
-                        </span>
-                      )}
-                    </Link>
-                  );
-                })}
+              <div className="font-mono text-[10px] tracking-wider text-slate-500">
+                NOC WORKBENCH v2
               </div>
-            ))}
-          </nav>
+            </div>
+          </Link>
+
+          {isMobile && (
+            <button
+              onClick={() => setMobileOpen(false)}
+              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800/70 hover:text-white transition"
+              aria-label="Cerrar menú"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
 
-        {/* Bottom Telemetry Rack */}
-        <div className="border-t border-slate-800/80 p-3 bg-[#060911]">
+        {/* Navigation Groups (flex-1 min-h-0 fills remaining space dynamically; scrollbar hidden cleanly) */}
+        <nav
+          className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+            isCompact ? "px-2 py-2.5 space-y-2" : "px-2.5 py-3.5 space-y-4"
+          }`}
+        >
+          {navGroups.map((group, groupIdx) => (
+            <div key={group.title} className={isCompact ? "space-y-1" : "space-y-1"}>
+              {isCompact ? (
+                groupIdx > 0 && <div className="mx-3 my-1.5 border-t border-slate-800/70" />
+              ) : (
+                <div className="px-2.5 mb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 whitespace-nowrap">
+                  {group.title}
+                </div>
+              )}
+
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const active = isRouteActive(item.href);
+
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    title={isCompact ? item.label : undefined}
+                    className={`group relative flex h-9 items-center rounded-xl text-[13px] font-medium transition-colors duration-200 ${
+                      isCompact ? "justify-center px-0" : "px-2.5"
+                    } ${
+                      active
+                        ? "bg-[#101c2e] text-white shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] border border-signal/35"
+                        : "text-slate-400 hover:bg-slate-800/50 hover:text-slate-100 border border-transparent"
+                    }`}
+                  >
+                    {active && !isCompact && (
+                      <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-signal shadow-[0_0_10px_#38f0c8]" />
+                    )}
+
+                    <div
+                      className={`flex items-center min-w-0 ${
+                        isCompact ? "justify-center" : "flex-1"
+                      }`}
+                    >
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center">
+                        <Icon
+                          className={`h-4 w-4 transition-colors duration-200 ${
+                            active
+                              ? "text-signal"
+                              : "text-slate-400 group-hover:text-slate-200"
+                          }`}
+                        />
+                      </span>
+                      {!isCompact && (
+                        <span className="ml-2 truncate whitespace-nowrap">
+                          {item.label}
+                        </span>
+                      )}
+                    </div>
+
+                    {!isCompact && item.badge && (
+                      <span
+                        className={`ml-1.5 whitespace-nowrap rounded-md px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                          active
+                            ? "bg-signal/15 text-signal"
+                            : "bg-slate-800/80 text-slate-400"
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+
+        {/* Bottom Telemetry Rack (shrink-0, compact & proportioned when collapsed) */}
+        <div
+          className={`shrink-0 border-t border-slate-800/80 bg-[#060911] ${
+            isCompact ? "p-2 space-y-1.5 flex flex-col items-center" : "p-3 space-y-2.5"
+          }`}
+        >
           {!isCompact ? (
-            <div className="space-y-2.5 transition-opacity duration-300">
+            <>
               {/* CCNA Mastery Meter */}
               <Link
                 href="/ccna"
@@ -479,13 +485,20 @@ export function AppShell({
                 </div>
                 <div className="mt-1 truncate text-[10px] text-slate-400">{cleanHost}</div>
               </div>
-            </div>
+            </>
           ) : (
-            <div className="flex flex-col items-center gap-2">
+            <>
+              <Link
+                href="/progress"
+                title={`Progreso Global: ${stats.completed}/${stats.total} (${pct}%)`}
+                className="flex h-9 w-11 flex-col items-center justify-center rounded-xl border border-slate-800/90 bg-[#0b1220] hover:border-signal/40 transition"
+              >
+                <span className="font-mono text-[10px] font-bold text-signal">{pct}%</span>
+              </Link>
               <button
                 onClick={checkGns3}
                 title={`GNS3 ${gns3Status.online ? "Online" : "Offline"} (${cleanHost})`}
-                className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors ${
+                className={`flex h-9 w-11 items-center justify-center rounded-xl border transition-colors ${
                   gns3Status.online
                     ? "border-emerald-500/40 bg-emerald-950/30 text-emerald-300"
                     : "border-rose-500/40 bg-rose-950/30 text-rose-300"
@@ -497,7 +510,7 @@ export function AppShell({
                   }`}
                 />
               </button>
-            </div>
+            </>
           )}
         </div>
       </div>

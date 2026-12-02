@@ -9,6 +9,7 @@ export interface CatalogTemplateItem {
   available: boolean;
   missingReason?: string;
   diskImage?: string;
+  computeId?: string;
   adapters: number;
   ram?: number;
   consoleType?: string;
@@ -19,7 +20,8 @@ export interface CatalogTemplateItem {
 export interface UnregisteredImageItem {
   filename: string;
   filesizeMb: number;
-  emulator: "qemu";
+  emulator: "qemu" | "iou" | "dynamips" | "docker";
+  computeId?: string;
   suggestedName: string;
   suggestedCategory: "router" | "switch" | "firewall" | "guest";
   suggestedRam: number;
@@ -74,14 +76,54 @@ export function isHelperDiskFilename(filename: string): boolean {
   );
 }
 
-export function inferImagePreset(filename: string): Omit<UnregisteredImageItem, "filesizeMb" | "emulator"> {
+export function inferImagePreset(
+  filename: string,
+  emulator: "qemu" | "iou" | "dynamips" | "docker" = "qemu"
+): Omit<UnregisteredImageItem, "filesizeMb" | "emulator" | "computeId"> {
   const lower = filename.toLowerCase();
-  const baseNoExt = filename.replace(/\.(qcow2|img|vmdk|iso)$/i, "");
+  const baseNoExt = filename.replace(/\.(qcow2|img|vmdk|iso|bin|image)$/i, "");
   const cleanSlug = baseNoExt
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
-    .slice(0, 28);
+    .slice(0, 32);
+
+  if (emulator === "iou") {
+    const isL2 = lower.includes("l2") || lower.includes("switch");
+    return {
+      filename,
+      suggestedName: cleanSlug || (isL2 ? "iou-l2" : "iou-l3"),
+      suggestedCategory: isL2 ? "switch" : "router",
+      suggestedRam: 256,
+      suggestedAdapters: 4,
+      consoleType: "telnet",
+      symbol: isL2 ? ":/symbols/ethernet_switch.svg" : ":/symbols/router.svg",
+    };
+  }
+
+  if (emulator === "dynamips") {
+    return {
+      filename,
+      suggestedName: cleanSlug || "ios-dynamips",
+      suggestedCategory: "router",
+      suggestedRam: lower.includes("7200") ? 512 : 256,
+      suggestedAdapters: 4,
+      consoleType: "telnet",
+      symbol: ":/symbols/router.svg",
+    };
+  }
+
+  if (emulator === "docker") {
+    return {
+      filename,
+      suggestedName: cleanSlug || "docker-node",
+      suggestedCategory: "guest",
+      suggestedRam: 512,
+      suggestedAdapters: 1,
+      consoleType: "telnet",
+      symbol: ":/symbols/docker_guest.svg",
+    };
+  }
 
   if (lower.includes("vios_l2") || lower.includes("viosl2")) {
     return { filename, suggestedName: "vios-l2", suggestedCategory: "switch", suggestedRam: 1024, suggestedAdapters: 8, consoleType: "telnet", symbol: ":/symbols/ethernet_switch.svg" };
@@ -92,6 +134,15 @@ export function inferImagePreset(filename: string): Omit<UnregisteredImageItem, 
   if (lower.includes("csr1000v") || lower.includes("c8000v")) {
     return { filename, suggestedName: lower.includes("c8000") ? "cisco-c8000v" : "cisco-csr1000v", suggestedCategory: "router", suggestedRam: 4096, suggestedAdapters: 4, consoleType: "telnet", symbol: ":/symbols/router.svg" };
   }
+  if (lower.includes("ise")) {
+    return { filename, suggestedName: cleanSlug || "cisco-ise", suggestedCategory: "firewall", suggestedRam: 8192, suggestedAdapters: 4, consoleType: "telnet", symbol: ":/symbols/server.svg" };
+  }
+  if (lower.includes("fmg") || lower.includes("fortimanager")) {
+    return { filename, suggestedName: "fortimanager", suggestedCategory: "firewall", suggestedRam: 4096, suggestedAdapters: 4, consoleType: "telnet", symbol: ":/symbols/firewall.svg" };
+  }
+  if (lower.includes("faz") || lower.includes("fortianalyzer")) {
+    return { filename, suggestedName: "fortianalyzer", suggestedCategory: "firewall", suggestedRam: 4096, suggestedAdapters: 4, consoleType: "telnet", symbol: ":/symbols/firewall.svg" };
+  }
   if (lower.includes("cat9kv") || lower.includes("nexus") || lower.includes("titanium") || lower.includes("vjunos-switch") || lower.includes("ce6800")) {
     return { filename, suggestedName: cleanSlug || "l2-switch", suggestedCategory: "switch", suggestedRam: 4096, suggestedAdapters: 8, consoleType: "telnet", symbol: ":/symbols/ethernet_switch.svg" };
   }
@@ -101,7 +152,7 @@ export function inferImagePreset(filename: string): Omit<UnregisteredImageItem, 
   if (lower.includes("fgt") || lower.includes("forti")) {
     return { filename, suggestedName: "fortigate", suggestedCategory: "firewall", suggestedRam: 2048, suggestedAdapters: 4, consoleType: "telnet", symbol: ":/symbols/firewall.svg" };
   }
-  if (lower.includes("asav") || lower.includes("ftd") || lower.includes("fmc") || lower.includes("pfsense") || lower.includes("faz") || lower.includes("fmg")) {
+  if (lower.includes("asav") || lower.includes("ftd") || lower.includes("fmc") || lower.includes("pfsense") || lower.includes("wlc") || lower.includes("vwlc")) {
     return { filename, suggestedName: cleanSlug || "firewall", suggestedCategory: "firewall", suggestedRam: 2048, suggestedAdapters: 4, consoleType: "telnet", symbol: ":/symbols/firewall.svg" };
   }
   if (lower.includes("win") || lower.includes("desktop")) {
@@ -112,8 +163,12 @@ export function inferImagePreset(filename: string): Omit<UnregisteredImageItem, 
 
 export function evaluateTemplatesCatalog(
   templates: GNS3Template[],
-  qemuImages: { filename: string; filesize?: number }[],
-  otherImages: { emulator: string; filenames: string[] }[] = []
+  qemuImages: { filename: string; filesize?: number; computeId?: string }[],
+  otherImages: {
+    emulator: "iou" | "dynamips" | "docker";
+    filenames: string[];
+    items?: { filename: string; filesize?: number; computeId?: string }[];
+  }[] = []
 ): {
   catalog: CatalogTemplateItem[];
   unregisteredImages: UnregisteredImageItem[];
@@ -121,18 +176,27 @@ export function evaluateTemplatesCatalog(
   const qemuSet = new Set(qemuImages.map((i) => basename(i.filename).toLowerCase()));
   const otherSetMap = new Map<string, Set<string>>();
   for (const grp of otherImages) {
+    const names = grp.items ? grp.items.map((x) => x.filename) : grp.filenames;
     otherSetMap.set(
       grp.emulator.toLowerCase(),
-      new Set(grp.filenames.map((f) => basename(f).toLowerCase()))
+      new Set(names.map((f) => basename(f).toLowerCase()))
     );
   }
 
   const registeredDisks = new Set<string>();
 
-  const catalog: CatalogTemplateItem[] = templates.map((tpl) => {
+  const catalog: CatalogTemplateItem[] = templates.map((tpl: any) => {
     const tType = (tpl.template_type || "qemu").toLowerCase();
-    const isBuiltin = !!tpl.builtin || ["cloud", "nat", "vpcs", "ethernet_switch", "ethernet_hub", "frame_relay_switch", "atm_switch"].includes(tType);
-    const disk = tpl.hda_disk_image || tpl.image || "";
+    const isBuiltin =
+      !!tpl.builtin ||
+      ["cloud", "nat", "vpcs", "ethernet_switch", "ethernet_hub", "frame_relay_switch", "atm_switch"].includes(tType);
+    const disk =
+      tpl.hda_disk_image ||
+      tpl.hdb_disk_image ||
+      tpl.cdrom_image ||
+      tpl.image ||
+      tpl.path ||
+      "";
     const diskBase = basename(disk).toLowerCase();
     if (diskBase) registeredDisks.add(diskBase);
 
@@ -161,11 +225,12 @@ export function evaluateTemplatesCatalog(
       templateId: tpl.template_id,
       name: tpl.name,
       templateType: tpl.template_type,
-      category: normalizeCategory(tpl.category, tpl.name, tpl.template_type),
+      category: normalizeCategory(tpl.category, `${tpl.name} ${diskBase}`, tpl.template_type),
       builtin: isBuiltin,
       available,
       missingReason,
       diskImage: disk ? basename(disk) : undefined,
+      computeId: tpl.compute_id || undefined,
       adapters: typeof tpl.adapters === "number" ? tpl.adapters : isBuiltin ? 8 : 1,
       ram: tpl.ram,
       consoleType: tpl.console_type,
@@ -182,20 +247,40 @@ export function evaluateTemplatesCatalog(
     return (catRank[a.category] ?? 9) - (catRank[b.category] ?? 9) || a.name.localeCompare(b.name);
   });
 
-  const unregisteredImages: UnregisteredImageItem[] = qemuImages
-    .filter((img) => {
-      const base = basename(img.filename).toLowerCase();
-      return !isHelperDiskFilename(base) && !registeredDisks.has(base);
-    })
-    .map((img) => {
-      const preset = inferImagePreset(basename(img.filename));
-      return {
+  const unregisteredImages: UnregisteredImageItem[] = [];
+
+  for (const img of qemuImages) {
+    const base = basename(img.filename);
+    const low = base.toLowerCase();
+    if (isHelperDiskFilename(low) || registeredDisks.has(low)) continue;
+    const preset = inferImagePreset(base, "qemu");
+    unregisteredImages.push({
+      ...preset,
+      filesizeMb: Math.round(((img.filesize || 0) / (1024 * 1024)) * 10) / 10,
+      emulator: "qemu",
+      computeId: img.computeId || "local",
+    });
+  }
+
+  for (const grp of otherImages) {
+    const list = grp.items || grp.filenames.map((f) => ({ filename: f, filesize: 0 }));
+    for (const img of list) {
+      const base = basename(img.filename);
+      const low = base.toLowerCase();
+      if (!base || registeredDisks.has(low)) continue;
+      const preset = inferImagePreset(base, grp.emulator);
+      unregisteredImages.push({
         ...preset,
         filesizeMb: Math.round(((img.filesize || 0) / (1024 * 1024)) * 10) / 10,
-        emulator: "qemu" as const,
-      };
-    })
-    .sort((a, b) => a.suggestedCategory.localeCompare(b.suggestedCategory) || a.filename.localeCompare(b.filename));
+        emulator: grp.emulator,
+        computeId: (img as any).computeId || "local",
+      });
+    }
+  }
+
+  unregisteredImages.sort(
+    (a, b) => a.suggestedCategory.localeCompare(b.suggestedCategory) || a.filename.localeCompare(b.filename)
+  );
 
   return { catalog, unregisteredImages };
 }
