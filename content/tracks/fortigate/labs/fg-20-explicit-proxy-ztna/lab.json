@@ -1,0 +1,123 @@
+{
+  "slug": "fg-20-explicit-proxy-ztna",
+  "order": 20,
+  "module": "fg-m2-servicios-avanzado",
+  "title": "FortiGate Explicit Web Proxy: TCP 8080 y Reglas proxy-policy",
+  "level": "intermedio",
+  "duration": 35,
+  "summary": "Habilita el servicio Explicit Web Proxy en la interfaz LAN del FortiGate y controla la salida HTTP/HTTPS de clientes Linux mediante proxy-policy.",
+  "examTopics": [
+    "Explicit-Proxy",
+    "Proxy-Policy",
+    "Web-Filter"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "admin",
+    "pass": ""
+  },
+  "devices": [
+    {
+      "name": "FGT1",
+      "template": "fortigate",
+      "x": 0,
+      "y": -60
+    },
+    {
+      "name": "WAN-R1",
+      "template": "vios-l3",
+      "x": 180,
+      "y": -60
+    },
+    {
+      "name": "SW-LAN",
+      "template": "vios-l2",
+      "x": -100,
+      "y": 80
+    },
+    {
+      "name": "CLIENT1",
+      "template": "noble-linux",
+      "x": -220,
+      "y": 140
+    }
+  ],
+  "links": [
+    {
+      "a": "FGT1",
+      "aPort": 0,
+      "b": "WAN-R1",
+      "bPort": 0
+    },
+    {
+      "a": "FGT1",
+      "aPort": 1,
+      "b": "SW-LAN",
+      "bPort": 0
+    },
+    {
+      "a": "CLIENT1",
+      "aPort": 0,
+      "b": "SW-LAN",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FGT1",
+      "interface": "port1 (WAN)",
+      "ip": "203.0.113.2/30"
+    },
+    {
+      "device": "FGT1",
+      "interface": "port2 (LAN)",
+      "ip": "192.168.60.1/24"
+    },
+    {
+      "device": "WAN-R1",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.1/30"
+    },
+    {
+      "device": "CLIENT1",
+      "interface": "ens3",
+      "ip": "192.168.60.10/24",
+      "gateway": "192.168.60.1"
+    }
+  ],
+  "tasks": [
+    "Habilita `config web-proxy explicit` en el puerto HTTP 8080.",
+    "Activa `set explicit-web-proxy enable` sobre `port2` en FGT1.",
+    "Crea una regla en `config firewall proxy-policy` de tipo `explicit-web` permitiendo navegación web desde `port2` hacia `port1`.",
+    "Verifica desde CLIENT1 usando `curl -x http://192.168.60.1:8080 ...` o revisando el listener activo en FortiGate."
+  ],
+  "checks": [
+    {
+      "device": "FGT1",
+      "command": "show web-proxy explicit",
+      "contains": [
+        "status enable",
+        "8080"
+      ],
+      "points": 35
+    },
+    {
+      "device": "FGT1",
+      "command": "show system interface port2",
+      "contains": [
+        "explicit-web-proxy enable"
+      ],
+      "points": 30
+    },
+    {
+      "device": "FGT1",
+      "command": "show firewall proxy-policy",
+      "contains": [
+        "explicit-web",
+        "port1",
+        "accept"
+      ],
+      "points": 35
+    }
+  ]
+}

@@ -4,6 +4,10 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity,
   AlertTriangle,
+  Bot,
+  LayoutGrid,
+  Redo2,
+  Undo2,
   Box,
   Cable,
   Camera,
@@ -167,6 +171,17 @@ export default function SandboxPage() {
   const [projSceneH, setProjSceneH] = useState(1000);
   const [uploadEmulator, setUploadEmulator] = useState<"qemu" | "iou" | "dynamips">("qemu");
   const [uploadingImage, setUploadingImage] = useState(false);
+
+  // Undo/Redo & AI Topology Analyzer
+  const [undoStack, setUndoStack] = useState<{ nodeId: string; x: number; y: number }[][]>([]);
+  const [redoStack, setRedoStack] = useState<{ nodeId: string; x: number; y: number }[][]>([]);
+  const [showLayoutMenu, setShowLayoutMenu] = useState(false);
+  const [aiModalOpen, setAiModalOpen] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState(
+    "Audita mi topología actual: detecta posibles cuellos de botella, falta de redundancia o buenas prácticas de direccionamiento y seguridad."
+  );
+  const [aiReply, setAiReply] = useState<string | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
 
   // Modals & Busy Flags
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -407,28 +422,216 @@ export default function SandboxPage() {
     }
   };
 
+  const persistMoveUpdates = useCallback(
+    async (updates: { nodeId: string; x: number; y: number }[]) => {
+      if (updates.length === 0) return;
+      const updMap = new Map(updates.map((u) => [u.nodeId, u]));
+      setNodes((prev) =>
+        prev.map((n) => {
+          const u = updMap.get(n.nodeId);
+          return u ? { ...n, x: u.x, y: u.y } : n;
+        })
+      );
+      const persistList = updates.filter((u) => !u.nodeId.startsWith("draft-"));
+      if (!gns3Online || !activeProjectId || persistList.length === 0) return;
+      try {
+        await fetch("/api/gns3/studio", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "move_nodes",
+            projectId: activeProjectId,
+            updates: persistList,
+          }),
+        });
+      } catch {}
+    },
+    [activeProjectId, gns3Online]
+  );
+
   const handleMoveNodes = async (updates: { nodeId: string; x: number; y: number }[]) => {
     if (updates.length === 0) return;
-    const updMap = new Map(updates.map((u) => [u.nodeId, u]));
-    setNodes((prev) =>
-      prev.map((n) => {
-        const u = updMap.get(n.nodeId);
-        return u ? { ...n, x: u.x, y: u.y } : n;
-      })
-    );
-    const persistList = updates.filter((u) => !u.nodeId.startsWith("draft-"));
-    if (!gns3Online || !activeProjectId || persistList.length === 0) return;
+    const snap = nodes.map((n) => ({ nodeId: n.nodeId, x: n.x, y: n.y }));
+    setUndoStack((prev) => [...prev.slice(-19), snap]);
+    setRedoStack([]);
+    await persistMoveUpdates(updates);
+  };
+
+  const handleUndo = useCallback(async () => {
+    if (undoStack.length === 0) return;
+    const currentSnap = nodes.map((n) => ({ nodeId: n.nodeId, x: n.x, y: n.y }));
+    const prevSnap = undoStack[undoStack.length - 1];
+    setUndoStack((s) => s.slice(0, -1));
+    setRedoStack((s) => [...s.slice(-19), currentSnap]);
+    await persistMoveUpdates(prevSnap);
+    showToast("Movimiento deshecho (Undo).");
+  }, [nodes, undoStack, persistMoveUpdates]);
+
+  const handleRedo = useCallback(async () => {
+    if (redoStack.length === 0) return;
+    const currentSnap = nodes.map((n) => ({ nodeId: n.nodeId, x: n.x, y: n.y }));
+    const nextSnap = redoStack[redoStack.length - 1];
+    setRedoStack((s) => s.slice(0, -1));
+    setUndoStack((s) => [...s.slice(-19), currentSnap]);
+    await persistMoveUpdates(nextSnap);
+    showToast("Movimiento rehecho (Redo).");
+  }, [nodes, redoStack, persistMoveUpdates]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
+        e.preventDefault();
+        handleUndo();
+      } else if (
+        (e.ctrlKey || e.metaKey) &&
+        (e.key.toLowerCase() === "y" || (e.shiftKey && e.key.toLowerCase() === "z"))
+      ) {
+        e.preventDefault();
+        handleRedo();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleUndo, handleRedo]);
+
+  const handleAutoLayout = async (mode: "grid" | "ring" | "star") => {
+    if (nodes.length === 0) return;
+    setShowLayoutMenu(false);
+    const snap = nodes.map((n) => ({ nodeId: n.nodeId, x: n.x, y: n.y }));
+    setUndoStack((prev) => [...prev.slice(-19), snap]);
+    setRedoStack([]);
+
+    const updates: { nodeId: string; x: number; y: number }[] = [];
+    if (mode === "grid") {
+      const cols = Math.max(2, Math.ceil(Math.sqrt(nodes.length)));
+      const rows = Math.ceil(nodes.length / cols);
+      nodes.forEach((n, i) => {
+        const c = i % cols;
+        const r = Math.floor(i / cols);
+        updates.push({
+          nodeId: n.nodeId,
+          x: Math.round((c - (cols - 1) / 2) * 180),
+          y: Math.round((r - (rows - 1) / 2) * 135),
+        });
+      });
+    } else if (mode === "ring") {
+      const radius = Math.max(150, nodes.length * 36);
+      nodes.forEach((n, i) => {
+        const angle = (2 * Math.PI * i) / nodes.length - Math.PI / 2;
+        updates.push({
+          nodeId: n.nodeId,
+          x: Math.round(Math.cos(angle) * radius),
+          y: Math.round(Math.sin(angle) * radius * 0.72),
+        });
+      });
+    } else {
+      const hubIdx = Math.max(
+        0,
+        nodes.findIndex((n) => (n.category || "").includes("router") || (n.category || "").includes("switch"))
+      );
+      const hub = nodes[hubIdx];
+      updates.push({ nodeId: hub.nodeId, x: 0, y: 0 });
+      const spokes = nodes.filter((_, idx) => idx !== hubIdx);
+      const radius = Math.max(170, spokes.length * 34);
+      spokes.forEach((n, i) => {
+        const angle = (2 * Math.PI * i) / Math.max(1, spokes.length) - Math.PI / 2;
+        updates.push({
+          nodeId: n.nodeId,
+          x: Math.round(Math.cos(angle) * radius),
+          y: Math.round(Math.sin(angle) * radius * 0.78),
+        });
+      });
+    }
+    await persistMoveUpdates(updates);
+    showToast(`Topología organizada en modo ${mode.toUpperCase()}.`);
+  };
+
+  const handleToggleLockAll = async () => {
+    if (!activeProjectId || !gns3Online || nodes.length === 0) return;
+    const allLocked = nodes.every((n) => n.locked);
+    const nodeAction = allLocked ? "unlock" : "lock";
+    setBusyAction(allLocked ? "Soltando todos los nodos..." : "Fijando todos los nodos...");
     try {
-      await fetch("/api/gns3/studio", {
+      const res = await fetch("/api/gns3/studio", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          action: "move_nodes",
+          action: "batch_node_action",
           projectId: activeProjectId,
-          updates: persistList,
+          nodeAction,
+          nodeIds: nodes.map((n) => n.nodeId),
         }),
       });
-    } catch {}
+      const d = await res.json();
+      if (!res.ok || d.error) throw new Error(d.error);
+      await openProjectSnapshot(activeProjectId);
+      showToast(allLocked ? "Nodos desbloqueados en el lienzo." : "Todos los nodos fijados (Lock).");
+    } catch (e: any) {
+      setErrorMsg(e.message);
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleBackupConfigs = async () => {
+    if (!activeProjectId || !gns3Online) return;
+    setBusyAction("Capturando configuraciones CLI...");
+    try {
+      const res = await fetch("/api/gns3/backup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId: activeProjectId }),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error);
+      const blob = new Blob([data.bundle || ""], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${(activeProjectName || "gns3-lab").replace(/[^a-zA-Z0-9_-]/g, "_")}-configs-backup.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Backup CLI descargado (${data.deviceCount || 0} equipos encendidos).`);
+    } catch (e: any) {
+      setErrorMsg(e.message);
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleAnalyzeTopologyAi = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    setAiLoading(true);
+    setAiReply(null);
+    try {
+      const summary = {
+        title: `GNS3 Studio: ${activeProjectName}`,
+        nodes: nodes.map((n) => ({ name: n.name, type: n.nodeType, status: n.status, category: n.category })),
+        links: links.map((l) => `${l.a}:${l.aPortLabel} <-> ${l.b}:${l.bPortLabel}`),
+      };
+      const res = await fetch("/api/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: aiPrompt,
+          labContext: {
+            slug: `sandbox:${activeProjectName}`,
+            title: summary.title,
+            tasks: summary.links,
+            addressing: [],
+            evalResult: { nodes: summary.nodes },
+          },
+        }),
+      });
+      const data = await res.json();
+      setAiReply(data.reply || data.error || "No se recibió análisis.");
+    } catch (err: any) {
+      setAiReply(`Error consultando al tutor IA: ${err.message}`);
+    } finally {
+      setAiLoading(false);
+    }
   };
 
   const handleConnectPorts = async (
@@ -1599,19 +1802,94 @@ export default function SandboxPage() {
             </button>
 
             {nodes.length > 0 && (
-              <button
-                type="button"
-                onClick={() =>
-                  setSelectedNodeIds((prev) =>
-                    prev.length === nodes.length ? [] : nodes.map((n) => n.nodeId)
-                  )
-                }
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-[#05080f] px-2.5 py-1.5 font-mono text-[11px] text-slate-300 hover:border-signal hover:text-signal transition"
-                title="Seleccionar todos / Deseleccionar (Ctrl+A)"
-              >
-                <CheckSquare className="h-3.5 w-3.5" />{" "}
-                {selectedNodeIds.length === nodes.length ? "Deselec." : `Todos (${nodes.length})`}
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectedNodeIds((prev) =>
+                      prev.length === nodes.length ? [] : nodes.map((n) => n.nodeId)
+                    )
+                  }
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-[#05080f] px-2.5 py-1.5 font-mono text-[11px] text-slate-300 hover:border-signal hover:text-signal transition"
+                  title="Seleccionar todos / Deseleccionar (Ctrl+A)"
+                >
+                  <CheckSquare className="h-3.5 w-3.5" />{" "}
+                  {selectedNodeIds.length === nodes.length ? "Deselec." : `Todos (${nodes.length})`}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleUndo}
+                  disabled={undoStack.length === 0}
+                  className="rounded-xl border border-slate-800 bg-[#05080f] p-1.5 text-slate-300 hover:border-signal hover:text-signal disabled:opacity-35 transition"
+                  title="Deshacer movimiento (Ctrl+Z)"
+                >
+                  <Undo2 className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRedo}
+                  disabled={redoStack.length === 0}
+                  className="rounded-xl border border-slate-800 bg-[#05080f] p-1.5 text-slate-300 hover:border-signal hover:text-signal disabled:opacity-35 transition"
+                  title="Rehacer movimiento (Ctrl+Y)"
+                >
+                  <Redo2 className="h-3.5 w-3.5" />
+                </button>
+
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setShowLayoutMenu((v) => !v)}
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-[#05080f] px-2.5 py-1.5 font-mono text-[11px] text-slate-300 hover:border-signal hover:text-signal transition"
+                    title="Auto-organizar topología en el lienzo"
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5" /> Organizar
+                  </button>
+                  {showLayoutMenu && (
+                    <div className="absolute left-0 top-9 z-40 w-40 rounded-xl border border-slate-700 bg-[#0a101d] p-1.5 shadow-2xl space-y-1 text-xs font-mono">
+                      <button
+                        type="button"
+                        onClick={() => handleAutoLayout("grid")}
+                        className="w-full rounded-lg px-2.5 py-1.5 text-left text-slate-200 hover:bg-signal/15 hover:text-signal"
+                      >
+                        Modo Rejilla
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleAutoLayout("ring")}
+                        className="w-full rounded-lg px-2.5 py-1.5 text-left text-slate-200 hover:bg-signal/15 hover:text-signal"
+                      >
+                        Modo Anillo
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleAutoLayout("star")}
+                        className="w-full rounded-lg px-2.5 py-1.5 text-left text-slate-200 hover:bg-signal/15 hover:text-signal"
+                      >
+                        Modo Estrella/Core
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleToggleLockAll}
+                  disabled={!gns3Online || !!busyAction}
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-[#05080f] px-2.5 py-1.5 font-mono text-[11px] text-slate-300 hover:border-amber-400 hover:text-amber-300 transition disabled:opacity-40"
+                  title="Fijar o desbloquear posición de todos los equipos"
+                >
+                  {nodes.every((n) => n.locked) ? (
+                    <>
+                      <Unlock className="h-3.5 w-3.5 text-amber-300" /> Soltar
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="h-3.5 w-3.5" /> Fijar
+                    </>
+                  )}
+                </button>
+              </>
             )}
           </div>
 
@@ -1657,8 +1935,27 @@ export default function SandboxPage() {
                 >
                   <Square className="h-3.5 w-3.5" /> Apagar
                 </button>
+                {nodes.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setAiModalOpen(true)}
+                    className="inline-flex items-center gap-1 rounded-xl border border-purple-500/40 bg-purple-500/10 px-2.5 py-1.5 text-xs font-bold text-purple-300 hover:bg-purple-500/20 transition"
+                    title="Auditar arquitectura y direccionamiento con Tutor IA"
+                  >
+                    <Bot className="h-3.5 w-3.5" /> IA Lab
+                  </button>
+                )}
                 {consoleTargets.length > 0 && (
                   <>
+                    <button
+                      type="button"
+                      onClick={handleBackupConfigs}
+                      disabled={!!busyAction}
+                      className="inline-flex items-center gap-1 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/20 transition disabled:opacity-40"
+                      title="Capturar running-config / show configuration de los equipos encendidos"
+                    >
+                      <Download className="h-3.5 w-3.5" /> Backup CLI
+                    </button>
                     <button
                       type="button"
                       onClick={() => setConsoleTarget(consoleTargets[0])}
@@ -2899,6 +3196,51 @@ export default function SandboxPage() {
         onClose={() => setFilterLinkId(null)}
         onSaveLink={handleSaveLinkFilters}
       />
+
+      {aiModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-2xl rounded-2xl border border-purple-500/40 bg-[#0a101d] p-5 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2 text-sm font-bold text-white">
+                <Bot className="h-4 w-4 text-purple-300" />
+                Analizar Topología Actual con Tutor IA ({nodes.length} equipos · {links.length} enlaces)
+              </div>
+              <button
+                type="button"
+                onClick={() => setAiModalOpen(false)}
+                className="text-slate-400 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleAnalyzeTopologyAi} className="space-y-3">
+              <textarea
+                rows={3}
+                value={aiPrompt}
+                onChange={(e) => setAiPrompt(e.target.value)}
+                className="w-full rounded-xl border border-slate-700 bg-[#05080f] p-3 text-xs text-white focus:border-purple-400 focus:outline-none"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="submit"
+                  disabled={aiLoading}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-purple-400 px-4 py-2 text-xs font-bold text-ink-950 hover:bg-purple-300 disabled:opacity-50"
+                >
+                  <Bot className="h-3.5 w-3.5" />
+                  {aiLoading ? "Analizando topología..." : "Ejecutar Auditoría IA"}
+                </button>
+              </div>
+            </form>
+
+            {aiReply && (
+              <div className="max-h-72 overflow-y-auto rounded-xl border border-slate-800 bg-[#05080f] p-4 text-xs text-slate-200 whitespace-pre-wrap leading-relaxed">
+                {aiReply}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <ConsoleTerminalModal
         target={consoleTarget}

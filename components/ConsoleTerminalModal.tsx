@@ -16,6 +16,8 @@ import {
   Minus,
   ClipboardPaste,
   MonitorUp,
+  Download,
+  Monitor,
 } from "lucide-react";
 import { launchExternalConsole } from "@/lib/external-console";
 
@@ -68,10 +70,15 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
   const [showPasteBox, setShowPasteBox] = useState(false);
   const [pasteText, setPasteText] = useState("");
   const [pasting, setPasting] = useState(false);
+  const [viewMode, setViewMode] = useState<"terminal" | "webvnc">("terminal");
 
   const containerRef = useRef<HTMLDivElement>(null);
   const xtermRef = useRef<any>(null);
   const fitRef = useRef<any>(null);
+  const sessionLogRef = useRef<string>("");
+
+  const stripAnsi = (txt: string) =>
+    txt.replace(/\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])/g, "");
 
   const sendRaw = async (data: string) => {
     if (!target) return;
@@ -91,11 +98,14 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
   useEffect(() => {
     if (target) {
       setMinimized(false);
+      sessionLogRef.current = "";
+      const cType = (target.consoleType || "").toLowerCase();
+      setViewMode(cType === "vnc" || cType === "http" || cType === "https" ? "webvnc" : "terminal");
     }
-  }, [target?.sessionKey]);
+  }, [target?.sessionKey, target?.consoleType]);
 
   useEffect(() => {
-    if (!target || !containerRef.current) return;
+    if (!target || !containerRef.current || viewMode === "webvnc") return;
 
     let disposed = false;
     let es: EventSource | null = null;
@@ -182,9 +192,11 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
           if (msg.error) setError(msg.error);
 
           if (msg.type === "snapshot" && msg.raw) {
+            sessionLogRef.current = stripAnsi(msg.raw);
             term.clear();
             term.write(msg.raw);
           } else if (msg.type === "delta" && msg.delta) {
+            sessionLogRef.current += stripAnsi(msg.delta);
             term.write(msg.delta);
           }
         } catch {}
@@ -284,6 +296,19 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
     setTimeout(() => setCopied(false), 1800);
   };
 
+  const handleExportLog = () => {
+    const content =
+      sessionLogRef.current.trim() ||
+      `[NetworkStudio] Sesión de ${target.deviceName} (${target.gns3Host}:${target.consolePort}) sin salida capturada todavía.\n`;
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${target.deviceName.replace(/[^a-zA-Z0-9_-]/g, "_")}-console.log`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <>
       {/* Main Modal Overlay (stays mounted when minimized so Telnet stream & history stay live) */}
@@ -331,6 +356,32 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+              {(target.webConsoleUrl || (target.consoleType || "").toLowerCase() === "vnc") && (
+                <button
+                  type="button"
+                  onClick={() => setViewMode((m) => (m === "terminal" ? "webvnc" : "terminal"))}
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] transition ${
+                    viewMode === "webvnc"
+                      ? "border-sky-400 bg-sky-500/20 text-sky-200 font-bold"
+                      : "border-slate-800 bg-[#05080f] text-slate-300 hover:border-sky-400 hover:text-sky-200"
+                  }`}
+                  title="Alternar entre Consola Serial/VT100 y Vista Web/VNC integrada"
+                >
+                  <Monitor className="h-3 w-3" />
+                  <span className="hidden sm:inline">{viewMode === "webvnc" ? "Modo VT100" : "Web / VNC"}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={handleExportLog}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-[#05080f] px-2.5 py-1.5 font-mono text-[11px] text-slate-300 hover:border-emerald-400 hover:text-emerald-300 transition"
+                title="Descargar transcripción limpia de la sesión (.log)"
+              >
+                <Download className="h-3 w-3" />
+                <span className="hidden md:inline">.log</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => setShowPasteBox((v) => !v)}
@@ -559,13 +610,83 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
             </div>
           )}
 
-          {/* xterm.js Canvas (outer padding separated from fitAddon target element so rows never overlap header) */}
-          <div
-            onClick={() => xtermRef.current?.focus()}
-            className="relative flex-1 min-h-0 w-full bg-[#03050a] p-2.5 overflow-hidden"
-          >
-            <div ref={containerRef} className="h-full w-full overflow-hidden" />
-          </div>
+          {/* Embedded VNC / Web Console Frame OR xterm.js Canvas */}
+          {viewMode === "webvnc" ? (
+            <div className="flex-1 min-h-0 w-full flex flex-col bg-[#03050a] overflow-hidden">
+              {target.webConsoleUrl && target.webConsoleUrl.startsWith("http") ? (
+                <div className="flex-1 min-h-0 flex flex-col">
+                  <div className="shrink-0 flex items-center justify-between gap-2 border-b border-slate-800/80 bg-[#08101e] px-4 py-2 text-[11px] font-mono text-slate-300">
+                    <span>
+                      Vista Integrada Web/VNC ({(target.consoleType || "web").toUpperCase()}) · {target.gns3Host}:{target.consolePort}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          launchExternalConsole({
+                            host: target.gns3Host,
+                            port: target.consolePort,
+                            consoleType: target.consoleType || "vnc",
+                            nodeName: target.deviceName,
+                          })
+                        }
+                        className="rounded border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-amber-300 hover:bg-amber-500/20"
+                      >
+                        Abrir VNC / Cliente Externo
+                      </button>
+                      <a
+                        href={target.webConsoleUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="rounded border border-signal/40 bg-signal/15 px-2 py-0.5 text-signal hover:bg-signal/25"
+                      >
+                        Nueva Pestaña ↗
+                      </a>
+                    </div>
+                  </div>
+                  <iframe
+                    src={target.webConsoleUrl}
+                    title={`Web Console ${target.deviceName}`}
+                    className="flex-1 w-full h-full border-0 bg-black"
+                    allow="clipboard-read; clipboard-write"
+                  />
+                </div>
+              ) : (
+                <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-4">
+                  <Monitor className="h-10 w-10 text-sky-400" />
+                  <div className="space-y-1 max-w-md">
+                    <div className="font-mono text-sm font-bold text-white">
+                      Consola Gráfica VNC en {target.gns3Host}:{target.consolePort}
+                    </div>
+                    <p className="text-xs text-slate-400">
+                      Este nodo utiliza consola gráfica ({(target.consoleType || "vnc").toUpperCase()}). Puedes abrirlo con tu visor VNC configurado o cambiar a Modo VT100 si el equipo expone serial/telnet.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      launchExternalConsole({
+                        host: target.gns3Host,
+                        port: target.consolePort,
+                        consoleType: target.consoleType || "vnc",
+                        nodeName: target.deviceName,
+                      })
+                    }
+                    className="inline-flex items-center gap-2 rounded-xl bg-signal px-5 py-2.5 text-xs font-bold text-ink-950 hover:bg-signal-dim transition"
+                  >
+                    <MonitorUp className="h-4 w-4" /> Lanzar Visor VNC Externo
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div
+              onClick={() => xtermRef.current?.focus()}
+              className="relative flex-1 min-h-0 w-full bg-[#03050a] p-2.5 overflow-hidden"
+            >
+              <div ref={containerRef} className="h-full w-full overflow-hidden" />
+            </div>
+          )}
 
           {error && (
             <div className="shrink-0 border-t border-rose-500/30 bg-rose-950/30 px-4 py-1.5 font-mono text-[11px] text-rose-300">

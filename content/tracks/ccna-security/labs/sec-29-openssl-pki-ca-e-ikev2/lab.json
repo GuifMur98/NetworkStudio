@@ -1,0 +1,116 @@
+{
+  "slug": "sec-29-openssl-pki-ca-e-ikev2",
+  "order": 29,
+  "module": "sec-m5-vpn",
+  "title": "PKI OpenSSL + IKEv2 RSA-Sig: Túnel IPSec Autenticado por Certificados",
+  "level": "avanzado",
+  "duration": 50,
+  "summary": "Crea una Autoridad Certificadora (CA) con OpenSSL en Linux, configura Trustpoints en R1 y R2 y establece un túnel IKEv2 autenticado mediante certificados RSA-Sig.",
+  "examTopics": [
+    "PKI",
+    "OpenSSL",
+    "IKEv2",
+    "Trustpoint"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "cisco",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -180,
+      "y": -50
+    },
+    {
+      "name": "R2",
+      "template": "vios-l3",
+      "x": 180,
+      "y": -50
+    },
+    {
+      "name": "SW-CORE",
+      "template": "vios-l2",
+      "x": 0,
+      "y": 80
+    },
+    {
+      "name": "CA-LINUX",
+      "template": "noble-linux",
+      "x": 0,
+      "y": 170
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "SW-CORE",
+      "bPort": 0
+    },
+    {
+      "a": "R2",
+      "aPort": 0,
+      "b": "SW-CORE",
+      "bPort": 1
+    },
+    {
+      "a": "CA-LINUX",
+      "aPort": 0,
+      "b": "SW-CORE",
+      "bPort": 2
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "10.0.100.1/24"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/0",
+      "ip": "10.0.100.2/24"
+    },
+    {
+      "device": "CA-LINUX",
+      "interface": "ens3",
+      "ip": "10.0.100.50/24"
+    }
+  ],
+  "tasks": [
+    "Asigna IPs en R1, R2 y CA-LINUX dentro de `10.0.100.0/24`.",
+    "Sincroniza el reloj y dominio (`ip domain name corp.local`) en R1 y R2 y genera llaves RSA 2048 (`crypto key generate rsa`).",
+    "Define `crypto pki trustpoint CORP-CA` en ambos routers y crea `crypto ikev2 profile IKEV2-PKI` con `authentication remote rsa-sig` y `authentication local rsa-sig`."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show running-config | section crypto pki trustpoint",
+      "contains": [
+        "CORP-CA"
+      ],
+      "points": 40
+    },
+    {
+      "device": "R1",
+      "command": "show running-config | section crypto ikev2 profile",
+      "contains": [
+        "IKEV2-PKI",
+        "rsa-sig"
+      ],
+      "points": 30
+    },
+    {
+      "device": "R2",
+      "command": "show running-config | section crypto ikev2 profile",
+      "contains": [
+        "IKEV2-PKI",
+        "rsa-sig"
+      ],
+      "points": 30
+    }
+  ]
+}

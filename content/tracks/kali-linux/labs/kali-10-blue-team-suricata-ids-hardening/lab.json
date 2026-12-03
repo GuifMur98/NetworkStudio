@@ -1,0 +1,113 @@
+{
+  "slug": "kali-10-blue-team-suricata-ids-hardening",
+  "order": 10,
+  "module": "kali-m2-ataque-defensa",
+  "title": "Purple Team Integrador: Detección Suricata IDS + Bloqueo FortiGate IPS",
+  "level": "avanzado",
+  "duration": 55,
+  "summary": "Lanza sondas Nmap/Telnet desde KALI-AUD atravesando un perímetro FortiGate hacia un sensor Suricata IDS en Linux y escribe reglas custom para alertar en `eve.json`.",
+  "examTopics": [
+    "Suricata-IDS",
+    "Purple-Team",
+    "FortiGate-IPS"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "admin",
+    "pass": ""
+  },
+  "devices": [
+    {
+      "name": "KALI-AUD",
+      "template": "ubuntu-wireless-24-04-202604",
+      "x": -220,
+      "y": 40
+    },
+    {
+      "name": "FGT-EDGE",
+      "template": "fortigate",
+      "x": -40,
+      "y": 40
+    },
+    {
+      "name": "SW-DMZ",
+      "template": "vios-l2",
+      "x": 110,
+      "y": 40
+    },
+    {
+      "name": "SENSOR-IDS",
+      "template": "noble-linux",
+      "x": 240,
+      "y": 40
+    }
+  ],
+  "links": [
+    {
+      "a": "KALI-AUD",
+      "aPort": 0,
+      "b": "FGT-EDGE",
+      "bPort": 0
+    },
+    {
+      "a": "FGT-EDGE",
+      "aPort": 1,
+      "b": "SW-DMZ",
+      "bPort": 0
+    },
+    {
+      "a": "SENSOR-IDS",
+      "aPort": 0,
+      "b": "SW-DMZ",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "KALI-AUD",
+      "interface": "ens3",
+      "ip": "203.0.113.50/24",
+      "gateway": "203.0.113.1"
+    },
+    {
+      "device": "FGT-EDGE",
+      "interface": "port1 (EXT)",
+      "ip": "203.0.113.1/24"
+    },
+    {
+      "device": "FGT-EDGE",
+      "interface": "port2 (DMZ)",
+      "ip": "10.88.5.1/24"
+    },
+    {
+      "device": "SENSOR-IDS",
+      "interface": "ens3",
+      "ip": "10.88.5.10/24",
+      "gateway": "10.88.5.1"
+    }
+  ],
+  "tasks": [
+    "Configura las interfaces y política de firewall en FGT-EDGE permitiendo tráfico hacia `10.88.5.10` con perfil IPS `high_security` y `logtraffic all`.",
+    "En SENSOR-IDS configura Suricata en `/etc/suricata/rules/local.rules` con una regla `sid:1000101` detectando intentos SYN al puerto 23 y pruebas HTTP `Nmap`.",
+    "Valida las firmas ejecutando `sudo suricata -T` e inspecciona alertas en `/var/log/suricata/fast.log` tras sondear desde KALI-AUD."
+  ],
+  "checks": [
+    {
+      "device": "FGT-EDGE",
+      "command": "show firewall policy",
+      "contains": [
+        "ips-sensor",
+        "logtraffic all"
+      ],
+      "points": 50
+    },
+    {
+      "device": "SENSOR-IDS",
+      "command": "sudo grep 1000101 /etc/suricata/rules/local.rules",
+      "contains": [
+        "sid:1000101"
+      ],
+      "points": 50
+    }
+  ]
+}

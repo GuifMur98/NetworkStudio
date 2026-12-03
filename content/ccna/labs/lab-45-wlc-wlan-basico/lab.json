@@ -1,0 +1,114 @@
+{
+  "slug": "lab-45-wlc-wlan-basico",
+  "order": 45,
+  "module": "m02-acceso-a-la-red",
+  "title": "Despliegue WLC + Switch Trunk + Cliente Wireless",
+  "level": "Intermedio",
+  "duration": 50,
+  "summary": "Integra el controlador Cisco vWLC con switch IOSv-L2 en modo trunk 802.1Q y cliente Ubuntu Wireless verificando VLANs de gestión y WLAN.",
+  "examTopics": [
+    "2.6",
+    "2.8",
+    "2.9"
+  ],
+  "devices": [
+    {
+      "name": "WLC1",
+      "template": "cisco-vwlc-8-7-102",
+      "x": -160,
+      "y": -90
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -150
+    },
+    {
+      "name": "WIFI-PC",
+      "template": "ubuntu-wireless-24-04-202604",
+      "x": 170,
+      "y": 80
+    }
+  ],
+  "links": [
+    {
+      "a": "SW1",
+      "aPort": 0,
+      "b": "R1",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 1,
+      "b": "WLC1",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 2,
+      "b": "WIFI-PC",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0.99",
+      "ip": "10.99.0.1/24",
+      "gateway": "—"
+    },
+    {
+      "device": "R1",
+      "interface": "Gi0/0.10",
+      "ip": "10.10.10.1/24",
+      "gateway": "—"
+    },
+    {
+      "device": "WLC1",
+      "interface": "Management (VLAN 99)",
+      "ip": "10.99.0.10/24",
+      "gateway": "10.99.0.1"
+    }
+  ],
+  "tasks": [
+    "Crear en SW1 las VLANs 10 (WLAN-CORP) y 99 (WLC-MGMT) y configurar Gi0/0 y Gi0/1 en trunk 802.1Q permitiendo 10,99.",
+    "Configurar en R1 Router-on-a-Stick con subinterfaces Gi0/0.10 (10.10.10.1/24) y Gi0/0.99 (10.99.0.1/24).",
+    "Verificar el trunk activo en SW1 y las subinterfaces operativas en R1."
+  ],
+  "checks": [
+    {
+      "device": "SW1",
+      "command": "show interfaces trunk",
+      "contains": [
+        "10,99",
+        "802.1q"
+      ],
+      "points": 35
+    },
+    {
+      "device": "SW1",
+      "command": "show vlan brief",
+      "contains": [
+        "WLAN-CORP",
+        "WLC-MGMT"
+      ],
+      "points": 30
+    },
+    {
+      "device": "R1",
+      "command": "show ip interface brief",
+      "contains": [
+        "10.99.0.1",
+        "10.10.10.1"
+      ],
+      "points": 35
+    }
+  ]
+}

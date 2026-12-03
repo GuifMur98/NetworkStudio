@@ -1,0 +1,81 @@
+{
+  "slug": "lnx-29-pipelines-grep-awk-sed-tar",
+  "order": 29,
+  "module": "lnx-m2-rhcsa",
+  "title": "Pipelines CLI: grep, awk, sed, find y Respaldo tar.bz2 Automatizado",
+  "level": "básico",
+  "duration": 30,
+  "summary": "Construye tuberías POSIX para filtrar usuarios estándar en `/etc/passwd`, buscar archivos de configuración `.conf` y empaquetar `/etc/ssh` en `.tar.bz2`.",
+  "examTopics": [
+    "grep",
+    "awk",
+    "sed",
+    "tar",
+    "find"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu"
+  },
+  "devices": [
+    {
+      "name": "LNX-PIPE",
+      "template": "noble-linux",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 180,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "LNX-PIPE",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "LNX-PIPE",
+      "interface": "ens3",
+      "ip": "10.60.1.14/24"
+    }
+  ],
+  "tasks": [
+    "Extrae con `awk` los nombres de usuario con UID >= 1000 en `/etc/passwd` hacia `/tmp/users_uid1000.txt`.",
+    "Busca archivos en `/etc` con extensión `.conf` menores a 50k y guarda la lista en `/tmp/small_confs.txt`.",
+    "Empaqueta y comprime `/etc/ssh` en `/tmp/ssh-backup.tar.bz2` usando `bzip2` (`tar -cjf`)."
+  ],
+  "checks": [
+    {
+      "device": "LNX-PIPE",
+      "command": "cat /tmp/users_uid1000.txt",
+      "contains": [
+        "ubuntu"
+      ],
+      "points": 35
+    },
+    {
+      "device": "LNX-PIPE",
+      "command": "ls -lh /tmp/ssh-backup.tar.bz2",
+      "contains": [
+        "ssh-backup.tar.bz2"
+      ],
+      "points": 35
+    },
+    {
+      "device": "LNX-PIPE",
+      "command": "head -n 5 /tmp/small_confs.txt",
+      "contains": [
+        ".conf"
+      ],
+      "points": 30
+    }
+  ]
+}

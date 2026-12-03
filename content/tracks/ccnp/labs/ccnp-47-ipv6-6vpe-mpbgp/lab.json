@@ -1,0 +1,86 @@
+{
+  "slug": "ccnp-47-ipv6-6vpe-mpbgp",
+  "order": 47,
+  "module": "ccnp-m4-spcor",
+  "title": "Servicio Dual-Stack IPv6 VPN sobre Core IPv4 MPLS (6VPE)",
+  "level": "Experto",
+  "duration": 50,
+  "summary": "Transporta rutas IPv6 VPNv6 de cliente sobre un núcleo MPLS LDP IPv4 utilizando MP-BGP address-family vpnv6.",
+  "examTopics": [
+    "SPCOR-3.1"
+  ],
+  "devices": [
+    {
+      "name": "PE1",
+      "template": "vios-l3",
+      "x": -180,
+      "y": 0
+    },
+    {
+      "name": "P1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "PE2",
+      "template": "vios-l3",
+      "x": 180,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "PE1",
+      "aPort": 0,
+      "b": "P1",
+      "bPort": 0
+    },
+    {
+      "a": "P1",
+      "aPort": 1,
+      "b": "PE2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "PE1",
+      "interface": "Loopback0",
+      "ip": "10.0.0.1/32"
+    },
+    {
+      "device": "P1",
+      "interface": "Loopback0",
+      "ip": "10.0.0.2/32"
+    },
+    {
+      "device": "PE2",
+      "interface": "Loopback0",
+      "ip": "10.0.0.3/32"
+    }
+  ],
+  "tasks": [
+    "Configurar MPLS LDP y OSPF IPv4 en el core (PE1–P1–PE2).",
+    "Definir VRF 'CUST-V6' con RD 65000:6 y Route-Target 65000:6 en address-family ipv6.",
+    "Levantar sesión MP-BGP vpnv6 unicast entre PE1 y PE2."
+  ],
+  "checks": [
+    {
+      "device": "PE1",
+      "command": "show bgp vpnv6 unicast all summary",
+      "contains": [
+        "10.0.0.3"
+      ],
+      "points": 50
+    },
+    {
+      "device": "PE1",
+      "command": "show mpls ldp neighbor",
+      "contains": [
+        "10.0.0.2"
+      ],
+      "points": 50
+    }
+  ]
+}

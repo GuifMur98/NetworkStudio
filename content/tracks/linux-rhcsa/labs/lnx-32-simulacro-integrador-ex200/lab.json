@@ -1,0 +1,121 @@
+{
+  "slug": "lnx-32-simulacro-integrador-ex200",
+  "order": 32,
+  "module": "lnx-m2-rhcsa",
+  "title": "Simulacro Integrador RHCSA EX200: Usuarios, Cron, LVM, Red y Firewall",
+  "level": "avanzado",
+  "duration": 60,
+  "summary": "Resuelve un entorno tipo examen RHCSA combinando creación de usuarios/grupos con UID fijo, cron programado, repositorio/servicio Nginx, nmcli y firewall.",
+  "examTopics": [
+    "RHCSA-Mock",
+    "Usuarios",
+    "Systemd",
+    "nmcli"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu"
+  },
+  "devices": [
+    {
+      "name": "EX200-NODE1",
+      "template": "noble-linux",
+      "x": -150,
+      "y": 40
+    },
+    {
+      "name": "EX200-NODE2",
+      "template": "noble-linux",
+      "x": 150,
+      "y": 40
+    },
+    {
+      "name": "SW-EXAM",
+      "template": "vios-l2",
+      "x": 0,
+      "y": -60
+    },
+    {
+      "name": "R-GW",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -160
+    }
+  ],
+  "links": [
+    {
+      "a": "EX200-NODE1",
+      "aPort": 0,
+      "b": "SW-EXAM",
+      "bPort": 0
+    },
+    {
+      "a": "EX200-NODE2",
+      "aPort": 0,
+      "b": "SW-EXAM",
+      "bPort": 1
+    },
+    {
+      "a": "R-GW",
+      "aPort": 0,
+      "b": "SW-EXAM",
+      "bPort": 2
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R-GW",
+      "interface": "Gi0/0",
+      "ip": "172.25.250.254/24"
+    },
+    {
+      "device": "EX200-NODE1",
+      "interface": "ens3",
+      "ip": "172.25.250.10/24",
+      "gateway": "172.25.250.254"
+    },
+    {
+      "device": "EX200-NODE2",
+      "interface": "ens3",
+      "ip": "172.25.250.11/24",
+      "gateway": "172.25.250.254"
+    }
+  ],
+  "tasks": [
+    "En EX200-NODE1 crea el grupo `sysadmins` (GID 3500) y los usuarios `natasha` y `harry` pertenecientes a `sysadmins`.",
+    "Configura el cron de `natasha` para ejecutar `/bin/echo EX200-CRON-OK` cada día a las 14:23.",
+    "Crea el directorio colaborativo `/home/shared_ex200` propiedad de grupo `sysadmins` con SGID (`chmod 2770`).",
+    "Configura hostname `node1.lab.example.com` y valida conectividad con EX200-NODE2 y R-GW."
+  ],
+  "checks": [
+    {
+      "device": "EX200-NODE1",
+      "command": "getent group sysadmins",
+      "contains": [
+        "3500",
+        "natasha",
+        "harry"
+      ],
+      "points": 35
+    },
+    {
+      "device": "EX200-NODE1",
+      "command": "stat -c '%a %G' /home/shared_ex200",
+      "contains": [
+        "2770",
+        "sysadmins"
+      ],
+      "points": 35
+    },
+    {
+      "device": "EX200-NODE1",
+      "command": "sudo crontab -u natasha -l",
+      "contains": [
+        "23 14",
+        "EX200-CRON-OK"
+      ],
+      "points": 30
+    }
+  ]
+}

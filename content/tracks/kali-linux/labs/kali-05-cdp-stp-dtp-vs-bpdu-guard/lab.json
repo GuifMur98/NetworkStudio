@@ -1,0 +1,94 @@
+{
+  "slug": "kali-05-cdp-stp-dtp-vs-bpdu-guard",
+  "order": 5,
+  "module": "kali-m2-ataque-defensa",
+  "title": "Hardening L2 contra Fugas CDP, DTP Switch Spoofing y BPDU Hijack",
+  "level": "intermedio",
+  "duration": 35,
+  "summary": "Audita anuncios CDP expuestos desde KALI-AUD y endurece los puertos de acceso del switch mediante `nonegotiate`, `no cdp enable` y `bpduguard`.",
+  "examTopics": [
+    "CDP-Hardening",
+    "BPDU-Guard",
+    "DTP"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "cisco",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "SW-CORE",
+      "template": "vios-l2",
+      "x": -90,
+      "y": -50
+    },
+    {
+      "name": "SW-ACC",
+      "template": "vios-l2",
+      "x": 90,
+      "y": -50
+    },
+    {
+      "name": "KALI-AUD",
+      "template": "ubuntu-wireless-24-04-202604",
+      "x": 160,
+      "y": 100
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -160,
+      "y": 100
+    }
+  ],
+  "links": [
+    {
+      "a": "SW-CORE",
+      "aPort": 0,
+      "b": "SW-ACC",
+      "bPort": 0
+    },
+    {
+      "a": "SW-CORE",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    },
+    {
+      "a": "SW-ACC",
+      "aPort": 1,
+      "b": "KALI-AUD",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "KALI-AUD",
+      "interface": "ens3",
+      "ip": "10.88.20.50/24"
+    },
+    {
+      "device": "PC1",
+      "interface": "eth0",
+      "ip": "10.88.20.10/24"
+    }
+  ],
+  "tasks": [
+    "Deshabilita CDP en el puerto de usuario Gi0/1 de SW-ACC (`no cdp enable`).",
+    "Fuerza el modo acceso sin negociación DTP (`switchport mode access`, `switchport nonegotiate`).",
+    "Activa `spanning-tree portfast` y `spanning-tree bpduguard enable` sobre Gi0/1 de SW-ACC."
+  ],
+  "checks": [
+    {
+      "device": "SW-ACC",
+      "command": "show running-config interface GigabitEthernet0/1",
+      "contains": [
+        "switchport nonegotiate",
+        "no cdp enable",
+        "bpduguard enable"
+      ],
+      "points": 100
+    }
+  ]
+}

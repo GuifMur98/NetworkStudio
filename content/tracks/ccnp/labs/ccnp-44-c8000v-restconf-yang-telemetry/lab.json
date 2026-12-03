@@ -1,0 +1,72 @@
+{
+  "slug": "ccnp-44-c8000v-restconf-yang-telemetry",
+  "order": 44,
+  "module": "ccnp-m3-auto",
+  "title": "RESTCONF, NETCONF/YANG y Streaming Telemetry en Catalyst C8000v",
+  "level": "Avanzado",
+  "duration": 45,
+  "summary": "Habilita RESTCONF HTTPS y NETCONF YANG en Cisco Catalyst C8000v y consulta modelos IETF interfaces en JSON desde Linux.",
+  "examTopics": [
+    "ENCOR-5.1",
+    "ENCOR-5.2"
+  ],
+  "devices": [
+    {
+      "name": "C8K-1",
+      "template": "cisco-c8000v",
+      "x": -130,
+      "y": 0
+    },
+    {
+      "name": "NETOPS-LINUX",
+      "template": "noble-linux",
+      "x": 130,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "C8K-1",
+      "aPort": 0,
+      "b": "NETOPS-LINUX",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "C8K-1",
+      "interface": "GigabitEthernet1",
+      "ip": "10.90.0.1/24"
+    },
+    {
+      "device": "NETOPS-LINUX",
+      "interface": "eth0",
+      "ip": "10.90.0.10/24",
+      "gateway": "10.90.0.1"
+    }
+  ],
+  "tasks": [
+    "Configurar GigabitEthernet1 en C8K-1 (10.90.0.1/24) y usuario privilegio 15 (netops / Cisco123!).",
+    "Habilitar 'ip http secure-server', 'restconf' y 'netconf-yang' en C8K-1.",
+    "Consultar /restconf/data/ietf-interfaces:interfaces desde NETOPS-LINUX con curl."
+  ],
+  "checks": [
+    {
+      "device": "C8K-1",
+      "command": "show platform software yang-management process",
+      "contains": [
+        "restconfd",
+        "Running"
+      ],
+      "points": 60
+    },
+    {
+      "device": "NETOPS-LINUX",
+      "command": "curl -sk -u netops:Cisco123! -H 'Accept: application/yang-data+json' https://10.90.0.1/restconf/data/ietf-interfaces:interfaces",
+      "contains": [
+        "GigabitEthernet1"
+      ],
+      "points": 40
+    }
+  ]
+}

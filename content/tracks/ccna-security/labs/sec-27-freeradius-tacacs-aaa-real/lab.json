@@ -1,0 +1,110 @@
+{
+  "slug": "sec-27-freeradius-tacacs-aaa-real",
+  "order": 27,
+  "module": "sec-m1-fundamentos",
+  "title": "AAA Real: Router Cisco IOS autenticado contra FreeRADIUS / TACACS+ en Linux",
+  "level": "avanzado",
+  "duration": 45,
+  "summary": "Implementa `aaa new-model` en R1 apuntando a un servidor Linux con FreeRADIUS (`10.10.20.50`) para validar inicios de sesión VTY con respaldo local.",
+  "examTopics": [
+    "AAA",
+    "RADIUS",
+    "TACACS+"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "cisco",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -60
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 0,
+      "y": 70
+    },
+    {
+      "name": "AAA-SRV",
+      "template": "noble-linux",
+      "x": -180,
+      "y": 130
+    },
+    {
+      "name": "ADMIN-PC",
+      "template": "vpcs",
+      "x": 180,
+      "y": 130
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 0
+    },
+    {
+      "a": "AAA-SRV",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 1
+    },
+    {
+      "a": "ADMIN-PC",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 2
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "10.10.20.1/24"
+    },
+    {
+      "device": "AAA-SRV",
+      "interface": "ens3",
+      "ip": "10.10.20.50/24",
+      "gateway": "10.10.20.1"
+    },
+    {
+      "device": "ADMIN-PC",
+      "interface": "eth0",
+      "ip": "10.10.20.10/24",
+      "gateway": "10.10.20.1"
+    }
+  ],
+  "tasks": [
+    "Configura R1 Gi0/0 con 10.10.20.1/24.",
+    "Habilita `aaa new-model` y crea el `radius server LINUX-RAD` apuntando a 10.10.20.50 con `key SecretoRadius26`.",
+    "Configura `aaa authentication login VTY-AAA group radius local` y aplícalo en `line vty 0 4`.",
+    "En AAA-SRV (Linux), instala/verifica `freeradius` registrando el cliente `10.10.20.1` en `/etc/freeradius/3.0/clients.conf`."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show running-config | section aaa",
+      "contains": [
+        "aaa new-model",
+        "VTY-AAA",
+        "group radius local"
+      ],
+      "points": 50
+    },
+    {
+      "device": "R1",
+      "command": "show running-config | section radius server",
+      "contains": [
+        "10.10.20.50"
+      ],
+      "points": 50
+    }
+  ]
+}

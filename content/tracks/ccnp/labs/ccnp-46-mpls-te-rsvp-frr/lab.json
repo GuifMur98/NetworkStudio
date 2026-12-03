@@ -1,0 +1,87 @@
+{
+  "slug": "ccnp-46-mpls-te-rsvp-frr",
+  "order": 46,
+  "module": "ccnp-m4-spcor",
+  "title": "MPLS Traffic Engineering con RSVP-TE y OSPF Opaque TED",
+  "level": "Experto",
+  "duration": 50,
+  "summary": "Implementa túneles MPLS TE dinámicos sobre un backbone OSPF de 3 nodos con reserva RSVP-TE y cálculo CSPF.",
+  "examTopics": [
+    "SPCOR-2.3"
+  ],
+  "devices": [
+    {
+      "name": "PE1",
+      "template": "vios-l3",
+      "x": -180,
+      "y": 0
+    },
+    {
+      "name": "P1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -100
+    },
+    {
+      "name": "PE2",
+      "template": "vios-l3",
+      "x": 180,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "PE1",
+      "aPort": 0,
+      "b": "P1",
+      "bPort": 0
+    },
+    {
+      "a": "P1",
+      "aPort": 1,
+      "b": "PE2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "PE1",
+      "interface": "Loopback0",
+      "ip": "10.0.0.1/32"
+    },
+    {
+      "device": "P1",
+      "interface": "Loopback0",
+      "ip": "10.0.0.2/32"
+    },
+    {
+      "device": "PE2",
+      "interface": "Loopback0",
+      "ip": "10.0.0.3/32"
+    }
+  ],
+  "tasks": [
+    "Habilitar 'mpls traffic-eng tunnels' e 'ip rsvp bandwidth 100000' en PE1, P1 y PE2.",
+    "Activar 'mpls traffic-eng area 0' en router ospf 1.",
+    "Crear Tunnel10 en PE1 destino 10.0.0.3 con bandwidth 20000 y verificar RSVP Up."
+  ],
+  "checks": [
+    {
+      "device": "PE1",
+      "command": "show mpls traffic-eng tunnels brief",
+      "contains": [
+        "Tunnel10",
+        "up/up"
+      ],
+      "points": 60
+    },
+    {
+      "device": "P1",
+      "command": "show ip rsvp reservation",
+      "contains": [
+        "20000"
+      ],
+      "points": 40
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "slug": "sec-30-pfsense-ngfw-y-openvpn",
+  "order": 30,
+  "module": "sec-m4-firewalls",
+  "title": "pfSense NGFW: Segmentación WAN/LAN, Reglas Stateful y Hardening Perimetral",
+  "level": "intermedio",
+  "duration": 40,
+  "summary": "Despliega pfSense CE en GNS3 conectando una zona WAN contra R-ISP y una LAN corporativa detrás de FreeBSD Packet Filter (`pf`).",
+  "examTopics": [
+    "pfSense",
+    "Packet-Filter",
+    "Stateful-Firewall"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "admin",
+    "pass": "pfsense"
+  },
+  "devices": [
+    {
+      "name": "PFSENSE1",
+      "template": "pfsense-ce-2-6-0-release-amd",
+      "x": 0,
+      "y": -60
+    },
+    {
+      "name": "R-ISP",
+      "template": "vios-l3",
+      "x": -200,
+      "y": -60
+    },
+    {
+      "name": "SW-LAN",
+      "template": "vios-l2",
+      "x": 180,
+      "y": 60
+    },
+    {
+      "name": "CLIENT1",
+      "template": "noble-linux",
+      "x": 200,
+      "y": 160
+    }
+  ],
+  "links": [
+    {
+      "a": "PFSENSE1",
+      "aPort": 0,
+      "b": "R-ISP",
+      "bPort": 0
+    },
+    {
+      "a": "PFSENSE1",
+      "aPort": 1,
+      "b": "SW-LAN",
+      "bPort": 0
+    },
+    {
+      "a": "CLIENT1",
+      "aPort": 0,
+      "b": "SW-LAN",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R-ISP",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.1/30"
+    },
+    {
+      "device": "PFSENSE1",
+      "interface": "vtnet0 (WAN)",
+      "ip": "203.0.113.2/30"
+    },
+    {
+      "device": "PFSENSE1",
+      "interface": "vtnet1 (LAN)",
+      "ip": "192.168.15.1/24"
+    },
+    {
+      "device": "CLIENT1",
+      "interface": "ens3",
+      "ip": "192.168.15.10/24",
+      "gateway": "192.168.15.1"
+    }
+  ],
+  "tasks": [
+    "Configura Gi0/0 en R-ISP con 203.0.113.1/30.",
+    "En la consola de PFSENSE1, asigna `vtnet0` como WAN (`203.0.113.2/30`) y `vtnet1` como LAN (`192.168.15.1/24`).",
+    "Desde el shell (opción 8) de PFSENSE1 verifica las reglas cargadas con `pfctl -sr` y confirma ping hacia `203.0.113.1`."
+  ],
+  "checks": [
+    {
+      "device": "R-ISP",
+      "command": "show ip interface brief",
+      "contains": [
+        "203.0.113.1",
+        "up"
+      ],
+      "points": 50
+    },
+    {
+      "device": "R-ISP",
+      "command": "ping 203.0.113.2",
+      "contains": [
+        "!"
+      ],
+      "points": 50
+    }
+  ]
+}

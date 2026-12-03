@@ -1,7 +1,112 @@
 import { NextResponse } from "next/server";
 import { readAiConfig } from "@/lib/ai-config";
+import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
+
+function saveTurnToDb(
+  sessionId: string | undefined,
+  userMessage: string,
+  assistantReply: string,
+  provider?: string,
+  model?: string
+) {
+  if (!sessionId || !assistantReply.trim()) return;
+  try {
+    const db = getDb();
+    const ins = db.prepare(
+      "INSERT INTO ai_conversations (session_id, role, content, provider, model) VALUES (?, ?, ?, ?, ?)"
+    );
+    const tx = db.transaction(() => {
+      ins.run(sessionId, "user", userMessage, null, null);
+      ins.run(sessionId, "assistant", assistantReply, provider || null, model || null);
+    });
+    tx();
+  } catch {}
+}
+
+function wrapSseAndPersist(
+  source: ReadableStream<Uint8Array>,
+  sessionId: string | undefined,
+  userMessage: string
+): ReadableStream<Uint8Array> {
+  if (!sessionId) return source;
+  const reader = source.getReader();
+  const decoder = new TextDecoder();
+  let accumulated = "";
+  let providerName = "";
+  let modelName = "";
+  let lineBuf = "";
+  let saved = false;
+
+  const flushSave = () => {
+    if (saved) return;
+    saved = true;
+    saveTurnToDb(sessionId, userMessage, accumulated, providerName, modelName);
+  };
+
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const { done, value } = await reader.read();
+        if (done) {
+          flushSave();
+          controller.close();
+          return;
+        }
+        lineBuf += decoder.decode(value, { stream: true });
+        const lines = lineBuf.split("\n");
+        lineBuf = lines.pop() || "";
+        for (const rawLine of lines) {
+          const t = rawLine.trim();
+          if (!t.startsWith("data:")) continue;
+          try {
+            const evt = JSON.parse(t.slice(5).trim());
+            if (evt.provider) providerName = evt.provider;
+            if (evt.model) modelName = evt.model;
+            if (evt.delta) accumulated += evt.delta;
+          } catch {}
+        }
+        controller.enqueue(value);
+      } catch (e) {
+        flushSave();
+        controller.error(e);
+      }
+    },
+    cancel() {
+      flushSave();
+      reader.cancel().catch(() => {});
+    },
+  });
+}
+
+export async function GET(req: Request) {
+  try {
+    const { searchParams } = new URL(req.url);
+    const sessionId = searchParams.get("sessionId") || "main-assistant";
+    const db = getDb();
+    const rows = db
+      .prepare(
+        "SELECT id, role, content, provider, model, created_at FROM ai_conversations WHERE session_id = ? ORDER BY id ASC LIMIT 200"
+      )
+      .all(sessionId);
+    return NextResponse.json({ sessionId, messages: rows });
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: Request) {
+  try {
+    const { searchParams } = new URL(req.url);
+    const sessionId = searchParams.get("sessionId") || "main-assistant";
+    const db = getDb();
+    db.prepare("DELETE FROM ai_conversations WHERE session_id = ?").run(sessionId);
+    return NextResponse.json({ ok: true, sessionId });
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}
 
 const SYSTEM_PROMPT = `Eres el Asistente Técnico y Tutor de Redes de NetworkStudio.
 Tu misión es asistir al estudiante en su preparación para la certificación Cisco CCNA 200-301 v1.1, CCNA Security, CCNP, Linux y Fortinet FortiGate.
@@ -487,6 +592,8 @@ export async function POST(req: Request) {
     const body = await req.json();
     const message: string = body.message || body.prompt || "";
     const wantStream = body.stream === true;
+    const sessionId: string | undefined =
+      typeof body.sessionId === "string" && body.sessionId.trim() ? body.sessionId.trim() : undefined;
     const { labContext, conversationHistory = [] } = body;
 
     if (!message) {
@@ -514,7 +621,7 @@ export async function POST(req: Request) {
             conversationHistory,
             message
           );
-          if (s) return new Response(s.body, { headers: sseHeaders });
+          if (s) return new Response(wrapSseAndPersist(s.body, sessionId, message), { headers: sseHeaders });
         } catch (err) {
           console.warn("Ollama stream failed:", err);
         }
@@ -529,7 +636,7 @@ export async function POST(req: Request) {
             conversationHistory,
             message
           );
-          if (s) return new Response(s.body, { headers: sseHeaders });
+          if (s) return new Response(wrapSseAndPersist(s.body, sessionId, message), { headers: sseHeaders });
         } catch (err) {
           console.warn("Gemini stream failed:", err);
         }
@@ -539,7 +646,7 @@ export async function POST(req: Request) {
         message,
         typeof labContext === "string" ? labContext : labContext?.title
       );
-      return new Response(createLocalSseStream(fallbackReply), { headers: sseHeaders });
+      return new Response(wrapSseAndPersist(createLocalSseStream(fallbackReply), sessionId, message), { headers: sseHeaders });
     }
 
     // 1. Ollama explícito o primero en modo Auto
@@ -553,6 +660,7 @@ export async function POST(req: Request) {
           message
         );
         if (ollamaOut) {
+          saveTurnToDb(sessionId, message, ollamaOut.reply, "ollama", ollamaOut.model);
           return NextResponse.json({
             reply: ollamaOut.reply,
             provider: "ollama",
@@ -575,6 +683,7 @@ export async function POST(req: Request) {
           message
         );
         if (geminiOut) {
+          saveTurnToDb(sessionId, message, geminiOut.reply, "gemini", geminiOut.model);
           return NextResponse.json({
             reply: geminiOut.reply,
             provider: "gemini",
@@ -591,6 +700,7 @@ export async function POST(req: Request) {
       message,
       typeof labContext === "string" ? labContext : labContext?.title
     );
+    saveTurnToDb(sessionId, message, reply, "local-heuristic", "motor-heuristico-cisco");
     return NextResponse.json({
       reply,
       provider: "local-heuristic",

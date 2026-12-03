@@ -1,11 +1,11 @@
 {
   "slug": "ccna-security",
   "order": 3,
-  "title": "CCNA Security / Ciberseguridad",
-  "subtitle": "Endurecimiento, ACLs, Capa 2, ZPF, Cisco ASA, FortiGate, IPsec y Linux",
-  "badge": "20 Laboratorios • 7 Módulos",
+  "title": "CCNA Security / Ciberseguridad & NGFW",
+  "subtitle": "Endurecimiento, ACLs, Capa 2, ZPF, ASA, FTD/FMC, pfSense, 802.1X & VPN",
+  "badge": "32 Laboratorios · 11 Lecciones · NGFW/NAC/PKI",
   "color": "#f87171",
-  "description": "Ruta completa de ciberseguridad en infraestructuras de red: routers endurecidos con OSPF MD5 y AAA, mitigación con ACLs v4/v6, seguridad L2 (DAI, DHCP Snooping, Port Security), Firewalls ZPF/ASA/FortiGate, túneles IPsec y servidores Linux protegidos.",
+  "description": "Ruta integral de ciberseguridad en infraestructuras: routers endurecidos, FreeRADIUS/TACACS+ real, 802.1X, PKI OpenSSL + IKEv2, ACLs v4/v6, seguridad L2 (DAI/IPSG/PVLAN/Storm-Control), Firewalls ZPF/ASA/Cisco FTD-FMC/pfSense/FortiGate, forense de tráfico y servidores Linux protegidos.",
   "modules": [
     {
       "slug": "sec-m1-fundamentos",

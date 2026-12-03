@@ -1,0 +1,70 @@
+{
+  "slug": "ccnp-43-vxlan-bgp-evpn-spine-leaf",
+  "order": 43,
+  "module": "ccnp-m2-infra",
+  "title": "Data Center Spine-Leaf con Cisco Nexus 9000v y VXLAN EVPN",
+  "level": "Experto",
+  "duration": 60,
+  "summary": "Despliega Spine IOSv/BGP y Leaf Nexus 9000v VTEP configurando OSPF underlay, interfaz NVE VXLAN y BGP EVPN L2VPN.",
+  "examTopics": [
+    "ENCOR-2.3"
+  ],
+  "devices": [
+    {
+      "name": "SPINE1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -120
+    },
+    {
+      "name": "LEAF1",
+      "template": "nexus9300v64-10-4-2-f",
+      "x": 0,
+      "y": 50
+    }
+  ],
+  "links": [
+    {
+      "a": "SPINE1",
+      "aPort": 0,
+      "b": "LEAF1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SPINE1",
+      "interface": "Gi0/0 / Lo0",
+      "ip": "10.0.1.1/30 / 10.250.0.1/32"
+    },
+    {
+      "device": "LEAF1",
+      "interface": "Eth1/1 / Lo0",
+      "ip": "10.0.1.2/30 / 10.250.0.2/32"
+    }
+  ],
+  "tasks": [
+    "Habilitar OSPF área 0 entre SPINE1 (Lo0 10.250.0.1/32) y LEAF1 (Lo0 10.250.0.2/32).",
+    "Activar en LEAF1 'feature ospf', 'feature bgp', 'feature nv overlay', 'nv overlay evpn' y crear interfaz 'nve1'.",
+    "Mapear VLAN 100 al VNI 10100 y configurar peer BGP L2VPN EVPN hacia SPINE1."
+  ],
+  "checks": [
+    {
+      "device": "LEAF1",
+      "command": "show nve interface",
+      "contains": [
+        "nve1",
+        "Up"
+      ],
+      "points": 50
+    },
+    {
+      "device": "LEAF1",
+      "command": "show bgp l2vpn evpn summary",
+      "contains": [
+        "10.250.0.1"
+      ],
+      "points": 50
+    }
+  ]
+}

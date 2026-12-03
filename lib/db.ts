@@ -105,6 +105,18 @@ function initSchema(db: Database.Database) {
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
+    CREATE TABLE IF NOT EXISTS ai_conversations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      session_id TEXT NOT NULL,
+      role TEXT NOT NULL,
+      content TEXT NOT NULL,
+      provider TEXT,
+      model TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_ai_conv_session ON ai_conversations (session_id, id);
+
     INSERT OR IGNORE INTO subnet_stats (id, total_attempted, correct_count, current_streak, best_streak)
     VALUES (1, 0, 0, 0, 0);
   `);

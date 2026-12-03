@@ -1,0 +1,118 @@
+{
+  "slug": "fg-18-fsso-ldap-identity-policy",
+  "order": 18,
+  "module": "fg-m2-servicios-avanzado",
+  "title": "FortiGate Identidad: Conector LDAP + Grupos en Políticas de Firewall",
+  "level": "intermedio",
+  "duration": 35,
+  "summary": "Integra FortiGate con un directorio OpenLDAP real en Linux para crear políticas de firewall basadas en identidad de usuario y grupo.",
+  "examTopics": [
+    "LDAP",
+    "Identity-Policy",
+    "User-Group"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "admin",
+    "pass": ""
+  },
+  "devices": [
+    {
+      "name": "FGT1",
+      "template": "fortigate",
+      "x": 0,
+      "y": -60
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 0,
+      "y": 80
+    },
+    {
+      "name": "LDAP-SRV",
+      "template": "noble-linux",
+      "x": -180,
+      "y": 140
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": 180,
+      "y": 140
+    }
+  ],
+  "links": [
+    {
+      "a": "FGT1",
+      "aPort": 1,
+      "b": "SW1",
+      "bPort": 0
+    },
+    {
+      "a": "LDAP-SRV",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 1
+    },
+    {
+      "a": "PC1",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 2
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FGT1",
+      "interface": "port2 (LAN)",
+      "ip": "10.40.0.1/24"
+    },
+    {
+      "device": "LDAP-SRV",
+      "interface": "ens3",
+      "ip": "10.40.0.50/24",
+      "gateway": "10.40.0.1"
+    },
+    {
+      "device": "PC1",
+      "interface": "eth0",
+      "ip": "10.40.0.100/24",
+      "gateway": "10.40.0.1"
+    }
+  ],
+  "tasks": [
+    "Configura port2 de FGT1 con IP 10.40.0.1/24 y port1 WAN en 200.10.0.2/30.",
+    "Define el servidor LDAP `OPENLDAP-CORP` apuntando a `10.40.0.50` con Base DN `dc=corp,dc=local` y `cnid uid`.",
+    "Crea el grupo de usuarios `GRP-TI-LDAP` vinculando el match contra `OPENLDAP-CORP`.",
+    "Crea la política de firewall `LAN-IDENTITY` exigiendo el grupo `GRP-TI-LDAP` para salir hacia `port1` con NAT."
+  ],
+  "checks": [
+    {
+      "device": "FGT1",
+      "command": "show user ldap OPENLDAP-CORP",
+      "contains": [
+        "10.40.0.50",
+        "dc=corp,dc=local"
+      ],
+      "points": 40
+    },
+    {
+      "device": "FGT1",
+      "command": "show user group GRP-TI-LDAP",
+      "contains": [
+        "OPENLDAP-CORP"
+      ],
+      "points": 30
+    },
+    {
+      "device": "FGT1",
+      "command": "show firewall policy",
+      "contains": [
+        "GRP-TI-LDAP",
+        "nat enable"
+      ],
+      "points": 30
+    }
+  ]
+}

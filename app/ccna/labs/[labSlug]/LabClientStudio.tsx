@@ -96,6 +96,13 @@ export function LabClientStudio({
   const [completedTasks, setCompletedTasks] = useState<Record<number, boolean>>({});
   const [activeTab, setActiveTab] = useState<"guide" | "eval" | "solution">("guide");
   const [copiedPort, setCopiedPort] = useState<number | null>(null);
+  const [preflight, setPreflight] = useState<{
+    online: boolean;
+    readyCount: number;
+    totalDevices: number;
+    estimatedRamMb: number;
+    missingTemplates: string[];
+  } | null>(null);
 
   // Detectar si el laboratorio ya está activo en GNS3 y restaurar progreso de tareas
   useEffect(() => {
@@ -122,7 +129,64 @@ export function LabClientStudio({
         }
       })
       .catch(() => {});
-  }, [lab.slug]);
+
+    fetch("/api/gns3/catalog")
+      .then((res) => res.json())
+      .then((d) => {
+        const list: any[] = Array.isArray(d.catalog) ? d.catalog : [];
+        let ready = 0;
+        let estRam = 0;
+        const missing: string[] = [];
+        const defaultRam = (tpl: string) => {
+          const t = tpl.toLowerCase();
+          if (t.includes("ftd") || t.includes("fmc")) return 4096;
+          if (t.includes("c8000") || t.includes("csr1000") || t.includes("nexus")) return 3072;
+          if (t.includes("forti") || t.includes("vwlc") || t.includes("asav") || t.includes("pfsense")) return 2048;
+          if (t.includes("linux") || t.includes("ubuntu") || t.includes("noble") || t.includes("viptela")) return 1024;
+          if (t.includes("vios")) return 512;
+          return 128;
+        };
+        for (const dev of lab.devices) {
+          const req = dev.template.toLowerCase();
+          const match = list.find((c) => {
+            if (!c.available) return false;
+            const n = String(c.name || "").toLowerCase();
+            if (n === req) return true;
+            if (req === "vwlc" && n.includes("vwlc")) return true;
+            if (req.includes("fortigate") && n.includes("fortigate")) return true;
+            if (req.includes("fortimanager") && (n.includes("fortimanager") || n.includes("fmg"))) return true;
+            if (req.includes("fortianalyzer") && (n.includes("fortianalyzer") || n.includes("faz"))) return true;
+            if (req.includes("ftd") && n.includes("ftd")) return true;
+            if (req.includes("fmc") && n.includes("fmc")) return true;
+            if (req.includes("pfsense") && n.includes("pfsense")) return true;
+            if (req.includes("c8000") && n.includes("c8000")) return true;
+            if (req.includes("csr1000") && n.includes("csr1000")) return true;
+            if (req.includes("nexus") && n.includes("nexus")) return true;
+            if (req.includes("vbond") && n.includes("vbond")) return true;
+            if (req.includes("vedge") && n.includes("vedge")) return true;
+            if (req.includes("noble") && (n.includes("noble") || n.includes("linux"))) return true;
+            if (req.includes("ubuntu-wireless") && n.includes("ubuntu")) return true;
+            if (req.includes("ethernet switch") && n.includes("ethernet switch")) return true;
+            return false;
+          });
+          if (match) {
+            ready++;
+            estRam += typeof match.ram === "number" && match.ram > 0 ? match.ram : defaultRam(dev.template);
+          } else {
+            estRam += defaultRam(dev.template);
+            if (!missing.includes(dev.template)) missing.push(dev.template);
+          }
+        }
+        setPreflight({
+          online: !!d.online,
+          readyCount: ready,
+          totalDevices: lab.devices.length,
+          estimatedRamMb: estRam,
+          missingTemplates: missing,
+        });
+      })
+      .catch(() => {});
+  }, [lab.slug, lab.devices]);
 
   const handleToggleTask = (idx: number, checked: boolean) => {
     const next = { ...completedTasks, [idx]: checked };
@@ -463,6 +527,25 @@ export function LabClientStudio({
                   ? "Haz doble clic o clic derecho en cualquier equipo de la topología para abrir su consola CLI."
                   : "Despliega los dispositivos y enlaces con un solo clic."}
               </div>
+              {preflight && (
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+                  <span
+                    className={`rounded-md border px-2 py-0.5 ${
+                      !preflight.online
+                        ? "border-slate-700 bg-slate-900 text-slate-400"
+                        : preflight.missingTemplates.length === 0
+                          ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
+                          : "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                    }`}
+                  >
+                    {!preflight.online
+                      ? `Pre-Flight: GNS3 offline · ~${(preflight.estimatedRamMb / 1024).toFixed(1)} GB RAM req.`
+                      : preflight.missingTemplates.length === 0
+                        ? `Pre-Flight OK · ${preflight.readyCount}/${preflight.totalDevices} imágenes listas · ~${(preflight.estimatedRamMb / 1024).toFixed(1)} GB RAM`
+                        : `Pre-Flight: faltan (${preflight.missingTemplates.join(", ")}) · ~${(preflight.estimatedRamMb / 1024).toFixed(1)} GB RAM`}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
 

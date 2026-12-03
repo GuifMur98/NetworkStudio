@@ -1,0 +1,111 @@
+{
+  "slug": "fg-21-traffic-shaping-dos-policy-y-voip",
+  "order": 21,
+  "module": "fg-m3-ha-troubleshooting",
+  "title": "FortiGate QoS & DoS: Shared/Per-IP Shapers y Protección SYN Flood",
+  "level": "intermedio",
+  "duration": 35,
+  "summary": "Aplica límites de ancho de banda con Shared y Per-IP Shapers mediante `traffic-shaping-policy` y habilita una `DoS-policy` contra ráfagas TCP SYN en WAN.",
+  "examTopics": [
+    "QoS",
+    "Traffic-Shaping",
+    "DoS-Policy"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "admin",
+    "pass": ""
+  },
+  "devices": [
+    {
+      "name": "FGT1",
+      "template": "fortigate",
+      "x": 0,
+      "y": -60
+    },
+    {
+      "name": "ISP-R1",
+      "template": "vios-l3",
+      "x": -180,
+      "y": 80
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": 180,
+      "y": 80
+    }
+  ],
+  "links": [
+    {
+      "a": "FGT1",
+      "aPort": 0,
+      "b": "ISP-R1",
+      "bPort": 0
+    },
+    {
+      "a": "FGT1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FGT1",
+      "interface": "port1",
+      "ip": "10.0.50.2/30"
+    },
+    {
+      "device": "FGT1",
+      "interface": "port2",
+      "ip": "192.168.50.1/24"
+    },
+    {
+      "device": "ISP-R1",
+      "interface": "Gi0/0",
+      "ip": "10.0.50.1/30"
+    },
+    {
+      "device": "PC1",
+      "interface": "eth0",
+      "ip": "192.168.50.10/24",
+      "gateway": "192.168.50.1"
+    }
+  ],
+  "tasks": [
+    "Crea un Shared Shaper `SHAPER-VOIP` con 2048 kbps garantizados y prioridad `high`.",
+    "Crea un Per-IP Shaper `PER-IP-5M` limitando a 5000 kbps por cliente.",
+    "Asocia ambos shapers en una `traffic-shaping-policy` aplicada a tráfico desde `port2` hacia `port1`.",
+    "Configura una `firewall DoS-policy` en `port1` bloqueando `tcp_syn_flood` cuando supere 200 sesiones."
+  ],
+  "checks": [
+    {
+      "device": "FGT1",
+      "command": "show firewall shaper traffic-shaper SHAPER-VOIP",
+      "contains": [
+        "2048",
+        "high"
+      ],
+      "points": 30
+    },
+    {
+      "device": "FGT1",
+      "command": "show firewall shaper per-ip-shaper PER-IP-5M",
+      "contains": [
+        "5000"
+      ],
+      "points": 30
+    },
+    {
+      "device": "FGT1",
+      "command": "show firewall DoS-policy",
+      "contains": [
+        "port1",
+        "tcp_syn_flood",
+        "block"
+      ],
+      "points": 40
+    }
+  ]
+}

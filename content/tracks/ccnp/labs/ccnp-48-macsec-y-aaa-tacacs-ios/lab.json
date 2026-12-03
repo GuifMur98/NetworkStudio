@@ -1,0 +1,70 @@
+{
+  "slug": "ccnp-48-macsec-y-aaa-tacacs-ios",
+  "order": 48,
+  "module": "ccnp-m3-auto",
+  "title": "Seguridad L2/Gestión: AAA TACACS+, RBAC Views y Hardening Switch",
+  "level": "Intermedio",
+  "duration": 40,
+  "summary": "Configura vistas RBAC de CLI en Cisco IOS, autenticación AAA con fallback local y SSHv2 cifrado.",
+  "examTopics": [
+    "ENCOR-4.2",
+    "ENCOR-4.3"
+  ],
+  "devices": [
+    {
+      "name": "SW-CORE1",
+      "template": "vios-l2",
+      "x": -120,
+      "y": 0
+    },
+    {
+      "name": "SW-ACC1",
+      "template": "vios-l2",
+      "x": 120,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "SW-CORE1",
+      "aPort": 0,
+      "b": "SW-ACC1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SW-CORE1",
+      "interface": "Vlan10",
+      "ip": "10.88.0.1/24"
+    },
+    {
+      "device": "SW-ACC1",
+      "interface": "Vlan10",
+      "ip": "10.88.0.2/24"
+    }
+  ],
+  "tasks": [
+    "Habilitar 'aaa new-model' con método login 'group tacacs+ local'.",
+    "Crear vista RBAC 'OPS-NOC' en SW-CORE1 permitiendo show ip interface y show vlan.",
+    "Aplicar 'transport input ssh' e 'ip ssh version 2' sobre VTY."
+  ],
+  "checks": [
+    {
+      "device": "SW-CORE1",
+      "command": "show parser view all",
+      "contains": [
+        "OPS-NOC"
+      ],
+      "points": 50
+    },
+    {
+      "device": "SW-CORE1",
+      "command": "show ip ssh",
+      "contains": [
+        "version 2"
+      ],
+      "points": 50
+    }
+  ]
+}

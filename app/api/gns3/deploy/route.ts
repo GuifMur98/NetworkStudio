@@ -4,6 +4,7 @@ import { getGNS3Client, GNS3Node, GNS3Template } from "@/lib/gns3-client";
 import { getLab, Lab, LabDevice, LabLink } from "@/lib/content";
 import { getDb } from "@/lib/db";
 import { getGns3HostMeta } from "@/lib/settings";
+import { mapNodePortsWithLinks } from "@/lib/gns3-catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -72,17 +73,25 @@ function getHostMeta() {
   return getGns3HostMeta();
 }
 
-function mapNodesOutput(nodes: GNS3Node[], projectId: string) {
+function mapNodesOutput(nodes: GNS3Node[], projectId: string, links: any[] = []) {
   const { baseUrl, hostname } = getHostMeta();
+  const nameById = new Map<string, string>();
+  const byId = new Map<string, GNS3Node>();
+  for (const n of nodes) {
+    nameById.set(n.node_id, n.name);
+    byId.set(n.node_id, n);
+  }
   return nodes.map((n) => ({
     nodeId: n.node_id,
     name: n.name,
     status: n.status,
     nodeType: n.node_type,
     consolePort: n.console,
+    consoleType: n.console_type || "telnet",
     telnetUrl: n.console ? `telnet://${hostname}:${n.console}` : null,
     webUrl: `${baseUrl}/static/web-ui/server/1/project/${projectId}`,
     webConsoleUrl: `${baseUrl}/static/web-ui/server/1/project/${projectId}/nodes/${n.node_id}`,
+    ports: mapNodePortsWithLinks(n, links, nameById, byId),
   }));
 }
 
@@ -325,19 +334,37 @@ async function applyBaseLabConfigs(hostname: string, lab: Lab, nodes: GNS3Node[]
 }
 
 function resolveTemplate(devTemplate: string, templates: GNS3Template[]): GNS3Template | undefined {
-  const tKey = devTemplate.toLowerCase();
+  const tKey = devTemplate.toLowerCase().trim();
   const exact = templates.find((t) => t.name.toLowerCase() === tKey);
   if (exact) return exact;
 
-  return (
-    templates.find(
-      (t) =>
-        t.name.toLowerCase().includes(tKey) ||
-        (tKey.includes("linux") && t.name.toLowerCase().includes("noble")) ||
-        (tKey.includes("switch") && t.name.toLowerCase().includes("l2")) ||
-        (tKey.includes("router") && t.name.toLowerCase().includes("l3"))
-    ) || templates[0]
-  );
+  const matched = templates.find((t) => {
+    const n = t.name.toLowerCase();
+    const disk = String(t.hda_disk_image || "").toLowerCase();
+    return (
+      n.includes(tKey) ||
+      (tKey === "vwlc" && (n.includes("vwlc") || disk.includes("vwlc"))) ||
+      (tKey.includes("linux") && (n.includes("noble") || n.includes("ubuntu"))) ||
+      (tKey.includes("switch") && n.includes("l2")) ||
+      (tKey.includes("router") && n.includes("l3")) ||
+      (tKey === "fortimanager" && (n.includes("fortimanager") || disk.includes("fmg_"))) ||
+      (tKey === "fortianalyzer" && (n.includes("fortianalyzer") || disk.includes("faz_"))) ||
+      (tKey.includes("ftd") && disk.includes("ftd")) ||
+      (tKey.includes("fmc") && disk.includes("fmc")) ||
+      (tKey.includes("vbond") && disk.includes("vbond")) ||
+      (tKey.includes("vedge") && disk.includes("vedge")) ||
+      (tKey.includes("pfsense") && (n.includes("pfsense") || disk.includes("pfsense"))) ||
+      (tKey.includes("c8000") && (n.includes("c8000") || disk.includes("c8000"))) ||
+      (tKey.includes("csr1000") && (n.includes("csr1000") || disk.includes("csr1000"))) ||
+      (tKey.includes("nexus9300") && (n.includes("nexus9300") || disk.includes("nexus9300")))
+    );
+  });
+
+  if (matched) return matched;
+  if (tKey === "linux" || tKey === "noble-linux") {
+    return templates.find((t) => t.name.toLowerCase().includes("linux"));
+  }
+  return undefined;
 }
 
 export async function GET(req: Request) {
@@ -386,7 +413,7 @@ export async function GET(req: Request) {
       projectName,
       gns3Host: hostname,
       webProjectUrl: `${baseUrl}/static/web-ui/server/1/project/${existing.project_id}`,
-      devices: mapNodesOutput(nodes, existing.project_id),
+      devices: mapNodesOutput(nodes, existing.project_id, links),
       links: mapLinksOutput(links, nodes),
     });
   } catch (err: any) {
@@ -603,7 +630,7 @@ export async function POST(req: Request) {
       client.getProjectLinks(projectId),
     ]);
     const { baseUrl, hostname } = getHostMeta();
-    const devicesOutput = mapNodesOutput(activeNodes, projectId);
+    const devicesOutput = mapNodesOutput(activeNodes, projectId, updatedLinks);
 
     // Registrar sesión en SQLite (columnas exactas de lib/db.ts)
     db.prepare(`

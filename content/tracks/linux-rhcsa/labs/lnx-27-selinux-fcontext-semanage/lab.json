@@ -1,0 +1,72 @@
+{
+  "slug": "lnx-27-selinux-fcontext-semanage",
+  "order": 27,
+  "module": "lnx-m1-fundamentos",
+  "title": "SELinux / AppArmor Práctico: Contextos de Archivo, Puertos y Servicios Web",
+  "level": "intermedio",
+  "duration": 35,
+  "summary": "Audita etiquetas de seguridad del servidor web Nginx escuchando en el puerto personalizado TCP/8282 sirviendo contenido desde `/srv/webapp`.",
+  "examTopics": [
+    "SELinux",
+    "fcontext",
+    "Nginx-8282"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu"
+  },
+  "devices": [
+    {
+      "name": "LNX-SEC",
+      "template": "noble-linux",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 180,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "LNX-SEC",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "LNX-SEC",
+      "interface": "ens3",
+      "ip": "10.60.1.12/24"
+    }
+  ],
+  "tasks": [
+    "Crea el directorio `/srv/webapp` con `index.html` conteniendo 'SELinux Web OK'.",
+    "Configura Nginx en `/etc/nginx/sites-available/webapp` escuchando en `8282` con root `/srv/webapp`.",
+    "Si SELinux está activo (`command -v semanage`), añade `semanage fcontext -a -t httpd_sys_content_t '/srv/webapp(/.*)?'` + `restorecon -Rv /srv/webapp` y puerto 8282; permite TCP 8282 en firewall.",
+    "Valida respuesta HTTP 200 local con `curl http://localhost:8282`."
+  ],
+  "checks": [
+    {
+      "device": "LNX-SEC",
+      "command": "curl -s http://localhost:8282",
+      "contains": [
+        "SELinux Web OK"
+      ],
+      "points": 50
+    },
+    {
+      "device": "LNX-SEC",
+      "command": "ss -tulpn | grep 8282",
+      "contains": [
+        ":8282"
+      ],
+      "points": 50
+    }
+  ]
+}

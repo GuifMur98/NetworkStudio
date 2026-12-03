@@ -1,0 +1,95 @@
+{
+  "slug": "sec-28-dot1x-y-mab-switch-radius",
+  "order": 28,
+  "module": "sec-m3-capa2",
+  "title": "Switch Seguridad 802.1X y MAB contra Servidor RADIUS Corporativo",
+  "level": "avanzado",
+  "duration": 40,
+  "summary": "Habilita `dot1x system-auth-control` en un switch L2 Cisco IOS, configura puertos con autenticación ordenada `dot1x mab` y define fallback a VLAN restringida.",
+  "examTopics": [
+    "802.1X",
+    "MAB",
+    "Switch-NAC"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "cisco",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "SW-NAC",
+      "template": "vios-l2",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "RAD-SRV",
+      "template": "noble-linux",
+      "x": -200,
+      "y": 100
+    },
+    {
+      "name": "PC-CORP",
+      "template": "vpcs",
+      "x": 200,
+      "y": 100
+    }
+  ],
+  "links": [
+    {
+      "a": "RAD-SRV",
+      "aPort": 0,
+      "b": "SW-NAC",
+      "bPort": 0
+    },
+    {
+      "a": "PC-CORP",
+      "aPort": 0,
+      "b": "SW-NAC",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SW-NAC",
+      "interface": "Vlan10",
+      "ip": "10.10.10.2/24"
+    },
+    {
+      "device": "RAD-SRV",
+      "interface": "ens3",
+      "ip": "10.10.10.50/24"
+    },
+    {
+      "device": "PC-CORP",
+      "interface": "eth0",
+      "ip": "10.10.10.20/24"
+    }
+  ],
+  "tasks": [
+    "En SW-NAC, configura `aaa new-model`, `aaa authentication dot1x default group radius` y `dot1x system-auth-control`.",
+    "Define el servidor `radius server RAD-CORE` apuntando a `10.10.10.50`.",
+    "Configura `Gi0/1` como puerto access VLAN 10 con `authentication port-control auto`, `authentication order dot1x mab`, `dot1x pae authenticator` y `mab`."
+  ],
+  "checks": [
+    {
+      "device": "SW-NAC",
+      "command": "show running-config | include dot1x",
+      "contains": [
+        "dot1x system-auth-control",
+        "dot1x default"
+      ],
+      "points": 50
+    },
+    {
+      "device": "SW-NAC",
+      "command": "show running-config interface GigabitEthernet0/1",
+      "contains": [
+        "port-control auto",
+        "mab"
+      ],
+      "points": 50
+    }
+  ]
+}

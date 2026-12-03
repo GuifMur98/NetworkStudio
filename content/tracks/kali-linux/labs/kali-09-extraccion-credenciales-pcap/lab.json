@@ -1,0 +1,105 @@
+{
+  "slug": "kali-09-extraccion-credenciales-pcap",
+  "order": 9,
+  "module": "kali-m1-auditoria",
+  "title": "Análisis Forense PCAP: Captura y Extracción de Credenciales en Claro con Tshark",
+  "level": "intermedio",
+  "duration": 35,
+  "summary": "Captura tráfico HTTP/Telnet entre un cliente y router dentro del laboratorio y extrae sesiones y credenciales expuestas usando `tshark`.",
+  "examTopics": [
+    "Tshark",
+    "PCAP",
+    "Clear-Text"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "cisco",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "KALI-AUD",
+      "template": "ubuntu-wireless-24-04-202604",
+      "x": -170,
+      "y": 80
+    },
+    {
+      "name": "SW-TAP",
+      "template": "vios-l2",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "R-LEGACY",
+      "template": "vios-l3",
+      "x": 170,
+      "y": -40
+    },
+    {
+      "name": "PC-USER",
+      "template": "vpcs",
+      "x": 170,
+      "y": 100
+    }
+  ],
+  "links": [
+    {
+      "a": "KALI-AUD",
+      "aPort": 0,
+      "b": "SW-TAP",
+      "bPort": 0
+    },
+    {
+      "a": "R-LEGACY",
+      "aPort": 0,
+      "b": "SW-TAP",
+      "bPort": 1
+    },
+    {
+      "a": "PC-USER",
+      "aPort": 0,
+      "b": "SW-TAP",
+      "bPort": 2
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R-LEGACY",
+      "interface": "Gi0/0",
+      "ip": "10.88.4.1/24"
+    },
+    {
+      "device": "KALI-AUD",
+      "interface": "ens3",
+      "ip": "10.88.4.50/24"
+    },
+    {
+      "device": "PC-USER",
+      "interface": "eth0",
+      "ip": "10.88.4.10/24"
+    }
+  ],
+  "tasks": [
+    "Configura R-LEGACY con Telnet temporalmente abierto y SSH listo para migración.",
+    "Inicia captura de paquetes desde KALI-AUD (`tshark -i ens3 -w /tmp/audit.pcap`) mientras generas sesión Telnet/HTTP.",
+    "Reconstruye el stream con `tshark -r /tmp/audit.pcap -q -z follow,tcp,ascii,0` y cierra Telnet en R-LEGACY (`transport input ssh`)."
+  ],
+  "checks": [
+    {
+      "device": "R-LEGACY",
+      "command": "show running-config | section line vty",
+      "contains": [
+        "transport input ssh"
+      ],
+      "points": 50
+    },
+    {
+      "device": "KALI-AUD",
+      "command": "which tshark",
+      "contains": [
+        "tshark"
+      ],
+      "points": 50
+    }
+  ]
+}

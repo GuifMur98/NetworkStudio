@@ -1,0 +1,89 @@
+{
+  "slug": "kali-03-nmap-nse-snmp-dns",
+  "order": 3,
+  "module": "kali-m1-auditoria",
+  "title": "Kali Enumeración: Nmap NSE, SNMPv2c Debil vs Remediación SNMPv3",
+  "level": "intermedio",
+  "duration": 40,
+  "summary": "Audita con Nmap NSE y `snmpwalk` un router Cisco expuesto con community `public` y verifica la remediación tras migrar a SNMPv3 authPriv.",
+  "examTopics": [
+    "Nmap-NSE",
+    "SNMPwalk",
+    "SNMPv3"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "cisco",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "KALI-AUD",
+      "template": "ubuntu-wireless-24-04-202604",
+      "x": -170,
+      "y": 40
+    },
+    {
+      "name": "SW-LAB",
+      "template": "vios-l2",
+      "x": 0,
+      "y": 40
+    },
+    {
+      "name": "R-TARGET",
+      "template": "vios-l3",
+      "x": 170,
+      "y": 40
+    }
+  ],
+  "links": [
+    {
+      "a": "KALI-AUD",
+      "aPort": 0,
+      "b": "SW-LAB",
+      "bPort": 0
+    },
+    {
+      "a": "R-TARGET",
+      "aPort": 0,
+      "b": "SW-LAB",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R-TARGET",
+      "interface": "Gi0/0",
+      "ip": "10.88.0.1/24"
+    },
+    {
+      "device": "KALI-AUD",
+      "interface": "ens3",
+      "ip": "10.88.0.50/24",
+      "gateway": "10.88.0.1"
+    }
+  ],
+  "tasks": [
+    "En R-TARGET habilita inicialmente `snmp-server community public RO` para simular exposición y verifica extracción con `snmpwalk -v2c -c public 10.88.0.1` desde KALI-AUD.",
+    "Lanza `nmap -sV -sU -p 161 --script snmp-sysdescr 10.88.0.1` en KALI-AUD.",
+    "Aplica remediación en R-TARGET: `no snmp-server community public` y configura `snmp-server group SEC-NMS v3 priv` + usuario `AUDITOR`."
+  ],
+  "checks": [
+    {
+      "device": "R-TARGET",
+      "command": "show snmp group",
+      "contains": [
+        "SEC-NMS"
+      ],
+      "points": 50
+    },
+    {
+      "device": "R-TARGET",
+      "command": "show running-config | include snmp-server",
+      "contains": [
+        "v3 priv"
+      ],
+      "points": 50
+    }
+  ]
+}

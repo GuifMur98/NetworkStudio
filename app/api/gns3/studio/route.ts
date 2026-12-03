@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getGNS3Client } from "@/lib/gns3-client";
 import { hasLinkPortConflict } from "@/lib/gns3-catalog";
+import { getGns3HostMeta } from "@/lib/settings";
+import { getBackupCommandForTemplate, runDeviceCommandsTelnet } from "@/lib/gns3-telnet";
 
 export const dynamic = "force-dynamic";
 
@@ -270,6 +272,33 @@ export async function POST(req: Request) {
       }
       await client.deleteDrawing(projectId, drawingId);
       return NextResponse.json({ success: true });
+    }
+
+    if (action === "backup_configs") {
+      const nodes = await client.getProjectNodes(projectId);
+      const host = getGns3HostMeta().hostname;
+      const targets = nodes.filter(
+        (n) =>
+          n.status === "started" &&
+          typeof n.console === "number" &&
+          (n.console_type || "telnet") === "telnet"
+      );
+
+      const backups = await Promise.all(
+        targets.map(async (n) => {
+          const hint = `${n.name} ${n.node_type} ${n.properties?.hda_disk_image || ""}`;
+          const cmd = getBackupCommandForTemplate(hint);
+          const outMap = await runDeviceCommandsTelnet(host, n.console!, hint, [cmd], undefined, 1300);
+          return {
+            nodeId: n.node_id,
+            name: n.name,
+            command: cmd,
+            output: (outMap[cmd] || "").trim() || "(sin respuesta CLI todavía)",
+          };
+        })
+      );
+
+      return NextResponse.json({ success: true, backups });
     }
 
     return NextResponse.json({ error: `Acción desconocida: ${action}` }, { status: 400 });

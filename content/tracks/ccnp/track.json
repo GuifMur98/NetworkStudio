@@ -2,10 +2,10 @@
   "slug": "ccnp",
   "order": 6,
   "title": "Cisco CCNP Enterprise & Service Provider",
-  "subtitle": "23 Laboratorios ENCOR (350-401) + 11 Laboratorios SPCOR (350-501)",
-  "badge": "34 Laboratorios • 23 ENCOR + 11 SPCOR",
+  "subtitle": "ENCOR (350-401) · ENARSI (300-410) · SPCOR (350-501)",
+  "badge": "50 Laboratorios · 18 Lecciones · Multicast/EVPN/SD-WAN/SR",
   "color": "#60a5fa",
-  "description": "Laboratorios de ingeniería avanzada de redes: eBGP multi-ISP, Route Reflectors, OSPF multiárea/Stub/NSSA, EIGRP Named Mode, MSTP/BPDU Guard, QoS MQC, VRF-lite, GRE sobre IPsec, DMVPN, Flexible NetFlow, Python/NETCONF/RESTCONF YANG, núcleo MPLS LDP, MP-BGP L3VPN y Segment Routing.",
+  "description": "Ingeniería avanzada de redes con 18 lecciones teóricas y 50 laboratorios en GNS3: eBGP multi-ISP, Route Reflectors, OSPF/EIGRP, Multicast PIM-SM/RP, DMVPN Fase 3, SD-WAN Viptela, VXLAN BGP EVPN, C8000v RESTCONF/YANG, QoS MQC, VRF-lite, MPLS LDP/TE, 6VPE, MP-BGP L3VPN y Segment Routing.",
   "modules": [
     {
       "slug": "ccnp-m1-routing",

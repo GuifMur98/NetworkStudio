@@ -1,0 +1,88 @@
+{
+  "slug": "kali-06-auditoria-web-gobuster-nikto",
+  "order": 6,
+  "module": "kali-m1-auditoria",
+  "title": "Auditoría Web: Gobuster, Inspección de Cabeceras HTTP y Remediación Nginx",
+  "level": "intermedio",
+  "duration": 35,
+  "summary": "Usa KALI-AUD para descubrir rutas expuestas en WEB-SRV (`gobuster`/`curl`) y aplica hardening de cabeceras de seguridad y `server_tokens off` en Nginx.",
+  "examTopics": [
+    "Gobuster",
+    "HTTP-Headers",
+    "Nginx-Hardening"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu"
+  },
+  "devices": [
+    {
+      "name": "KALI-AUD",
+      "template": "ubuntu-wireless-24-04-202604",
+      "x": -160,
+      "y": 0
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "WEB-SRV",
+      "template": "noble-linux",
+      "x": 160,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "KALI-AUD",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 0
+    },
+    {
+      "a": "WEB-SRV",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "KALI-AUD",
+      "interface": "ens3",
+      "ip": "10.88.1.50/24"
+    },
+    {
+      "device": "WEB-SRV",
+      "interface": "ens3",
+      "ip": "10.88.1.20/24"
+    }
+  ],
+  "tasks": [
+    "En WEB-SRV levanta Nginx en el puerto 80 exponiendo `/var/www/html/backup-debug.txt` como hallazgo simulado.",
+    "Desde KALI-AUD verifica el descubrimiento con `curl -sI http://10.88.1.20` y `gobuster`/diccionario local.",
+    "Endurece WEB-SRV añadiendo `server_tokens off;`, cabecera `X-Frame-Options DENY` y eliminando `backup-debug.txt`."
+  ],
+  "checks": [
+    {
+      "device": "WEB-SRV",
+      "command": "grep -rn 'server_tokens off' /etc/nginx/",
+      "contains": [
+        "server_tokens off"
+      ],
+      "points": 50
+    },
+    {
+      "device": "KALI-AUD",
+      "command": "curl -sI http://10.88.1.20",
+      "contains": [
+        "X-Frame-Options"
+      ],
+      "points": 50
+    }
+  ]
+}
