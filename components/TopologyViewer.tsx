@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { LabDevice, LabLink, LabAddressing } from "@/lib/content";
 import { launchExternalConsole } from "@/lib/external-console";
+import { classifyDeviceKind, NetworkNodeGlyph } from "@/components/NetworkNodeGlyph";
 
 export interface ActiveDeviceInfo {
   nodeId?: string;
@@ -457,33 +458,41 @@ export function TopologyViewer({
                 )}
 
                 <rect
-                  x="-46"
-                  y="-34"
-                  width="92"
-                  height="68"
-                  rx="11"
+                  x="-48"
+                  y="-40"
+                  width="96"
+                  height="80"
+                  rx="12"
                   fill="#0b1220"
-                  stroke={isHovered ? color : isRunning ? "#1e4e4a" : "#1e293b"}
+                  stroke={isHovered ? color : isRunning ? `${color}88` : "#1e293b"}
                   strokeWidth="2"
                 />
 
-                <rect x="-46" y="-34" width="92" height="4" rx="2" fill={color} />
+                <rect x="-48" y="-40" width="96" height="3.5" rx="2" fill={color} />
 
                 {/* Estado LED GNS3 */}
                 <circle
-                  cx="35"
-                  cy="-21"
-                  r="4"
+                  cx="36"
+                  cy="-27"
+                  r="3.8"
                   fill={isRunning ? "#34d399" : liveState ? "#f43f5e" : "#64748b"}
                   className={isRunning ? "animate-pulse" : ""}
                 />
 
+                <NetworkNodeGlyph
+                  kind={classifyDeviceKind(`${dev.template} ${dev.name}`)}
+                  color={color}
+                  x={0}
+                  y={-14}
+                  scale={0.9}
+                />
+
                 <text
                   x="0"
-                  y="-9"
+                  y="9"
                   textAnchor="middle"
                   fill="#ffffff"
-                  fontSize="12"
+                  fontSize="11.5"
                   fontWeight="bold"
                   fontFamily="sans-serif"
                 >
@@ -492,10 +501,10 @@ export function TopologyViewer({
 
                 <text
                   x="0"
-                  y="6"
+                  y="21"
                   textAnchor="middle"
                   fill="#94a3b8"
-                  fontSize="9"
+                  fontSize="8.2"
                   fontFamily="monospace"
                 >
                   {dev.template}
@@ -504,10 +513,10 @@ export function TopologyViewer({
                 {liveState?.consolePort ? (
                   <text
                     x="0"
-                    y="22"
+                    y="33"
                     textAnchor="middle"
                     fill="#38f0c8"
-                    fontSize="8.5"
+                    fontSize="8"
                     fontFamily="monospace"
                     fontWeight="600"
                   >
@@ -516,7 +525,7 @@ export function TopologyViewer({
                 ) : devIps.length > 0 ? (
                   <text
                     x="0"
-                    y="22"
+                    y="33"
                     textAnchor="middle"
                     fill={color}
                     fontSize="8.5"

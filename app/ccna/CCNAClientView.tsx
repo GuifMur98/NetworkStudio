@@ -22,6 +22,7 @@ interface Props {
 export function CCNAClientView({ modules, labs }: Props) {
   const [query, setQuery] = useState("");
   const [selectedModule, setSelectedModule] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "completed">("all");
   const [completedLessons, setCompletedLessons] = useState<Set<string>>(new Set());
   const [completedLabs, setCompletedLabs] = useState<Set<string>>(new Set());
 
@@ -60,19 +61,26 @@ export function CCNAClientView({ modules, labs }: Props) {
       .filter((m) => selectedModule === "all" || m.slug === selectedModule)
       .map((m) => ({
         ...m,
-        lessons: m.lessons.filter(
-          (l) =>
+        lessons: m.lessons.filter((l) => {
+          const isDone = completedLessons.has(`${m.slug}/${l.slug}`);
+          if (statusFilter === "completed" && !isDone) return false;
+          if (statusFilter === "pending" && isDone) return false;
+          return (
             !q ||
             l.title.toLowerCase().includes(q) ||
             m.title.toLowerCase().includes(q) ||
             l.slug.toLowerCase().includes(q)
-        ),
+          );
+        }),
       }))
       .filter((m) => m.lessons.length > 0);
-  }, [modules, selectedModule, q]);
+  }, [modules, selectedModule, q, statusFilter, completedLessons]);
 
   const filteredLabs = useMemo(() => {
     return labs.filter((lab) => {
+      const isDone = completedLabs.has(lab.slug);
+      if (statusFilter === "completed" && !isDone) return false;
+      if (statusFilter === "pending" && isDone) return false;
       const matchMod = selectedModule === "all" || lab.module === selectedModule;
       const matchQ =
         !q ||
@@ -82,7 +90,7 @@ export function CCNAClientView({ modules, labs }: Props) {
         lab.devices.some((d) => d.name.toLowerCase().includes(q));
       return matchMod && matchQ;
     });
-  }, [labs, selectedModule, q]);
+  }, [labs, selectedModule, q, statusFilter, completedLabs]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8 space-y-8">
@@ -136,11 +144,36 @@ export function CCNAClientView({ modules, labs }: Props) {
             />
           </div>
 
-          <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-400 shrink-0">
-            <Filter className="h-3.5 w-3.5 text-signal" />
-            <span>{filteredModules.reduce((a, m) => a + m.lessons.length, 0)} temas</span>
-            <span>·</span>
-            <span>{filteredLabs.length} labs</span>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="inline-flex rounded-lg border border-slate-800 bg-[#05080f] p-0.5 text-[11px] font-mono">
+              {(
+                [
+                  { id: "all", label: "Todos" },
+                  { id: "pending", label: "Pendientes" },
+                  { id: "completed", label: "Completados" },
+                ] as const
+              ).map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => setStatusFilter(st.id)}
+                  className={`rounded-md px-2.5 py-1 transition ${
+                    statusFilter === st.id
+                      ? "bg-signal text-ink-950 font-bold"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {st.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-400 tabular-nums">
+              <Filter className="h-3.5 w-3.5 text-signal" />
+              <span>{filteredModules.reduce((a, m) => a + m.lessons.length, 0)} temas</span>
+              <span>·</span>
+              <span>{filteredLabs.length} labs</span>
+            </div>
           </div>
         </div>
 

@@ -11,15 +11,19 @@ import {
   Calculator,
   ChevronRight,
   Compass,
+  Crosshair,
   ExternalLink,
   FileText,
+  Flame,
   Layers,
   LayoutDashboard,
   Menu,
+  Network,
   PanelLeftClose,
   PanelLeftOpen,
   RefreshCw,
   Server,
+  Shield,
   Terminal,
   X,
   Settings,
@@ -28,6 +32,7 @@ import {
   Search,
 } from "lucide-react";
 import { CommandPalette } from "@/components/CommandPalette";
+import { ToastContainer } from "@/components/ToastContainer";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -44,6 +49,7 @@ interface NavItem {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   badge?: string;
+  accent?: string;
 }
 
 export function AppShell({
@@ -177,47 +183,53 @@ export function AppShell({
           href: "/ccna",
           label: "CCNA 200-301",
           icon: Compass,
+          accent: "text-signal",
           badge: `${ccnaLessons ?? totalLessons}·${ccnaLabs ?? totalLabs}`,
         },
         {
           href: "/tracks/ccna-security",
           label: "CCNA Security",
-          icon: Server,
+          icon: Shield,
+          accent: "text-rose-400",
           badge: trackCounts?.["ccna-security"]
             ? `${trackCounts["ccna-security"].lessons}·${trackCounts["ccna-security"].labs}`
-            : "20",
+            : "11·32",
         },
         {
           href: "/tracks/fortigate",
           label: "Fortinet FortiGate",
-          icon: Server,
+          icon: Flame,
+          accent: "text-emerald-400",
           badge: trackCounts?.["fortigate"]
             ? `${trackCounts["fortigate"].lessons}·${trackCounts["fortigate"].labs}`
-            : "8",
+            : "14·22",
         },
         {
           href: "/tracks/linux-rhcsa",
           label: "Linux / RHCSA",
           icon: Terminal,
+          accent: "text-amber-400",
           badge: trackCounts?.["linux-rhcsa"]
             ? `${trackCounts["linux-rhcsa"].lessons}·${trackCounts["linux-rhcsa"].labs}`
-            : "21",
+            : "10·32",
         },
         {
           href: "/tracks/ccnp",
           label: "CCNP ENCOR/SP",
-          icon: Layers,
+          icon: Network,
+          accent: "text-sky-400",
           badge: trackCounts?.["ccnp"]
             ? `${trackCounts["ccnp"].lessons}·${trackCounts["ccnp"].labs}`
-            : "34",
+            : "18·50",
         },
         {
           href: "/tracks/kali-linux",
           label: "Kali Linux",
-          icon: Terminal,
+          icon: Crosshair,
+          accent: "text-purple-400",
           badge: trackCounts?.["kali-linux"]
             ? `${trackCounts["kali-linux"].lessons}·${trackCounts["kali-linux"].labs}`
-            : "9 ej",
+            : "8·10",
         },
         {
           href: "/manuals",
@@ -257,16 +269,30 @@ export function AppShell({
 
   const getCurrentLabel = () => {
     if (pathname === "/") return "Panel de Control NOC";
-    if (pathname.startsWith("/ccna/labs/")) return "Estudio de Laboratorio GNS3";
-    if (pathname.startsWith("/ccna/study/")) return "Lector de Estudio Guiado";
+    if (pathname.startsWith("/ccna/labs/")) return "Estudio de Laboratorio CCNA · GNS3";
+    if (pathname.startsWith("/ccna/study/")) return "Lector de Estudio CCNA";
     if (pathname.startsWith("/ccna")) return "Ruta Cisco CCNA 200-301";
+    if (pathname.startsWith("/tracks/")) {
+      const segs = pathname.split("/").filter(Boolean);
+      const trackNames: Record<string, string> = {
+        ccnp: "Cisco CCNP ENCOR / SPCOR",
+        fortigate: "Fortinet FortiGate (FortiOS 7.x)",
+        "ccna-security": "CCNA Security / Ciberseguridad",
+        "linux-rhcsa": "GNU/Linux & RHCSA EX200",
+        "kali-linux": "Kali Linux Auditoría Ética",
+      };
+      const base = trackNames[segs[1] || ""] || "Track Especializado";
+      if (pathname.includes("/labs/")) return `${base} · Laboratorio GNS3`;
+      if (pathname.includes("/study/")) return `${base} · Estudio`;
+      return base;
+    }
     if (pathname.startsWith("/manuals")) return "Biblioteca de Manuales Técnicos";
     if (pathname.startsWith("/catalog")) return "Catálogo de Certificaciones";
     if (pathname.startsWith("/calculators")) return "Suite de 8 Calculadoras IP";
     if (pathname.startsWith("/practice/subnetting")) return "Entrenador de Subneteo IPv4";
-    if (pathname.startsWith("/exam")) return "Simulador Oficial CCNA";
+    if (pathname.startsWith("/exam")) return "Simulador Multi-Certificación (250P)";
     if (pathname.startsWith("/assistant")) return "Asistente Técnico IA";
-    if (pathname.startsWith("/sandbox")) return "Sandbox Libre en GNS3";
+    if (pathname.startsWith("/sandbox")) return "GNS3 Studio · Sandbox Libre";
     if (pathname.startsWith("/progress")) return "Analíticas y Progreso";
     if (pathname.startsWith("/settings")) return "Configuración y Actualizaciones";
     if (pathname.startsWith("/setup")) return "Asistente de Instalación";
@@ -294,7 +320,7 @@ export function AppShell({
             }`}
             title="NetworkStudio"
           >
-            <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-signal/35 bg-[#0d1524] shadow-glow transition-colors duration-200 group-hover:border-signal">
+            <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-signal/35 bg-[#0d1524] shadow-glow transition-colors duration-200 group-hover:border-signal">
               <Server className="h-4.5 w-4.5 text-signal" />
               <span
                 className={`absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border border-[#070b14] ${
@@ -313,7 +339,7 @@ export function AppShell({
                 Network<span className="text-signal">Studio</span>
               </div>
               <div className="font-mono text-[10px] tracking-wider text-slate-500">
-                NOC WORKBENCH v2
+                v1.0.5 · NOC STUDIO
               </div>
             </div>
           </Link>
@@ -332,15 +358,15 @@ export function AppShell({
         {/* Navigation Groups (flex-1 min-h-0 fills remaining space dynamically; scrollbar hidden cleanly) */}
         <nav
           className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
-            isCompact ? "px-2 py-2.5 space-y-2" : "px-2.5 py-3.5 space-y-4"
+            isCompact ? "px-2 py-2 space-y-1.5" : "px-2.5 py-2.5 space-y-2.5"
           }`}
         >
           {navGroups.map((group, groupIdx) => (
-            <div key={group.title} className={isCompact ? "space-y-1" : "space-y-1"}>
+            <div key={group.title} className="space-y-0.5">
               {isCompact ? (
-                groupIdx > 0 && <div className="mx-3 my-1.5 border-t border-slate-800/70" />
+                groupIdx > 0 && <div className="mx-3 my-1 border-t border-slate-800/70" />
               ) : (
-                <div className="px-2.5 mb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 whitespace-nowrap">
+                <div className="px-2.5 mb-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] text-slate-500 whitespace-nowrap">
                   {group.title}
                 </div>
               )}
@@ -354,7 +380,7 @@ export function AppShell({
                     key={item.href}
                     href={item.href}
                     title={isCompact ? item.label : undefined}
-                    className={`group relative flex h-9 items-center rounded-xl text-[13px] font-medium transition-colors duration-200 ${
+                    className={`group relative flex h-8 items-center rounded-xl text-[12.5px] font-medium transition-colors duration-200 ${
                       isCompact ? "justify-center px-0" : "px-2.5"
                     } ${
                       active
@@ -375,13 +401,20 @@ export function AppShell({
                         <Icon
                           className={`h-4 w-4 transition-colors duration-200 ${
                             active
-                              ? "text-signal"
-                              : "text-slate-400 group-hover:text-slate-200"
+                              ? item.accent || "text-signal"
+                              : item.accent
+                                ? `${item.accent} opacity-75 group-hover:opacity-100`
+                                : "text-slate-400 group-hover:text-slate-200"
                           }`}
                         />
                       </span>
                       {!isCompact && (
                         <span className="ml-2 truncate whitespace-nowrap">
+                          {item.label}
+                        </span>
+                      )}
+                      {isCompact && (
+                        <span className="pointer-events-none absolute left-[62px] z-50 whitespace-nowrap rounded-lg border border-slate-700 bg-[#0b1220] px-2.5 py-1 font-mono text-[11px] font-semibold text-white opacity-0 shadow-xl transition-opacity duration-150 group-hover:opacity-100">
                           {item.label}
                         </span>
                       )}
@@ -413,18 +446,18 @@ export function AppShell({
         >
           {!isCompact ? (
             <>
-              {/* CCNA Mastery Meter */}
+              {/* Global Mastery Meter */}
               <Link
-                href="/ccna"
+                href="/progress"
                 className="block rounded-xl border border-slate-800/90 bg-[#0b1220] p-3 hover:border-signal/40 transition"
               >
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="flex items-center gap-1.5 font-medium text-slate-300">
                     <Activity className="h-3.5 w-3.5 text-signal" />
-                    Progreso CCNA
+                    Progreso Global
                   </span>
-                  <span className="font-mono font-bold text-white">
-                    {stats.completed}/{stats.total}
+                  <span className="font-mono font-bold text-white tabular-nums">
+                    {stats.completed}/{stats.total} <span className="text-signal">({pct}%)</span>
                   </span>
                 </div>
                 <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
@@ -661,21 +694,24 @@ export function AppShell({
         {/* Page Viewport */}
         <main className="flex-1">{children}</main>
 
-        {/* Minimal NOC Footer */}
-        <footer className="border-t border-slate-800/70 bg-[#05080f]/80 px-6 py-5 text-xs text-slate-500">
-          <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="font-display font-semibold text-slate-300">NetworkStudio</span>
-              <span className="text-slate-700">/</span>
-              <span>Laboratorio Personal Auto-Hospedado CCNA · FortiGate · Linux · CCNP</span>
+        {/* Minimal NOC Footer (oculto en vistas IDE 100vh como /sandbox y /assistant) */}
+        {!pathname.startsWith("/sandbox") && !pathname.startsWith("/assistant") && (
+          <footer className="border-t border-slate-800/70 bg-[#05080f]/80 px-6 py-5 text-xs text-slate-500">
+            <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="font-display font-semibold text-slate-300">NetworkStudio</span>
+                <span className="text-slate-700">/</span>
+                <span>Laboratorio Personal Auto-Hospedado CCNA · FortiGate · Linux · CCNP</span>
+              </div>
+              <div className="font-mono text-[11px] text-slate-500">
+                {totalLessons} Temas · {totalLabs} Labs GNS3 · {totalManuals} Manuales
+              </div>
             </div>
-            <div className="font-mono text-[11px] text-slate-500">
-              {totalLessons} Temas · {totalLabs} Labs GNS3 · {totalManuals} Manuales
-            </div>
-          </div>
-        </footer>
+          </footer>
+        )}
       </div>
       <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <ToastContainer />
     </div>
   );
 }

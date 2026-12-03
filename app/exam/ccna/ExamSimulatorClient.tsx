@@ -426,7 +426,7 @@ export function ExamSimulatorClient({
       {/* Main Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         {/* Navigator Sidebar */}
-        <div className="lg:col-span-1 rounded-2xl border border-ink-800 bg-ink-900/80 p-5 space-y-4 shadow-xl self-start">
+        <div className="no-print lg:col-span-1 rounded-2xl border border-ink-800 bg-ink-900/80 p-5 space-y-4 shadow-xl self-start">
           <div className="flex items-center justify-between border-b border-ink-800 pb-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
               Preguntas ({activeQuestions.length})
@@ -686,7 +686,16 @@ export function ExamSimulatorClient({
           )}
 
           {submitted && (
-            <div className="rounded-2xl border border-ink-800 bg-ink-900/90 p-6 sm:p-8 space-y-6 shadow-xl">
+            <>
+              <div className="print-only border-b border-slate-300 pb-4 mb-4">
+                <h2 className="text-xl font-bold text-slate-900">
+                  NetworkStudio — Reporte Oficial de Simulacro ({exam.title})
+                </h2>
+                <p className="text-xs text-slate-600 mt-1">
+                  Fecha: {new Date().toLocaleString()} · Modalidad: {MODE_META[mode].label} · Puntaje: {calculatedScore}/{exam.maxScore} ({isPassed ? "APROBADO" : "NO APROBADO"})
+                </p>
+              </div>
+              <div className="rounded-2xl border border-ink-800 bg-ink-900/90 p-6 sm:p-8 space-y-6 shadow-xl tabular-nums">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-ink-800 pb-4">
                 <div>
                   <div className="text-xs font-mono uppercase tracking-wider text-slate-400">
@@ -754,12 +763,41 @@ export function ExamSimulatorClient({
                   })}
                 </div>
               </div>
+
+              {activeQuestions.some((q, idx) => selectedAnswers[idx] !== q.answer) && (
+                <div className="print-only space-y-3 pt-4 border-t border-slate-300">
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Revisión de Preguntas Incorrectas o Sin Responder
+                  </h3>
+                  <div className="space-y-2.5 text-xs">
+                    {activeQuestions.map((q, idx) => {
+                      const chosen = selectedAnswers[idx];
+                      if (chosen === q.answer) return null;
+                      return (
+                        <div key={q.id || idx} className="border border-slate-300 rounded-lg p-3 space-y-1">
+                          <div className="font-bold text-slate-900">
+                            {idx + 1}. [{q.domain}] {q.question}
+                          </div>
+                          <div className="text-rose-700">
+                            Tu respuesta: {chosen !== undefined ? q.options[chosen] : "Sin responder"}
+                          </div>
+                          <div className="text-emerald-700 font-semibold">
+                            Correcta: {q.options[q.answer]}
+                          </div>
+                          <div className="text-slate-600">{q.explanation}</div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
+            </>
           )}
 
           {/* Historial de intentos */}
           {history.length > 0 && (
-            <div className="noc-panel rounded-2xl p-5 space-y-3">
+            <div className="no-print noc-panel rounded-2xl p-5 space-y-3">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-signal">
                 <History className="h-4 w-4" />
                 Historial de Simulacros Recientes

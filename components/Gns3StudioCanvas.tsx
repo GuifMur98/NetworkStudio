@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import type { MappedNodePort } from "@/lib/gns3-catalog";
 import { launchExternalConsole } from "@/lib/external-console";
+import { classifyDeviceKind, NetworkNodeGlyph } from "@/components/NetworkNodeGlyph";
 
 export interface StudioNode {
   nodeId: string;
@@ -645,7 +646,7 @@ export function Gns3StudioCanvas({
         }
       }}
       onDrop={handleCanvasDrop}
-      className="relative flex flex-col rounded-2xl border border-slate-800 bg-[#05080f] overflow-hidden shadow-2xl h-[580px] lg:h-[640px]"
+      className="relative flex flex-col rounded-2xl border border-slate-800 bg-[#05080f] overflow-hidden shadow-2xl h-[560px] xl:h-full"
     >
       {/* Top Status & Camera HUD */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/90 bg-[#0a101d] px-3.5 py-2 text-xs shrink-0">
@@ -1194,6 +1195,9 @@ export function Gns3StudioCanvas({
           {sortedNodes.map((node) => {
             const pos = effectiveNodePos(node);
             const meta = getNodeVisualMeta(node);
+            const glyphKind = classifyDeviceKind(
+              `${node.symbol || ""} ${node.nodeType} ${node.category || ""} ${node.name}`
+            );
             const isRunning = node.status === "started";
             const isSelected = selectedSet.has(node.nodeId);
             const isHovered = hoveredNodeId === node.nodeId;
@@ -1297,24 +1301,24 @@ export function Gns3StudioCanvas({
                 )}
 
                 <rect
-                  x="-44"
-                  y="-32"
-                  width="88"
-                  height="64"
-                  rx="11"
+                  x="-48"
+                  y="-38"
+                  width="96"
+                  height="76"
+                  rx="12"
                   fill="#0b1322"
-                  stroke={isSelected ? "#ffffff" : meta.color}
-                  strokeWidth={isSelected ? 2 : 1.5}
+                  stroke={isSelected ? "#ffffff" : isRunning ? meta.color : "#334155"}
+                  strokeWidth={isSelected ? 2.2 : 1.5}
                 />
 
-                {/* Top badge + Lock + Status LED */}
-                <rect x="-37" y="-26" width="32" height="13" rx="4" fill={`${meta.color}22`} />
+                {/* Top pill badge + Lock + Status LED */}
+                <rect x="-41" y="-32" width="30" height="12" rx="4" fill={`${meta.color}22`} />
                 <text
-                  x="-21"
-                  y="-17"
+                  x="-26"
+                  y="-23.5"
                   textAnchor="middle"
                   fill={meta.color}
-                  fontSize="7.5"
+                  fontSize="7"
                   fontFamily="monospace"
                   fontWeight="700"
                 >
@@ -1322,14 +1326,14 @@ export function Gns3StudioCanvas({
                 </text>
 
                 {node.locked && (
-                  <text x="16" y="-17" textAnchor="middle" fill="#fbbf24" fontSize="8.5" fontFamily="monospace">
+                  <text x="19" y="-23" textAnchor="middle" fill="#fbbf24" fontSize="8.5" fontFamily="monospace">
                     🔒
                   </text>
                 )}
 
                 <circle
-                  cx="33"
-                  cy="-20"
+                  cx="36"
+                  cy="-26"
                   r="4"
                   fill={
                     isRunning
@@ -1341,12 +1345,14 @@ export function Gns3StudioCanvas({
                   className={isRunning ? "animate-pulse" : ""}
                 />
 
+                <NetworkNodeGlyph kind={glyphKind} color={meta.color} x={0} y={-10} scale={0.95} />
+
                 <text
                   x="0"
-                  y="3"
+                  y="14"
                   textAnchor="middle"
                   fill="#ffffff"
-                  fontSize="11.5"
+                  fontSize="11"
                   fontWeight="bold"
                   fontFamily="sans-serif"
                 >
@@ -1355,10 +1361,10 @@ export function Gns3StudioCanvas({
 
                 <text
                   x="0"
-                  y="19"
+                  y="28"
                   textAnchor="middle"
                   fill={node.consolePort ? "#38f0c8" : "#64748b"}
-                  fontSize="8.5"
+                  fontSize="8"
                   fontFamily="monospace"
                 >
                   {node.consolePort

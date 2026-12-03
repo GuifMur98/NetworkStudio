@@ -26,9 +26,9 @@ const monoFont = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "NetworkStudio | NOC Workbench & Laboratorios CCNA 200-301",
+  title: "NetworkStudio | NOC Workbench · CCNA, CCNP, FortiGate, Security, Linux & Kali",
   description:
-    "Plataforma completa de estudio de redes y ciberseguridad con integración GNS3: Estudio Guiado CCNA (33 temas), 28 laboratorios prácticos, 21 manuales técnicos, 8 calculadoras IP y simulador de examen.",
+    "Plataforma integral auto-hospedada con 112 lecciones guiadas, 193 laboratorios GNS3 desplegables en 1 clic, 26 manuales técnicos, 250 preguntas de examen, 8 calculadoras IP y Sandbox Studio.",
 };
 
 export const dynamic = "force-dynamic";

@@ -289,7 +289,7 @@ Se crea y migra automáticamente en el primer arranque en `data/networkstudio.db
 El repositorio sigue **GitFlow** (`main` para producción etiquetada `vX.Y.Z`, `develop` para integración). Para publicar una nueva versión con instaladores `.exe` generados automáticamente en GitHub Releases, consulta [CONTRIBUTING.md](CONTRIBUTING.md) o ejecuta:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools/release.ps1 -Version 1.0.4
+powershell -ExecutionPolicy Bypass -File tools/release.ps1 -Version 1.0.5
 git push origin main develop --tags
 ```
 
@@ -300,4 +300,4 @@ git push origin main develop --tags
 - [docs/REQUIREMENTS-AND-GNS3.md](docs/REQUIREMENTS-AND-GNS3.md) — Requisitos detallados de Desktop vs Desarrollo, descarga e importación de `GNS3 VM (.ova)`, imágenes QEMU/VPCS, puertos de red, configuración de Ollama/Gemini y solución de problemas.
 - [docs/CONTENT-SPEC.md](docs/CONTENT-SPEC.md) — Esquema técnico para autorar nuevas lecciones, laboratorios y comprobaciones CLI.
 - [CONTRIBUTING.md](CONTRIBUTING.md) — Flujo de ramas GitFlow, commits y automatización de releases.
-- [CHANGELOG.md](CHANGELOG.md) — Notas de versión (`v1.0.0` – `v1.0.4`).
+- [CHANGELOG.md](CHANGELOG.md) — Notas de versión (`v1.0.0` – `v1.0.5`).
