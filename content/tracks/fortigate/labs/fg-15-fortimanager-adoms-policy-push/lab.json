@@ -1,0 +1,123 @@
+{
+  "slug": "fg-15-fortimanager-adoms-policy-push",
+  "order": 15,
+  "module": "fg-m2-servicios-avanzado",
+  "title": "FortiManager: Registro Centralizado (FGFM) y Policy Push a FortiGate",
+  "level": "avanzado",
+  "duration": 45,
+  "summary": "Enlaza un FortiGate gestionado hacia FortiManager mediante el protocolo FGFM TCP/541, autoriza el dispositivo en el ADOM raíz y valida la sincronización centralizada.",
+  "examTopics": [
+    "FortiManager",
+    "FGFM",
+    "Central-Management"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "admin",
+    "pass": ""
+  },
+  "devices": [
+    {
+      "name": "FMG1",
+      "template": "fortimanager",
+      "x": -180,
+      "y": -60
+    },
+    {
+      "name": "FGT1",
+      "template": "fortigate",
+      "x": 120,
+      "y": -60
+    },
+    {
+      "name": "SW-MGMT",
+      "template": "vios-l2",
+      "x": -30,
+      "y": 80
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": 160,
+      "y": 140
+    }
+  ],
+  "links": [
+    {
+      "a": "FMG1",
+      "aPort": 0,
+      "b": "SW-MGMT",
+      "bPort": 0
+    },
+    {
+      "a": "FGT1",
+      "aPort": 0,
+      "b": "SW-MGMT",
+      "bPort": 1
+    },
+    {
+      "a": "FGT1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FMG1",
+      "interface": "port1",
+      "ip": "10.99.0.10/24"
+    },
+    {
+      "device": "FGT1",
+      "interface": "port1 (MGMT)",
+      "ip": "10.99.0.1/24"
+    },
+    {
+      "device": "FGT1",
+      "interface": "port2 (LAN)",
+      "ip": "192.168.10.1/24"
+    },
+    {
+      "device": "PC1",
+      "interface": "eth0",
+      "ip": "192.168.10.10/24",
+      "gateway": "192.168.10.1"
+    }
+  ],
+  "tasks": [
+    "Configura port1 de FMG1 en 10.99.0.10/24 con allowaccess ping https ssh fgfm.",
+    "Configura port1 de FGT1 en 10.99.0.1/24 con allowaccess ping https ssh fgfm y port2 en 192.168.10.1/24.",
+    "En FGT1, habilita `config system central-management` apuntando a `fmg 10.99.0.10`.",
+    "En FMG1, habilita `config system admin setting` / web-apps y autoriza FGT1 como dispositivo gestionado.",
+    "Verifica conectividad FGFM desde FGT1 (`diagnose fdsm central-mgmt-status`)."
+  ],
+  "checks": [
+    {
+      "device": "FGT1",
+      "command": "show system central-management",
+      "contains": [
+        "fortimanager",
+        "10.99.0.10"
+      ],
+      "points": 40
+    },
+    {
+      "device": "FGT1",
+      "command": "show system interface port1",
+      "contains": [
+        "10.99.0.1",
+        "fgfm"
+      ],
+      "points": 30
+    },
+    {
+      "device": "FMG1",
+      "command": "show system interface port1",
+      "contains": [
+        "10.99.0.10"
+      ],
+      "points": 30
+    }
+  ]
+}

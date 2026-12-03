@@ -30,15 +30,15 @@ Todo el contenido reside en disco dentro de `content/` y se valida automáticame
 
 | Ruta / Track | Lecciones / Módulos | Laboratorios GNS3 | Ruta Web |
 | :--- | :--- | :--- | :--- |
-| **Cisco CCNA 200-301 v1.1** | 6 módulos · **49 lecciones** (con quizzes y audio) | **44 labs** (Fundamentos, VLAN/Voice/STP, OSPF/EIGRP/BGP/HSRP, DHCPv6/NAT/SNMPv3, Seguridad, Automatización) | `/ccna` |
-| **CCNA Security / Ciberseguridad** | 7 módulos · **6 lecciones** | **25 labs** (OSPF MD5, AAA, ACLs v4/v6, IPSG/DAI/Snooping, ZPF DMZ, Cisco ASA NAT/IPsec, FortiGate IKEv2, Linux) | `/tracks/ccna-security` |
-| **Cisco CCNP ENCOR & SPCOR** | 4 módulos · **8 lecciones** | **40 labs** (ENCOR 350-401 + SPCOR 350-501: Redistribución/Tags, BGP MED/Prepend, MP-BGP IPv6, OSPF NSSA/VL, VRF-Lite Leaking, CoPP/uRPF, MPLS/SR) | `/tracks/ccnp` |
-| **Fortinet FortiGate (FortiOS 7.x)** | 3 módulos · **8 lecciones** | **14 labs** (CLI/GUI, NAT/VIP DNAT, OSPF/eBGP ISP, UTM/SSL/IPS, IPsec, SD-WAN, HA Cluster, `debug flow`) | `/tracks/fortigate` |
-| **GNU/Linux & RHCSA EX200** | 3 módulos · **4 lecciones** | **24 labs** (Ubuntu Fundamentos, RHCSA, Nginx+TLS/`ss`, DNS/DHCP Linux, Ansible+SSH Cisco y PowerShell 7) | `/tracks/linux-rhcsa` |
-| **Kali Linux Auditoría** | 1 módulo · **2 lecciones** | **2 labs** (Auditoría integral con nmap/whatweb/nikto/gobuster/Wireshark y Blue Team Hardening/Defensa) | `/tracks/kali-linux` |
+| **Cisco CCNA 200-301 v1.1** | 6 módulos · **51 lecciones** (con quizzes y audio) | **47 labs** (Fundamentos, WLC/WLAN, IPv6 FHS, ROMMON TFTP, VLAN/Voice/STP, OSPF/EIGRP/BGP/HSRP, Seguridad, Automatización) | `/ccna` |
+| **CCNA Security / Ciberseguridad** | 7 módulos · **11 lecciones** | **32 labs** (Cisco FTD+FMC NGFW, FreeRADIUS/TACACS+, 802.1X/MAB, OpenSSL PKI IKEv2, pfSense NGFW, Storm-Control/PVLAN, ZPF, ASA, Forense PCAP) | `/tracks/ccna-security` |
+| **Cisco CCNP ENCOR & SPCOR** | 4 módulos · **18 lecciones** | **50 labs** (Multicast PIM-SM, DMVPN Fase 3, VXLAN BGP EVPN, C8000v RESTCONF/YANG, SD-WAN Viptela, MPLS TE RSVP, 6VPE, MACsec, IP SLA/PBR, FlexVPN) | `/tracks/ccnp` |
+| **Fortinet FortiGate (FortiOS 7.x)** | 3 módulos · **14 lecciones** | **22 labs** (FortiManager, FortiAnalyzer, SSL-VPN Split-Tunnel, FSSO/LDAP, ADVPN BGP, Explicit Proxy, QoS/DoS, Security Fabric, HA, SD-WAN) | `/tracks/fortigate` |
+| **GNU/Linux & RHCSA EX200** | 3 módulos · **10 lecciones** | **32 labs** (GPT/LVM, Swap/`fstab`, SELinux `fcontext`/`port`, GRUB2/`rd.break`, `grep/awk/sed/tar`, AutoFS/Samba, Podman Rootless, Simulacro EX200) | `/tracks/linux-rhcsa` |
+| **Kali Linux Auditoría** | 2 módulos · **8 lecciones** | **10 labs** (Nmap NSE/SNMPv3, ARP vs DAI, CDP/STP/DTP vs BPDU Guard, Gobuster/Nikto, Hydra vs Fail2ban, Pivoting SOCKS/Socat, PCAP Forensics, Suricata IDS) | `/tracks/kali-linux` |
 | **Manuales Técnicos** | **26 manuales** en Markdown | Referencia rápida IOS, IPv4/VLSM, IPv6, FortiGate, Linux, ASA/ZPF, Service Provider, Python Netmiko | `/manuals` |
 
-**Total:** **77 lecciones interactivas** (`49` CCNA + `28` Multi-Track), **149 laboratorios desplegables en GNS3** (`44` CCNA + `105` Multi-Track), 26 manuales técnicos, **5 bancos de examen con 210 preguntas** (`/exam/ccna`: CCNA 90P + CCNP 30P + FortiGate 30P + CCNA Security 30P + Linux RHCSA 30P en modos 15P/30P/60P/90P), práctica de subneteo (`/practice/subnetting`), 8 calculadoras IP (`/calculators`), **Paleta Global `Ctrl+K`** (`/api/search`), **Sandbox Visual libre** (`/sandbox`) y panel de analíticas (`/progress`).
+**Total:** **112 lecciones interactivas** (`51` CCNA + `61` Multi-Track), **193 laboratorios desplegables en GNS3** (`47` CCNA + `146` Multi-Track), 26 manuales técnicos, **6 bancos de examen con 250 preguntas** (`/exam/ccna`: CCNA 90P + CCNP 30P + FortiGate 30P + CCNA Security 30P + Linux RHCSA 30P + **Kali Linux 40P** en modos Examen, Filtro por Dominio, **Flashcards** e Impresión PDF), práctica de subneteo (`/practice/subnetting`), 8 calculadoras IP (`/calculators`), **Paleta Global `Ctrl+K`**, **Sandbox Studio** (`/sandbox`) con Undo/Redo/Auto-Layout/Backup CLI/IA y panel de analíticas (`/progress`).
 
 ---
 
@@ -249,7 +249,7 @@ D:\NetworkStudio\
 │   ├── desktop-bridge.ts                # Tipos compartidos del puente window.networkstudioDesktop
 │   └── ai-config.ts                     # Autodescubrimiento Ollama /api/tags + Google Gemini models
 ├── tests/
-│   └── core.test.mjs                    # 4 suites node --test (subnetting, PCAP, catálogo 77/149/210, gns3-catalog)
+│   └── core.test.mjs                    # 4 suites node --test (subnetting, PCAP, catálogo 112/193/250, gns3-catalog)
 ├── scripts/
 │   └── build-exe.ps1                    # Empaquetado Windows Setup + Portable excluyendo public/OVA-GNS3/
 ├── tools/
@@ -280,6 +280,7 @@ Se crea y migra automáticamente en el primer arranque en `data/networkstudio.db
 - `subnet_stats`: intentos, aciertos y rachas del entrenador de subneteo.
 - `gns3_sessions`: mapeo de proyectos desplegados en GNS3 por slug.
 - `custom_topologies`: topologías diseñadas por el usuario en el Constructor Visual del Sandbox.
+- `ai_conversations`: historial persistente de conversaciones del Asistente IA (`/assistant`).
 
 ---
 
@@ -288,7 +289,7 @@ Se crea y migra automáticamente en el primer arranque en `data/networkstudio.db
 El repositorio sigue **GitFlow** (`main` para producción etiquetada `vX.Y.Z`, `develop` para integración). Para publicar una nueva versión con instaladores `.exe` generados automáticamente en GitHub Releases, consulta [CONTRIBUTING.md](CONTRIBUTING.md) o ejecuta:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools/release.ps1 -Version 1.0.3
+powershell -ExecutionPolicy Bypass -File tools/release.ps1 -Version 1.0.4
 git push origin main develop --tags
 ```
 
@@ -299,4 +300,4 @@ git push origin main develop --tags
 - [docs/REQUIREMENTS-AND-GNS3.md](docs/REQUIREMENTS-AND-GNS3.md) — Requisitos detallados de Desktop vs Desarrollo, descarga e importación de `GNS3 VM (.ova)`, imágenes QEMU/VPCS, puertos de red, configuración de Ollama/Gemini y solución de problemas.
 - [docs/CONTENT-SPEC.md](docs/CONTENT-SPEC.md) — Esquema técnico para autorar nuevas lecciones, laboratorios y comprobaciones CLI.
 - [CONTRIBUTING.md](CONTRIBUTING.md) — Flujo de ramas GitFlow, commits y automatización de releases.
-- [CHANGELOG.md](CHANGELOG.md) — Notas de versión (`v1.0.0` – `v1.0.3`).
+- [CHANGELOG.md](CHANGELOG.md) — Notas de versión (`v1.0.0` – `v1.0.4`).

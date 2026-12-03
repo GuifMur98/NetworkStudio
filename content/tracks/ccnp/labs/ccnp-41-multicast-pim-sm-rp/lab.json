@@ -1,0 +1,106 @@
+{
+  "slug": "ccnp-41-multicast-pim-sm-rp",
+  "order": 41,
+  "module": "ccnp-m1-routing",
+  "title": "Multicast Empresarial: PIM Sparse Mode y Static RP",
+  "level": "Avanzado",
+  "duration": 45,
+  "summary": "Configura enrutamiento multicast IP en 3 routers Cisco IOSv con OSPF unicast, PIM Sparse Mode en interfaces, Static RP en Loopback0 y validación igmp join-group.",
+  "examTopics": [
+    "ENCOR-1.4"
+  ],
+  "devices": [
+    {
+      "name": "R1-SRC",
+      "template": "vios-l3",
+      "x": -180,
+      "y": 0
+    },
+    {
+      "name": "R2-RP",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -110
+    },
+    {
+      "name": "R3-RCV",
+      "template": "vios-l3",
+      "x": 180,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "R1-SRC",
+      "aPort": 0,
+      "b": "R2-RP",
+      "bPort": 0
+    },
+    {
+      "a": "R2-RP",
+      "aPort": 1,
+      "b": "R3-RCV",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R2-RP",
+      "interface": "Loopback0",
+      "ip": "10.255.0.2/32"
+    },
+    {
+      "device": "R1-SRC",
+      "interface": "Gi0/0",
+      "ip": "10.12.0.1/30"
+    },
+    {
+      "device": "R2-RP",
+      "interface": "Gi0/0",
+      "ip": "10.12.0.2/30"
+    },
+    {
+      "device": "R2-RP",
+      "interface": "Gi0/1",
+      "ip": "10.23.0.1/30"
+    },
+    {
+      "device": "R3-RCV",
+      "interface": "Gi0/0",
+      "ip": "10.23.0.2/30"
+    }
+  ],
+  "tasks": [
+    "Configurar conectividad OSPF Área 0 completa entre R1-SRC, R2-RP (Lo0 10.255.0.2/32) y R3-RCV.",
+    "Habilitar 'ip multicast-routing', 'ip pim sparse-mode' en interfaces físicas/Loopback y 'ip pim rp-address 10.255.0.2' en los 3 routers.",
+    "Unir R3-RCV Gi0/0 al grupo 239.1.1.10 con 'ip igmp join-group 239.1.1.10' y validar tabla PIM/mroute."
+  ],
+  "checks": [
+    {
+      "device": "R2-RP",
+      "command": "show ip pim neighbor",
+      "contains": [
+        "10.12.0.1",
+        "10.23.0.2"
+      ],
+      "points": 40
+    },
+    {
+      "device": "R2-RP",
+      "command": "show ip mroute",
+      "contains": [
+        "239.1.1.10",
+        "10.255.0.2"
+      ],
+      "points": 40
+    },
+    {
+      "device": "R3-RCV",
+      "command": "show ip igmp groups",
+      "contains": [
+        "239.1.1.10"
+      ],
+      "points": 20
+    }
+  ]
+}

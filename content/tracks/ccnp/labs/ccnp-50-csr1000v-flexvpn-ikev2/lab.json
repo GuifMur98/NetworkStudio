@@ -1,0 +1,72 @@
+{
+  "slug": "ccnp-50-csr1000v-flexvpn-ikev2",
+  "order": 50,
+  "module": "ccnp-m2-infra",
+  "title": "FlexVPN IKEv2 DVTI Site-to-Site en Cisco CSR1000v",
+  "level": "Experto",
+  "duration": 50,
+  "summary": "Implementa VPN basada en IKEv2 con FlexVPN Virtual-Template dinámico entre un Hub CSR1000v y un Spoke IOSv.",
+  "examTopics": [
+    "ENCOR-2.2",
+    "ENARSI-3.1"
+  ],
+  "devices": [
+    {
+      "name": "HUB-CSR",
+      "template": "cisco-csr1000v",
+      "x": -130,
+      "y": 0
+    },
+    {
+      "name": "SPOKE-R1",
+      "template": "vios-l3",
+      "x": 130,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "HUB-CSR",
+      "aPort": 0,
+      "b": "SPOKE-R1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "HUB-CSR",
+      "interface": "Gi1 / Virtual-Template1",
+      "ip": "203.0.113.1/30 / 172.20.0.1/24"
+    },
+    {
+      "device": "SPOKE-R1",
+      "interface": "Gi0/0 / Tunnel0",
+      "ip": "203.0.113.2/30 / 172.20.0.2/24"
+    }
+  ],
+  "tasks": [
+    "Configurar crypto ikev2 keyring KEY-FLEX, ikev2 profile PROF-FLEX e ipsec profile IPSEC-FLEX en HUB-CSR.",
+    "Crear interface Virtual-Template1 type tunnel en HUB-CSR.",
+    "Levantar Tunnel0 mode ipsec ipv4 en SPOKE-R1 apuntando a 203.0.113.1."
+  ],
+  "checks": [
+    {
+      "device": "HUB-CSR",
+      "command": "show crypto ikev2 sa",
+      "contains": [
+        "READY",
+        "203.0.113.2"
+      ],
+      "points": 60
+    },
+    {
+      "device": "HUB-CSR",
+      "command": "show running-config interface Virtual-Template1",
+      "contains": [
+        "type tunnel",
+        "IPSEC-FLEX"
+      ],
+      "points": 40
+    }
+  ]
+}

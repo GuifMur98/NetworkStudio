@@ -1,0 +1,79 @@
+{
+  "slug": "lnx-28-grub2-rd-break-root-recovery",
+  "order": 28,
+  "module": "lnx-m2-rhcsa",
+  "title": "GRUB2, Systemd Targets (`multi-user`) y Análisis de Boot",
+  "level": "intermedio",
+  "duration": 30,
+  "summary": "Ajusta el tiempo de espera del gestor GRUB2 a 3 segundos, cambia el target por defecto a `multi-user.target` y mide servicios críticos con `systemd-analyze`.",
+  "examTopics": [
+    "GRUB2",
+    "Systemd-Targets",
+    "Boot-Time"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu"
+  },
+  "devices": [
+    {
+      "name": "LNX-BOOT",
+      "template": "noble-linux",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 180,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "LNX-BOOT",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "LNX-BOOT",
+      "interface": "ens3",
+      "ip": "10.60.1.13/24"
+    }
+  ],
+  "tasks": [
+    "Establece `multi-user.target` como target predeterminado (`systemctl set-default`).",
+    "Edita `/etc/default/grub` configurando `GRUB_TIMEOUT=3`.",
+    "Regenera la configuración GRUB con `update-grub` (o `grub2-mkconfig`) y guarda el reporte de `systemd-analyze blame | head -n 10` en `/tmp/boot-report.txt`."
+  ],
+  "checks": [
+    {
+      "device": "LNX-BOOT",
+      "command": "systemctl get-default",
+      "contains": [
+        "multi-user.target"
+      ],
+      "points": 40
+    },
+    {
+      "device": "LNX-BOOT",
+      "command": "grep GRUB_TIMEOUT=3 /etc/default/grub",
+      "contains": [
+        "GRUB_TIMEOUT=3"
+      ],
+      "points": 30
+    },
+    {
+      "device": "LNX-BOOT",
+      "command": "cat /tmp/boot-report.txt",
+      "contains": [
+        "service"
+      ],
+      "points": 30
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "slug": "kali-08-pivoting-ssh-socks-y-socat",
+  "order": 8,
+  "module": "kali-m2-ataque-defensa",
+  "title": "Pivoting & Túneles: Proxy SSH SOCKS5 (`-D`) y Reenvío Socat hacia Red Interna",
+  "level": "avanzado",
+  "duration": 45,
+  "summary": "Demuestra cómo alcanzar un servidor interno aislado en `172.16.50.0/24` mediante un nodo bastión dual-homed usando túneles SSH `-D` o `socat`.",
+  "examTopics": [
+    "Pivoting",
+    "SSH-SOCKS5",
+    "Socat"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu"
+  },
+  "devices": [
+    {
+      "name": "KALI-AUD",
+      "template": "ubuntu-wireless-24-04-202604",
+      "x": -220,
+      "y": 40
+    },
+    {
+      "name": "R-BASTION",
+      "template": "vios-l3",
+      "x": -60,
+      "y": 40
+    },
+    {
+      "name": "SW-INT",
+      "template": "vios-l2",
+      "x": 100,
+      "y": 40
+    },
+    {
+      "name": "INT-SRV",
+      "template": "noble-linux",
+      "x": 240,
+      "y": 40
+    }
+  ],
+  "links": [
+    {
+      "a": "KALI-AUD",
+      "aPort": 0,
+      "b": "R-BASTION",
+      "bPort": 0
+    },
+    {
+      "a": "R-BASTION",
+      "aPort": 1,
+      "b": "SW-INT",
+      "bPort": 0
+    },
+    {
+      "a": "INT-SRV",
+      "aPort": 0,
+      "b": "SW-INT",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "KALI-AUD",
+      "interface": "ens3",
+      "ip": "10.88.3.50/24",
+      "gateway": "10.88.3.1"
+    },
+    {
+      "device": "R-BASTION",
+      "interface": "Gi0/0",
+      "ip": "10.88.3.1/24"
+    },
+    {
+      "device": "R-BASTION",
+      "interface": "Gi0/1",
+      "ip": "172.16.50.1/24"
+    },
+    {
+      "device": "INT-SRV",
+      "interface": "ens3",
+      "ip": "172.16.50.10/24",
+      "gateway": "172.16.50.1"
+    }
+  ],
+  "tasks": [
+    "Configura R-BASTION conectando la red externa `10.88.3.0/24` e interna `172.16.50.0/24` con acceso SSH habilitado.",
+    "En INT-SRV levanta un servicio TCP de prueba en el puerto `8080`.",
+    "Desde KALI-AUD establece un reenvío local o dinámico (`ssh -L 8080:172.16.50.10:8080` o SOCKS `-D 1080`) demostrando alcanzabilidad al servicio interno."
+  ],
+  "checks": [
+    {
+      "device": "R-BASTION",
+      "command": "show ip interface brief",
+      "contains": [
+        "10.88.3.1",
+        "172.16.50.1"
+      ],
+      "points": 50
+    },
+    {
+      "device": "INT-SRV",
+      "command": "ip addr show ens3",
+      "contains": [
+        "172.16.50.10"
+      ],
+      "points": 50
+    }
+  ]
+}

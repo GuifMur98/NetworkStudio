@@ -1,0 +1,89 @@
+{
+  "slug": "ccnp-45-sdwan-viptela-control-plane",
+  "order": 45,
+  "module": "ccnp-m2-infra",
+  "title": "Cisco SD-WAN Transport & Control Bring-Up (vBond + vEdge)",
+  "level": "Experto",
+  "duration": 55,
+  "summary": "Despliega vBond Orquestador y un router vEdge conectados a transporte WAN en GNS3 configurando system-ip, site-id y TLOC VPN 0.",
+  "examTopics": [
+    "ENCOR-2.1"
+  ],
+  "devices": [
+    {
+      "name": "WAN-ISP",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -120
+    },
+    {
+      "name": "VBOND1",
+      "template": "viptela-vbond-20-6-2",
+      "x": -160,
+      "y": 40
+    },
+    {
+      "name": "VEDGE1",
+      "template": "viptela-vedge-20-6-2",
+      "x": 160,
+      "y": 40
+    }
+  ],
+  "links": [
+    {
+      "a": "WAN-ISP",
+      "aPort": 0,
+      "b": "VBOND1",
+      "bPort": 0
+    },
+    {
+      "a": "WAN-ISP",
+      "aPort": 1,
+      "b": "VEDGE1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "WAN-ISP",
+      "interface": "Gi0/0 / Gi0/1",
+      "ip": "172.30.1.1/24 / 172.30.2.1/24"
+    },
+    {
+      "device": "VBOND1",
+      "interface": "ge0/0",
+      "ip": "172.30.1.10/24",
+      "gateway": "172.30.1.1"
+    },
+    {
+      "device": "VEDGE1",
+      "interface": "ge0/0",
+      "ip": "172.30.2.10/24",
+      "gateway": "172.30.2.1"
+    }
+  ],
+  "tasks": [
+    "Configurar transporte L3 entre WAN-ISP, VBOND1 (172.30.1.10) y VEDGE1 (172.30.2.10).",
+    "Definir system-ip 10.255.1.1, site-id 10, organization-name NetworkStudio-SDWAN y vbond 172.30.1.10 en VEDGE1.",
+    "Habilitar tunnel-interface color biz-internet en vpn 0 de VEDGE1."
+  ],
+  "checks": [
+    {
+      "device": "VEDGE1",
+      "command": "show running-config system",
+      "contains": [
+        "system-ip 10.255.1.1",
+        "vbond 172.30.1.10"
+      ],
+      "points": 60
+    },
+    {
+      "device": "WAN-ISP",
+      "command": "ping 172.30.2.10 repeat 3",
+      "contains": [
+        "Success rate"
+      ],
+      "points": 40
+    }
+  ]
+}

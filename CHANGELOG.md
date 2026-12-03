@@ -2,6 +2,21 @@
 
 Todos los cambios notables de **NetworkStudio** se documentan en este archivo siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/) y [Semantic Versioning](https://semver.org/).
 
+## [1.0.4] - 2026-12-03
+
+### Añadido
+- **Expansión Total del Currículo a 100% de Cobertura (`112` lecciones, `193` labs GNS3, `250` preguntas de examen):**
+  - **CCNA 200-301 (`+2` lecciones, `+3` labs -> `51` lecciones / `47` labs):** Despliegue práctico WLC + FlexConnect (`cisco-vwlc-8-7-102`, `lab-45`), IPv6 First-Hop Security RA Guard/DHCPv6 Guard (`lab-46`) y Recuperación ROMMON + Upgrade TFTP (`lab-47`).
+  - **CCNP ENCOR & SPCOR (`+10` lecciones, `+10` labs -> `18` lecciones / `50` labs):** Multicast PIM-SM/RP/IGMPv3 (`ccnp-41`), DMVPN Fase 3 NHRP Shortcut (`ccnp-42`), VXLAN BGP EVPN Spine-Leaf (`ccnp-43`), RESTCONF/YANG Telemetry en C8000v (`ccnp-44`), SD-WAN Viptela vBond/vEdge (`ccnp-45`), MPLS TE RSVP/FRR (`ccnp-46`), IPv6 6VPE MP-BGP (`ccnp-47`), MACsec + AAA TACACS+ (`ccnp-48`), IP SLA + Object Tracking + PBR (`ccnp-49`) y FlexVPN IKEv2 (`ccnp-50`).
+  - **Fortinet NSE4/FCP (`+6` lecciones, `+8` labs -> `14` lecciones / `22` labs):** FortiManager ADOMs & FGFM (`fg-15`), FortiAnalyzer SIEM OFTP (`fg-16`), SSL-VPN Tunnel/Web Portal (`fg-17`), FSSO + LDAP Identity (`fg-18`), ADVPN BGP Hub-Spoke (`fg-19`), Explicit Web Proxy & ZTNA (`fg-20`), Traffic Shaping + DoS Protection (`fg-21`) y Security Fabric Integrador (`fg-22`).
+  - **CCNA Security (`+5` lecciones, `+7` labs -> `11` lecciones / `32` labs):** Cisco FTD + FMC NGFW (`sec-26`), FreeRADIUS + TACACS+ AAA real (`sec-27`), IEEE 802.1X y MAB (`sec-28`), OpenSSL PKI CA + IKEv2 RSA-Sig (`sec-29`), pfSense NGFW (`sec-30`), Storm-Control/PVLAN/RACL (`sec-31`) y Forense PCAP Wireshark + Hardening (`sec-32`).
+  - **GNU/Linux & RHCSA EX200 (`+6` lecciones, `+8` labs -> `10` lecciones / `32` labs):** Particionado GPT/LVM (`lnx-25`), Extensión LV + Swap + `fstab` UUID (`lnx-26`), SELinux `fcontext`/`port`/`bool` (`lnx-27`), GRUB2/`rd.break`/Systemd (`lnx-28`), Pipelines `grep`/`awk`/`sed`/`tar` (`lnx-29`), AutoFS + Samba/NFS (`lnx-30`), Podman Rootless + Lingering (`lnx-31`) y Simulacro EX200 (`lnx-32`).
+  - **Kali Linux Red/Blue Team (`+6` lecciones, `+8` labs, `+40P` Banco de Examen -> `8` lecciones / `10` labs / `40` preguntas):** Nmap NSE + SNMPv2c/v3 (`kali-03`), ARP Spoofing vs DAI (`kali-04`), CDP/STP/DTP vs BPDU Guard (`kali-05`), Auditoría Web Gobuster/Nikto (`kali-06`), Hydra vs Fail2ban (`kali-07`), Pivoting SSH SOCKS5 + Socat (`kali-08`), Forense PCAP (`kali-09`) y Blue Team Suricata IDS + FortiGate IPS (`kali-10`), más banco de **40 preguntas** `"kali-linux"` en `content/exams/tracks-practice.json`.
+- **Simulador de Exámenes Mejorado (`/exam/ccna`):** Banco **Kali Linux 40P** añadido a `BANK_LABELS`, selector por **Dominio específico**, **Modo Flashcards interactivo** con conteo de tarjetas dominadas e **Impresión / Exportación PDF (`window.print()`)**.
+- **Consola Web/VNC Embebida y Exportación de Sesión `.log` (`ConsoleTerminalModal.tsx`):** Alternancia directa Terminal VT100 <-> Consola Web/VNC en `iframe` y descarga limpia de transcripción CLI (`.log`).
+- **Productividad GNS3 Studio (`/sandbox`, `/api/gns3/backup`):** Historial **Undo / Redo** (`Ctrl+Z` / `Ctrl+Y`), **Auto-Organizar Topología** (`Rejilla`, `Anillo`, `Estrella`), **Fijar / Soltar Todos (`lock`/`unlock`)**, **Backup Masivo CLI (`running-config` / `show full-configuration`)** y modal **IA Lab** para auditar la topología viva.
+- **Pre-Flight Check en Laboratorios & Historial IA Persistente (`LabClientStudio.tsx`, `lib/db.ts`, `/api/assistant`):** Validación previa de imágenes disponibles en GNS3 y RAM estimada antes de desplegar, más tabla SQLite `ai_conversations` para conservar y limpiar conversaciones en `/assistant`.
+
 ## [1.0.3] - 2026-12-02
 
 ### Añadido

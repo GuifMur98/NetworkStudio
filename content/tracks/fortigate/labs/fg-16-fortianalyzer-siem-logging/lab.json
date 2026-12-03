@@ -1,0 +1,123 @@
+{
+  "slug": "fg-16-fortianalyzer-siem-logging",
+  "order": 16,
+  "module": "fg-m3-ha-troubleshooting",
+  "title": "FortiAnalyzer: Integración OFTP, Reliable Logging y Verificación SIEM",
+  "level": "avanzado",
+  "duration": 40,
+  "summary": "Conecta un FortiGate con FortiAnalyzer usando OFTP cifrado TCP/514, activa políticas con `logtraffic all` y valida el envío en tiempo real.",
+  "examTopics": [
+    "FortiAnalyzer",
+    "OFTP",
+    "Log-Forwarding"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "admin",
+    "pass": ""
+  },
+  "devices": [
+    {
+      "name": "FAZ1",
+      "template": "fortianalyzer",
+      "x": -180,
+      "y": -60
+    },
+    {
+      "name": "FGT1",
+      "template": "fortigate",
+      "x": 120,
+      "y": -60
+    },
+    {
+      "name": "SW-LOG",
+      "template": "vios-l2",
+      "x": -30,
+      "y": 80
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": 160,
+      "y": 140
+    }
+  ],
+  "links": [
+    {
+      "a": "FAZ1",
+      "aPort": 0,
+      "b": "SW-LOG",
+      "bPort": 0
+    },
+    {
+      "a": "FGT1",
+      "aPort": 0,
+      "b": "SW-LOG",
+      "bPort": 1
+    },
+    {
+      "a": "FGT1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FAZ1",
+      "interface": "port1",
+      "ip": "10.99.0.20/24"
+    },
+    {
+      "device": "FGT1",
+      "interface": "port1",
+      "ip": "10.99.0.1/24"
+    },
+    {
+      "device": "FGT1",
+      "interface": "port2",
+      "ip": "192.168.20.1/24"
+    },
+    {
+      "device": "PC1",
+      "interface": "eth0",
+      "ip": "192.168.20.10/24",
+      "gateway": "192.168.20.1"
+    }
+  ],
+  "tasks": [
+    "Configura FAZ1 port1 con IP 10.99.0.20/24 y allowaccess ping https ssh.",
+    "Configura FGT1 port1 en 10.99.0.1/24 y port2 en 192.168.20.1/24.",
+    "En FGT1, configura `config log fortianalyzer setting` habilitado apuntando a `10.99.0.20` en modo `realtime` y `reliable enable`.",
+    "Crea una política de firewall en FGT1 de `port2` a `port1` con `set logtraffic all`.",
+    "Prueba la conexión con `execute log fortianalyzer test-connectivity`."
+  ],
+  "checks": [
+    {
+      "device": "FGT1",
+      "command": "show log fortianalyzer setting",
+      "contains": [
+        "enable",
+        "10.99.0.20",
+        "realtime"
+      ],
+      "points": 45
+    },
+    {
+      "device": "FGT1",
+      "command": "show firewall policy",
+      "contains": [
+        "logtraffic all"
+      ],
+      "points": 25
+    },
+    {
+      "device": "FAZ1",
+      "command": "show system interface port1",
+      "contains": [
+        "10.99.0.20"
+      ],
+      "points": 30
+    }
+  ]
+}

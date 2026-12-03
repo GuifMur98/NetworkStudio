@@ -1,0 +1,110 @@
+{
+  "slug": "ccnp-42-dmvpn-fase3-nhrp-shortcut",
+  "order": 42,
+  "module": "ccnp-m2-infra",
+  "title": "DMVPN Fase 3 con Sumarización NHRP Redirect y Shortcut",
+  "level": "Avanzado",
+  "duration": 50,
+  "summary": "Implementa DMVPN Fase 3 sobre túnel mGRE con EIGRP sumarizado en el Hub, 'ip nhrp redirect' en Hub e 'ip nhrp shortcut' en ambos Spokes.",
+  "examTopics": [
+    "ENCOR-2.2",
+    "ENARSI-3.1"
+  ],
+  "devices": [
+    {
+      "name": "ISP",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -130
+    },
+    {
+      "name": "HUB",
+      "template": "vios-l3",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "SPOKE1",
+      "template": "vios-l3",
+      "x": -180,
+      "y": 120
+    },
+    {
+      "name": "SPOKE2",
+      "template": "vios-l3",
+      "x": 180,
+      "y": 120
+    }
+  ],
+  "links": [
+    {
+      "a": "ISP",
+      "aPort": 0,
+      "b": "HUB",
+      "bPort": 0
+    },
+    {
+      "a": "ISP",
+      "aPort": 1,
+      "b": "SPOKE1",
+      "bPort": 0
+    },
+    {
+      "a": "ISP",
+      "aPort": 2,
+      "b": "SPOKE2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "HUB",
+      "interface": "Gi0/0 / Tunnel0",
+      "ip": "198.51.100.1 / 172.16.0.1/24"
+    },
+    {
+      "device": "SPOKE1",
+      "interface": "Gi0/0 / Tunnel0",
+      "ip": "198.51.100.11 / 172.16.0.11/24"
+    },
+    {
+      "device": "SPOKE2",
+      "interface": "Gi0/0 / Tunnel0",
+      "ip": "198.51.100.12 / 172.16.0.12/24"
+    }
+  ],
+  "tasks": [
+    "Configurar transporte IP en ISP (198.51.100.x), HUB, SPOKE1 y SPOKE2.",
+    "Crear Tunnel0 mGRE NHRP network-id 30 habilitando 'ip nhrp redirect' en HUB e 'ip nhrp shortcut' + 'ip nhrp redirect' en Spokes.",
+    "Levantar EIGRP 100 sobre 172.16.0.0/24 con sumarización hacia 10.0.0.0/8 y validar DMVPN."
+  ],
+  "checks": [
+    {
+      "device": "HUB",
+      "command": "show dmvpn",
+      "contains": [
+        "198.51.100.11",
+        "198.51.100.12"
+      ],
+      "points": 40
+    },
+    {
+      "device": "SPOKE1",
+      "command": "show running-config interface Tunnel0",
+      "contains": [
+        "ip nhrp shortcut",
+        "ip nhrp redirect"
+      ],
+      "points": 35
+    },
+    {
+      "device": "HUB",
+      "command": "show ip eigrp neighbors",
+      "contains": [
+        "172.16.0.11",
+        "172.16.0.12"
+      ],
+      "points": 25
+    }
+  ]
+}

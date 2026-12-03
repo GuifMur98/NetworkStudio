@@ -1,0 +1,82 @@
+{
+  "slug": "lnx-25-particionado-gpt-lvm-basico",
+  "order": 25,
+  "module": "lnx-m2-rhcsa",
+  "title": "Almacenamiento Linux: Particionado GPT/Loop y Creación LVM (PV/VG/LV)",
+  "level": "intermedio",
+  "duration": 35,
+  "summary": "Crea un Volume Group `vg_studio` con extents de 16 MiB usando dispositivos de bloque virtuales o loopback y talla un Logical Volume XFS/ext4 montado en `/mnt/labdata`.",
+  "examTopics": [
+    "LVM",
+    "GPT",
+    "Parted",
+    "mkfs"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu"
+  },
+  "devices": [
+    {
+      "name": "LNX-STORAGE",
+      "template": "noble-linux",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 180,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "LNX-STORAGE",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "LNX-STORAGE",
+      "interface": "ens3",
+      "ip": "10.60.1.10/24"
+    }
+  ],
+  "tasks": [
+    "Prepara un disco loopback `/var/tmp/disk1.img` de 1 GiB asociado con `losetup -fP` (o usa `/dev/vdb` si está adjunto).",
+    "Aplica tabla GPT y una partición de 800 MiB tipo LVM con `parted`.",
+    "Inicializa el PV, crea `vg_studio` (`-s 16M`) y crea `lv_app` de 20 extents (`-l 20`).",
+    "Formatea `lv_app` en `ext4` y móntalo en `/mnt/labdata`."
+  ],
+  "checks": [
+    {
+      "device": "LNX-STORAGE",
+      "command": "sudo vgs --noheadings -o vg_name",
+      "contains": [
+        "vg_studio"
+      ],
+      "points": 35
+    },
+    {
+      "device": "LNX-STORAGE",
+      "command": "sudo lvs --noheadings -o lv_name",
+      "contains": [
+        "lv_app"
+      ],
+      "points": 35
+    },
+    {
+      "device": "LNX-STORAGE",
+      "command": "mount | grep /mnt/labdata",
+      "contains": [
+        "lv_app",
+        "/mnt/labdata"
+      ],
+      "points": 30
+    }
+  ]
+}

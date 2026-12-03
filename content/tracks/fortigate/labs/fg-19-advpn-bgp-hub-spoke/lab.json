@@ -1,0 +1,132 @@
+{
+  "slug": "fg-19-advpn-bgp-hub-spoke",
+  "order": 19,
+  "module": "fg-m2-servicios-avanzado",
+  "title": "ADVPN + iBGP Route Reflector: Atajos Dinámicos Hub-and-Spoke",
+  "level": "avanzado",
+  "duration": 55,
+  "summary": "Implementa un Hub FortiGate y dos Spokes con IPSec Dialup, intercambio de IP overlay, ADVPN shortcut (`auto-discovery-sender/receiver`) e iBGP RR.",
+  "examTopics": [
+    "ADVPN",
+    "iBGP-RR",
+    "Overlay-VPN"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "admin",
+    "pass": ""
+  },
+  "devices": [
+    {
+      "name": "ISP-R1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -100
+    },
+    {
+      "name": "FGT-HUB",
+      "template": "fortigate",
+      "x": 0,
+      "y": 40
+    },
+    {
+      "name": "FGT-SPOKE1",
+      "template": "fortigate",
+      "x": -220,
+      "y": 40
+    },
+    {
+      "name": "FGT-SPOKE2",
+      "template": "fortigate",
+      "x": 220,
+      "y": 40
+    }
+  ],
+  "links": [
+    {
+      "a": "ISP-R1",
+      "aPort": 0,
+      "b": "FGT-HUB",
+      "bPort": 0
+    },
+    {
+      "a": "ISP-R1",
+      "aPort": 1,
+      "b": "FGT-SPOKE1",
+      "bPort": 0
+    },
+    {
+      "a": "ISP-R1",
+      "aPort": 2,
+      "b": "FGT-SPOKE2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "ISP-R1",
+      "interface": "Gi0/0",
+      "ip": "200.1.0.1/30"
+    },
+    {
+      "device": "ISP-R1",
+      "interface": "Gi0/1",
+      "ip": "200.2.0.1/30"
+    },
+    {
+      "device": "ISP-R1",
+      "interface": "Gi0/2",
+      "ip": "200.3.0.1/30"
+    },
+    {
+      "device": "FGT-HUB",
+      "interface": "port1 / HUB-VPN",
+      "ip": "200.1.0.2/30 / 10.255.0.1"
+    },
+    {
+      "device": "FGT-SPOKE1",
+      "interface": "port1 / TO-HUB",
+      "ip": "200.2.0.2/30 / 10.255.0.11"
+    },
+    {
+      "device": "FGT-SPOKE2",
+      "interface": "port1 / TO-HUB",
+      "ip": "200.3.0.2/30 / 10.255.0.12"
+    }
+  ],
+  "tasks": [
+    "Configura las interfaces underlay en ISP-R1 y los tres FortiGate con rutas estáticas por defecto hacia ISP-R1.",
+    "Configura Phase 1 y Phase 2 Dialup `HUB-VPN` en FGT-HUB con `auto-discovery-sender enable` y `net-device disable`.",
+    "Configura `TO-HUB` en ambos Spokes con `auto-discovery-receiver enable` apuntando a 200.1.0.2.",
+    "Habilita iBGP AS 65100 con `neighbor-group` y `route-reflector-client enable` en FGT-HUB."
+  ],
+  "checks": [
+    {
+      "device": "FGT-HUB",
+      "command": "show vpn ipsec phase1-interface HUB-VPN",
+      "contains": [
+        "auto-discovery-sender enable",
+        "net-device disable"
+      ],
+      "points": 35
+    },
+    {
+      "device": "FGT-SPOKE1",
+      "command": "show vpn ipsec phase1-interface TO-HUB",
+      "contains": [
+        "auto-discovery-receiver enable",
+        "200.1.0.2"
+      ],
+      "points": 35
+    },
+    {
+      "device": "FGT-HUB",
+      "command": "show router bgp",
+      "contains": [
+        "65100",
+        "route-reflector-client enable"
+      ],
+      "points": 30
+    }
+  ]
+}

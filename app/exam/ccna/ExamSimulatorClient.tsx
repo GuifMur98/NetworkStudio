@@ -13,6 +13,10 @@ import {
   RotateCcw,
   AlertTriangle,
   History,
+  Layers,
+  Printer,
+  Filter,
+  Eye,
 } from "lucide-react";
 
 interface ExamQuestion {
@@ -44,11 +48,12 @@ interface PastAttempt {
   created_at: string;
 }
 
-type ExamMode = "15" | "30" | "60" | "90";
+type ExamMode = "15" | "30" | "40" | "60" | "90";
 
 const MODE_META: Record<ExamMode, { count: number; mins: number; label: string }> = {
   "15": { count: 15, mins: 25, label: "Rápido (15P · 25 min)" },
   "30": { count: 30, mins: 45, label: "Track Completo (30P · 45 min)" },
+  "40": { count: 40, mins: 60, label: "Kali Completo (40P · 60 min)" },
   "60": { count: 60, mins: 90, label: "Simulacro Oficial (60P · 90 min)" },
   "90": { count: 90, mins: 120, label: "Banco Maestro (90P · 120 min)" },
 };
@@ -59,6 +64,7 @@ const BANK_LABELS: { id: string; label: string }[] = [
   { id: "fortigate", label: "FortiGate" },
   { id: "ccna-security", label: "CCNA Security" },
   { id: "linux-rhcsa", label: "Linux RHCSA" },
+  { id: "kali-linux", label: "Kali Linux" },
 ];
 
 function selectQuestionsForMode(pool: ExamQuestion[], count: number): ExamQuestion[] {
@@ -104,9 +110,19 @@ export function ExamSimulatorClient({
   const exam = allBanks[bankId] || ccnaExam;
 
   const availableModes: ExamMode[] =
-    exam.questions.length >= 90 ? ["15", "60", "90"] : exam.questions.length >= 30 ? ["15", "30"] : ["15"];
+    exam.questions.length >= 90
+      ? ["15", "60", "90"]
+      : exam.questions.length >= 40
+        ? ["15", "30", "40"]
+        : exam.questions.length >= 30
+          ? ["15", "30"]
+          : ["15"];
 
   const [mode, setMode] = useState<ExamMode>("15");
+  const [studyMode, setStudyMode] = useState<"exam" | "flashcards">("exam");
+  const [selectedDomain, setSelectedDomain] = useState<string>("ALL");
+  const [flashRevealed, setFlashRevealed] = useState(false);
+  const [flashKnown, setFlashKnown] = useState<Record<number, boolean>>({});
   const [activeQuestions, setActiveQuestions] = useState<ExamQuestion[]>(() =>
     exam.questions.slice(0, 15)
   );
@@ -128,17 +144,31 @@ export function ExamSimulatorClient({
       .catch(() => {});
   }, []);
 
-  useEffect(() => {
-    setActiveQuestions(selectQuestionsForMode(exam.questions, 15));
-    loadHistory();
-  }, [exam.questions, loadHistory]);
+  const buildPool = useCallback(
+    (targetExam: ExamData, domainId: string) =>
+      domainId === "ALL"
+        ? targetExam.questions
+        : targetExam.questions.filter((q) => q.domain === domainId),
+    []
+  );
 
-  const startMode = (nextMode: ExamMode, targetExam: ExamData = exam) => {
+  useEffect(() => {
+    const pool = buildPool(exam, selectedDomain);
+    setActiveQuestions(selectQuestionsForMode(pool, Math.min(15, pool.length)));
+    setFlashRevealed(false);
+    loadHistory();
+  }, [exam, selectedDomain, buildPool, loadHistory]);
+
+  const startMode = (nextMode: ExamMode, targetExam: ExamData = exam, nextDomain: string = selectedDomain) => {
     const meta = MODE_META[nextMode];
+    const pool = buildPool(targetExam, nextDomain);
+    const count = nextDomain === "ALL" ? Math.min(meta.count, pool.length) : pool.length;
     setMode(nextMode);
-    setActiveQuestions(selectQuestionsForMode(targetExam.questions, meta.count));
+    setActiveQuestions(selectQuestionsForMode(pool, Math.max(1, count)));
     setSelectedAnswers({});
     setFlagged({});
+    setFlashKnown({});
+    setFlashRevealed(false);
     setSubmitted(false);
     setCurrentIdx(0);
     setTimeLeft(meta.mins * 60);
@@ -149,8 +179,13 @@ export function ExamSimulatorClient({
     const nextExam = allBanks[nextId];
     if (!nextExam) return;
     setBankId(nextId);
-    const defaultMode: ExamMode = "15";
-    startMode(defaultMode, nextExam);
+    setSelectedDomain("ALL");
+    startMode("15", nextExam, "ALL");
+  };
+
+  const switchDomain = (nextDomain: string) => {
+    setSelectedDomain(nextDomain);
+    startMode(mode, exam, nextDomain);
   };
 
   const handleSubmitExam = useCallback(async () => {
@@ -286,50 +321,104 @@ export function ExamSimulatorClient({
           <h1 className="text-2xl font-bold text-white tracking-tight mt-1">{exam.title}</h1>
         </div>
 
-        {/* Mode selector + Timer + Submit */}
-        <div className="flex flex-wrap items-center gap-2.5">
+        {/* Mode selector + Domain Filter + Flashcards + Timer + Submit */}
+        <div className="flex flex-wrap items-center gap-2.5 print:hidden">
           <div className="flex rounded-xl border border-slate-700 bg-[#05080f] p-1 text-[11px] font-semibold">
-            {availableModes.map((m) => (
-              <button
-                key={m}
-                onClick={() => startMode(m)}
-                className={`rounded-lg px-2.5 py-1.5 transition ${
-                  mode === m
-                    ? "bg-signal text-ink-950 font-bold"
-                    : "text-slate-400 hover:text-white"
+            <button
+              onClick={() => setStudyMode("exam")}
+              className={`rounded-lg px-2.5 py-1.5 transition ${
+                studyMode === "exam" ? "bg-signal text-ink-950 font-bold" : "text-slate-400 hover:text-white"
+              }`}
+            >
+              Simulacro
+            </button>
+            <button
+              onClick={() => {
+                setStudyMode("flashcards");
+                setFlashRevealed(false);
+              }}
+              className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 transition ${
+                studyMode === "flashcards" ? "bg-amber-400 text-ink-950 font-bold" : "text-slate-400 hover:text-white"
+              }`}
+            >
+              <Layers className="h-3 w-3" /> Tarjetas
+            </button>
+          </div>
+
+          <label className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-[#05080f] px-2.5 py-1.5 text-[11px] text-slate-300">
+            <Filter className="h-3.5 w-3.5 text-signal" />
+            <select
+              value={selectedDomain}
+              onChange={(e) => switchDomain(e.target.value)}
+              className="bg-transparent text-xs text-slate-200 focus:outline-none max-w-[165px]"
+              aria-label="Filtrar por dominio"
+            >
+              <option value="ALL" className="bg-ink-950">Todos los dominios ({exam.questions.length})</option>
+              {exam.domains.map((dom) => (
+                <option key={dom.id} value={dom.id} className="bg-ink-950">
+                  {dom.id} · {dom.name.slice(0, 28)}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {studyMode === "exam" && selectedDomain === "ALL" && (
+            <div className="flex rounded-xl border border-slate-700 bg-[#05080f] p-1 text-[11px] font-semibold">
+              {availableModes.map((m) => (
+                <button
+                  key={m}
+                  onClick={() => startMode(m)}
+                  className={`rounded-lg px-2.5 py-1.5 transition ${
+                    mode === m
+                      ? "bg-signal text-ink-950 font-bold"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {m}P
+                </button>
+              ))}
+            </div>
+          )}
+
+          {studyMode === "exam" && (
+            <>
+              <div
+                className={`flex items-center gap-2 rounded-xl border px-4 py-2 font-mono text-sm font-bold shadow-sm ${
+                  timeLeft < 300
+                    ? "border-rose-500/40 bg-rose-950/20 text-rose-400 animate-pulse"
+                    : "border-ink-800 bg-ink-900 text-signal"
                 }`}
               >
-                {m}P
-              </button>
-            ))}
-          </div>
+                <Clock className="h-4 w-4" />
+                <span>{submitted ? "00:00" : formatTime(timeLeft)}</span>
+              </div>
 
-          <div
-            className={`flex items-center gap-2 rounded-xl border px-4 py-2 font-mono text-sm font-bold shadow-sm ${
-              timeLeft < 300
-                ? "border-rose-500/40 bg-rose-950/20 text-rose-400 animate-pulse"
-                : "border-ink-800 bg-ink-900 text-signal"
-            }`}
-          >
-            <Clock className="h-4 w-4" />
-            <span>{submitted ? "00:00" : formatTime(timeLeft)}</span>
-          </div>
-
-          {!submitted ? (
-            <button
-              onClick={() => setShowConfirmModal(true)}
-              className="flex items-center gap-2 rounded-xl bg-signal px-5 py-2 text-xs font-bold text-ink-950 hover:bg-signal-dim shadow-glow transition"
-            >
-              Finalizar y Calificar
-            </button>
-          ) : (
-            <button
-              onClick={handleRestart}
-              className="flex items-center gap-2 rounded-xl border border-ink-700 bg-ink-800 px-4 py-2 text-xs font-bold text-slate-200 hover:text-white transition"
-            >
-              <RotateCcw className="h-4 w-4" />
-              Nuevo Intento Aleatorio
-            </button>
+              {!submitted ? (
+                <button
+                  onClick={() => setShowConfirmModal(true)}
+                  className="flex items-center gap-2 rounded-xl bg-signal px-5 py-2 text-xs font-bold text-ink-950 hover:bg-signal-dim shadow-glow transition"
+                >
+                  Finalizar y Calificar
+                </button>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => window.print()}
+                    className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-ink-900 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:text-white transition"
+                  >
+                    <Printer className="h-4 w-4 text-signal" />
+                    PDF / Imprimir
+                  </button>
+                  <button
+                    onClick={handleRestart}
+                    className="flex items-center gap-2 rounded-xl border border-ink-700 bg-ink-800 px-4 py-2 text-xs font-bold text-slate-200 hover:text-white transition"
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                    Nuevo Intento Aleatorio
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -340,7 +429,7 @@ export function ExamSimulatorClient({
         <div className="lg:col-span-1 rounded-2xl border border-ink-800 bg-ink-900/80 p-5 space-y-4 shadow-xl self-start">
           <div className="flex items-center justify-between border-b border-ink-800 pb-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-              Preguntas ({MODE_META[mode].count})
+              Preguntas ({activeQuestions.length})
             </h3>
             <span className="text-xs font-mono text-signal">
               {Object.keys(selectedAnswers).length}/{activeQuestions.length}
@@ -395,8 +484,104 @@ export function ExamSimulatorClient({
           </div>
         </div>
 
-        {/* Question Area */}
+        {/* Question Area / Flashcards Mode */}
         <div className="lg:col-span-3 space-y-6">
+          {studyMode === "flashcards" ? (
+            <div className="rounded-2xl border border-ink-800 bg-ink-900/80 p-6 sm:p-8 space-y-6 shadow-xl backdrop-blur-sm">
+              <div className="flex items-center justify-between border-b border-ink-800 pb-3">
+                <div className="flex items-center gap-2 text-xs font-mono">
+                  <span className="text-amber-400 font-bold">
+                    Tarjeta {currentIdx + 1} de {activeQuestions.length}
+                  </span>
+                  <span className="text-slate-600">•</span>
+                  <span className="text-slate-400">Dominio {currentQ.domain}</span>
+                </div>
+                <span className="text-xs font-mono text-emerald-400">
+                  Dominadas: {Object.values(flashKnown).filter(Boolean).length}/{activeQuestions.length}
+                </span>
+              </div>
+
+              <div className="rounded-xl border border-slate-800 bg-[#05080f] p-6 space-y-4">
+                <div className="text-[11px] font-mono uppercase tracking-wider text-slate-500">
+                  Pregunta de estudio activo
+                </div>
+                <div className="text-base sm:text-lg font-bold text-white leading-relaxed whitespace-pre-line">
+                  {currentQ.question}
+                </div>
+
+                {!flashRevealed ? (
+                  <button
+                    onClick={() => setFlashRevealed(true)}
+                    className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-5 py-2.5 text-xs font-bold text-ink-950 hover:bg-amber-300 transition"
+                  >
+                    <Eye className="h-4 w-4" />
+                    Revelar Respuesta y Explicación
+                  </button>
+                ) : (
+                  <div className="space-y-4 border-t border-slate-800 pt-4">
+                    <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 space-y-1">
+                      <div className="text-[11px] font-mono uppercase text-emerald-300">
+                        Respuesta Correcta ({String.fromCharCode(65 + currentQ.answer)})
+                      </div>
+                      <div className="text-sm font-bold text-white">
+                        {currentQ.options[currentQ.answer]}
+                      </div>
+                    </div>
+                    <div className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                      <span className="font-bold text-signal">Explicación: </span>
+                      {currentQ.explanation}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 pt-2">
+                      <button
+                        onClick={() => {
+                          setFlashKnown((prev) => ({ ...prev, [currentIdx]: true }));
+                          setFlashRevealed(false);
+                          setCurrentIdx((i) => (i + 1 < activeQuestions.length ? i + 1 : 0));
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 px-4 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/30 transition"
+                      >
+                        <CheckCircle2 className="h-4 w-4" /> Ya la domino (Siguiente)
+                      </button>
+                      <button
+                        onClick={() => {
+                          setFlashKnown((prev) => ({ ...prev, [currentIdx]: false }));
+                          setFlashRevealed(false);
+                          setActiveQuestions((prev) => [...prev, currentQ]);
+                          setCurrentIdx((i) => (i + 1 < activeQuestions.length ? i + 1 : 0));
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500/15 border border-amber-500/40 px-4 py-2 text-xs font-bold text-amber-300 hover:bg-amber-500/25 transition"
+                      >
+                        <RotateCcw className="h-4 w-4" /> Repasar después (Encolar)
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between pt-2">
+                <button
+                  onClick={() => {
+                    setFlashRevealed(false);
+                    setCurrentIdx(Math.max(0, currentIdx - 1));
+                  }}
+                  disabled={currentIdx === 0}
+                  className="flex items-center gap-1.5 rounded-lg border border-ink-700 bg-ink-800 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-white transition disabled:opacity-40"
+                >
+                  <ArrowLeft className="h-4 w-4" /> Anterior
+                </button>
+                <button
+                  onClick={() => {
+                    setFlashRevealed(false);
+                    setCurrentIdx(Math.min(activeQuestions.length - 1, currentIdx + 1));
+                  }}
+                  disabled={currentIdx === activeQuestions.length - 1}
+                  className="flex items-center gap-1.5 rounded-lg border border-ink-700 bg-ink-800 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-white transition disabled:opacity-40"
+                >
+                  Siguiente <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          ) : (
           <div className="rounded-2xl border border-ink-800 bg-ink-900/80 p-6 sm:p-8 space-y-6 shadow-xl backdrop-blur-sm">
             <div className="flex items-center justify-between border-b border-ink-800 pb-3">
               <div className="flex items-center gap-2 text-xs font-mono">
@@ -472,7 +657,7 @@ export function ExamSimulatorClient({
               <div className="rounded-xl border border-ink-700 bg-ink-950 p-5 space-y-2 text-xs">
                 <div className="flex items-center gap-2 font-bold text-signal text-sm">
                   <HelpCircle className="h-4 w-4" />
-                  Explicación Técnica del Examen CCNA:
+                  Explicación Técnica:
                 </div>
                 <p className="text-slate-300 font-sans leading-relaxed text-sm">
                   {currentQ.explanation}
@@ -498,6 +683,7 @@ export function ExamSimulatorClient({
               </button>
             </div>
           </div>
+          )}
 
           {submitted && (
             <div className="rounded-2xl border border-ink-800 bg-ink-900/90 p-6 sm:p-8 space-y-6 shadow-xl">
@@ -528,7 +714,7 @@ export function ExamSimulatorClient({
 
               <div className="space-y-3">
                 <div className="text-xs font-bold text-slate-300">
-                  Desglose por Dominios Oficiales Cisco CCNA 200-301:
+                  Desglose por Dominios Oficiales ({exam.title}):
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {exam.domains.map((dom) => {

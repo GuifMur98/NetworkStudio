@@ -1,0 +1,73 @@
+{
+  "slug": "lab-47-rommon-tftp-upgrade-y-password-recovery",
+  "order": 47,
+  "module": "m05-seguridad",
+  "title": "Respaldo TFTP, Configuración confreg 0x2102 y Recuperación IOS",
+  "level": "Básico",
+  "duration": 35,
+  "summary": "Configura conectividad hacia servidor TFTP en Linux, realiza copia de respaldo desde IOS y valida el registro de arranque 0x2102.",
+  "examTopics": [
+    "4.8",
+    "5.4"
+  ],
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -120,
+      "y": 0
+    },
+    {
+      "name": "SRV-TFTP",
+      "template": "noble-linux",
+      "x": 140,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "SRV-TFTP",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "192.168.50.1/24",
+      "gateway": "—"
+    },
+    {
+      "device": "SRV-TFTP",
+      "interface": "eth0",
+      "ip": "192.168.50.10/24",
+      "gateway": "192.168.50.1"
+    }
+  ],
+  "tasks": [
+    "Configurar IP 192.168.50.1/24 en R1 Gi0/0 y enable secret CiscoRecover2026.",
+    "Asegurar que R1 arranque con config-register 0x2102 guardado en startup-config.",
+    "Exportar la configuración con 'copy running-config tftp://192.168.50.10/r1-backup.cfg'."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show version",
+      "contains": [
+        "0x2102"
+      ],
+      "points": 50
+    },
+    {
+      "device": "R1",
+      "command": "show running-config",
+      "contains": [
+        "192.168.50.1",
+        "enable secret"
+      ],
+      "points": 50
+    }
+  ]
+}

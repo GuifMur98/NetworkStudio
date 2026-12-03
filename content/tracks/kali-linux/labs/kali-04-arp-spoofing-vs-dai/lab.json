@@ -1,0 +1,108 @@
+{
+  "slug": "kali-04-arp-spoofing-vs-dai",
+  "order": 4,
+  "module": "kali-m2-ataque-defensa",
+  "title": "Kali L2 Attack vs Defense: ARP Spoofing MitM frente a DHCP Snooping y DAI",
+  "level": "avanzado",
+  "duration": 45,
+  "summary": "Simula suplantación ARP entre un cliente y su router dentro del segmento LAN y neutraliza el vector activando DHCP Snooping y Dynamic ARP Inspection (DAI) en SW1.",
+  "examTopics": [
+    "ARP-Spoofing",
+    "DAI",
+    "DHCP-Snooping"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "cisco",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R-GW",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -100
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 0,
+      "y": 20
+    },
+    {
+      "name": "KALI-AUD",
+      "template": "ubuntu-wireless-24-04-202604",
+      "x": -180,
+      "y": 140
+    },
+    {
+      "name": "VICTIM-PC",
+      "template": "vpcs",
+      "x": 180,
+      "y": 140
+    }
+  ],
+  "links": [
+    {
+      "a": "R-GW",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 0
+    },
+    {
+      "a": "KALI-AUD",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 1
+    },
+    {
+      "a": "VICTIM-PC",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 2
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R-GW",
+      "interface": "Gi0/0",
+      "ip": "10.88.10.1/24"
+    },
+    {
+      "device": "KALI-AUD",
+      "interface": "ens3",
+      "ip": "10.88.10.50/24",
+      "gateway": "10.88.10.1"
+    },
+    {
+      "device": "VICTIM-PC",
+      "interface": "eth0",
+      "ip": "10.88.10.10/24",
+      "gateway": "10.88.10.1"
+    }
+  ],
+  "tasks": [
+    "Configura VLAN 10 y el servidor DHCP en R-GW (`10.88.10.0/24`) para VICTIM-PC.",
+    "Habilita `ip dhcp snooping`, `ip dhcp snooping vlan 10` e `ip arp inspection vlan 10` en SW1.",
+    "Marca el uplink Gi0/0 (hacia R-GW) con `ip dhcp snooping trust` e `ip arp inspection trust` dejando Gi0/1 (KALI-AUD) untrusted."
+  ],
+  "checks": [
+    {
+      "device": "SW1",
+      "command": "show ip arp inspection vlan 10",
+      "contains": [
+        "Enabled"
+      ],
+      "points": 50
+    },
+    {
+      "device": "SW1",
+      "command": "show running-config interface GigabitEthernet0/0",
+      "contains": [
+        "ip dhcp snooping trust",
+        "ip arp inspection trust"
+      ],
+      "points": 50
+    }
+  ]
+}

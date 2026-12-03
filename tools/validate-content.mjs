@@ -15,10 +15,23 @@ const TEMPLATES = new Set([
   "vios-l2",
   "asav",
   "vwlc",
+  "cisco-vwlc-8-7-102",
   "vpcs",
   "fortigate",
+  "fortimanager",
+  "fortianalyzer",
+  "cisco-ftd-7-3-1-19",
+  "cisco-fmc-6-7-0-65",
+  "viptela-vbond-20-6-2",
+  "viptela-vedge-20-6-2",
+  "cisco-c8000v",
+  "cisco-csr1000v",
+  "nexus9300v64-10-4-2-f",
+  "pfsense-ce-2-6-0-release-amd",
+  "ubuntu-wireless-24-04-202604",
   "noble-linux",
-  "linux"
+  "linux",
+  "Ethernet switch"
 ]);
 const errors = [];
 const warnings = [];

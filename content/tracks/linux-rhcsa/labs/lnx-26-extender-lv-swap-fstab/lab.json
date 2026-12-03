@@ -1,0 +1,81 @@
+{
+  "slug": "lnx-26-extender-lv-swap-fstab",
+  "order": 26,
+  "module": "lnx-m2-rhcsa",
+  "title": "LVM Avanzado: Extender LV en Caliente, Crear Swap y Persistir en fstab",
+  "level": "intermedio",
+  "duration": 35,
+  "summary": "Amplía un Logical Volume en caliente sin desmontar el servicio, crea un volumen `lv_swap` activo con `swapon` y valida `/etc/fstab` mediante `mount -a`.",
+  "examTopics": [
+    "lvextend",
+    "Swap",
+    "fstab"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu"
+  },
+  "devices": [
+    {
+      "name": "LNX-LVM2",
+      "template": "noble-linux",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 180,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "LNX-LVM2",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "LNX-LVM2",
+      "interface": "ens3",
+      "ip": "10.60.1.11/24"
+    }
+  ],
+  "tasks": [
+    "Sobre un VG `vg_ops`, crea `lv_web` (200M, ext4) montado en `/var/webdata` y extiéndelo en vivo +150M con `lvextend -r`.",
+    "Crea `lv_swap` de 128M, ejecútale `mkswap` y actívalo con `swapon`.",
+    "Añade la entrada UUID de `/var/webdata` y `lv_swap` en `/etc/fstab` y verifica `sudo mount -a`."
+  ],
+  "checks": [
+    {
+      "device": "LNX-LVM2",
+      "command": "sudo lvs --units m --noheadings",
+      "contains": [
+        "lv_web",
+        "lv_swap"
+      ],
+      "points": 40
+    },
+    {
+      "device": "LNX-LVM2",
+      "command": "swapon --show",
+      "contains": [
+        "lv_swap"
+      ],
+      "points": 30
+    },
+    {
+      "device": "LNX-LVM2",
+      "command": "cat /etc/fstab",
+      "contains": [
+        "/var/webdata",
+        "swap"
+      ],
+      "points": 30
+    }
+  ]
+}

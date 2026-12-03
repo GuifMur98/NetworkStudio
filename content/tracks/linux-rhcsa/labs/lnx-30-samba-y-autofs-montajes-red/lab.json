@@ -1,0 +1,88 @@
+{
+  "slug": "lnx-30-samba-y-autofs-montajes-red",
+  "order": 30,
+  "module": "lnx-m2-rhcsa",
+  "title": "Compartición Samba/NFS y AutoFS: Montaje Automático Bajo Demanda",
+  "level": "intermedio",
+  "duration": 40,
+  "summary": "Publica un recurso compartido desde LNX-SRV y configura AutoFS en LNX-CLI para montarlo automáticamente al navegar al directorio.",
+  "examTopics": [
+    "Samba",
+    "NFS",
+    "AutoFS"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu"
+  },
+  "devices": [
+    {
+      "name": "LNX-SRV",
+      "template": "noble-linux",
+      "x": -150,
+      "y": 0
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "LNX-CLI",
+      "template": "noble-linux",
+      "x": 150,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "LNX-SRV",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 0
+    },
+    {
+      "a": "LNX-CLI",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "LNX-SRV",
+      "interface": "ens3",
+      "ip": "10.60.2.10/24"
+    },
+    {
+      "device": "LNX-CLI",
+      "interface": "ens3",
+      "ip": "10.60.2.20/24"
+    }
+  ],
+  "tasks": [
+    "Configura direcciones estáticas 10.60.2.10/24 en LNX-SRV y 10.60.2.20/24 en LNX-CLI.",
+    "En LNX-SRV exporta `/srv/autoshare` con permiso `rw` para `10.60.2.0/24` vía NFS (`exports`) y reinicia `nfs-server`.",
+    "En LNX-CLI configura AutoFS mapeando `/mnt/auto/corp` contra `10.60.2.10:/srv/autoshare` y comprueba `ls /mnt/auto/corp`."
+  ],
+  "checks": [
+    {
+      "device": "LNX-SRV",
+      "command": "sudo exportfs -v",
+      "contains": [
+        "/srv/autoshare"
+      ],
+      "points": 50
+    },
+    {
+      "device": "LNX-CLI",
+      "command": "cat /etc/auto.corp",
+      "contains": [
+        "10.60.2.10:/srv/autoshare"
+      ],
+      "points": 50
+    }
+  ]
+}

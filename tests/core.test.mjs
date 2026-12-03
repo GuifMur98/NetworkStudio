@@ -134,13 +134,13 @@ test("catálogo académico v1.0.3: conteos globales, checks RegExp y validador C
       .filter((f) => f.endsWith(".md"));
     ccnaLessons += files.length;
   }
-  assert.equal(ccnaLessons, 49);
+  assert.equal(ccnaLessons, 51);
 
   const ccnaLabsDir = path.join(ROOT, "content/ccna/labs");
   const ccnaLabDirs = fs
     .readdirSync(ccnaLabsDir, { withFileTypes: true })
     .filter((d) => d.isDirectory());
-  assert.equal(ccnaLabDirs.length, 44);
+  assert.equal(ccnaLabDirs.length, 47);
 
   const tracksDir = path.join(ROOT, "content/tracks");
   const trackDirs = fs
@@ -176,12 +176,32 @@ test("catálogo académico v1.0.3: conteos globales, checks RegExp y validador C
     }
   }
 
-  assert.equal(trackLessons, 28);
-  assert.equal(trackLabs, 105);
-  assert.equal(ccnaLessons + trackLessons, 77);
-  assert.equal(ccnaLabDirs.length + trackLabs, 149);
+  assert.equal(trackLessons, 61);
+  assert.equal(trackLabs, 146);
+  assert.equal(ccnaLessons + trackLessons, 112);
+  assert.equal(ccnaLabDirs.length + trackLabs, 193);
 
-  // Validar todos los checks y patrones regex de los 149 labs
+  // Validar presencia clave de nuevos labs v1.0.4 por track
+  const trackSlugs = new Set(allLabFiles.map((p) => path.basename(path.dirname(p))));
+  for (const requiredSlug of [
+    "lab-45-wlc-wlan-basico",
+    "lab-46-ipv6-first-hop-security",
+    "lab-47-rommon-tftp-upgrade-y-password-recovery",
+    "ccnp-41-multicast-pim-sm-rp",
+    "ccnp-50-csr1000v-flexvpn-ikev2",
+    "fg-15-fortimanager-adoms-policy-push",
+    "fg-22-security-fabric-root-downstream-integrador",
+    "sec-26-cisco-ftd-fmc-ngfw",
+    "sec-32-forense-ataques-wireshark-hardening",
+    "lnx-25-particionado-gpt-lvm-basico",
+    "lnx-32-simulacro-integrador-ex200",
+    "kali-03-nmap-nse-snmp-dns",
+    "kali-10-blue-team-suricata-ids-hardening",
+  ]) {
+    assert.ok(trackSlugs.has(requiredSlug), `Falta lab v1.0.4 requerido: ${requiredSlug}`);
+  }
+
+  // Validar todos los checks y patrones regex de los 193 labs
   for (const labPath of allLabFiles) {
     const lab = JSON.parse(fs.readFileSync(labPath, "utf8"));
     for (const chk of lab.checks || []) {
@@ -196,7 +216,7 @@ test("catálogo académico v1.0.3: conteos globales, checks RegExp y validador C
     }
   }
 
-  // Verificar bancos de examen (210 preguntas)
+  // Verificar bancos de examen (250 preguntas incluyendo Kali Linux 40P)
   const ccnaExam = JSON.parse(
     fs.readFileSync(path.join(ROOT, "content/exams/ccna-practice.json"), "utf8")
   );
@@ -208,7 +228,9 @@ test("catálogo académico v1.0.3: conteos globales, checks RegExp y validador C
     0
   );
   assert.equal(ccnaExam.questions.length, 90);
-  assert.equal(trackQTotal, 120);
+  assert.equal(trackExams["kali-linux"]?.questions?.length, 40);
+  assert.equal(trackQTotal, 160);
+  assert.equal(ccnaExam.questions.length + trackQTotal, 250);
 
   // Ejecutar validador oficial
   execFileSync("node", ["tools/validate-content.mjs"], {

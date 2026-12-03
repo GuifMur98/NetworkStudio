@@ -1,0 +1,89 @@
+{
+  "slug": "ccnp-49-ip-sla-object-tracking-pbr-avanzado",
+  "order": 49,
+  "module": "ccnp-m1-routing",
+  "title": "PBR Avanzado Condicionado por IP SLA y Boolean Object Tracking",
+  "level": "Avanzado",
+  "duration": 40,
+  "summary": "Combina dos sondas IP SLA icmp-echo mediante tracking booleano OR dirigiendo tráfico vía route-map PBR verify-availability.",
+  "examTopics": [
+    "ENCOR-1.2"
+  ],
+  "devices": [
+    {
+      "name": "EDGE-R1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -90
+    },
+    {
+      "name": "ISP-A",
+      "template": "vios-l3",
+      "x": -160,
+      "y": 80
+    },
+    {
+      "name": "ISP-B",
+      "template": "vios-l3",
+      "x": 160,
+      "y": 80
+    }
+  ],
+  "links": [
+    {
+      "a": "EDGE-R1",
+      "aPort": 0,
+      "b": "ISP-A",
+      "bPort": 0
+    },
+    {
+      "a": "EDGE-R1",
+      "aPort": 1,
+      "b": "ISP-B",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "EDGE-R1",
+      "interface": "Gi0/0 / Gi0/1",
+      "ip": "10.1.0.1/30 / 10.2.0.1/30"
+    },
+    {
+      "device": "ISP-A",
+      "interface": "Gi0/0",
+      "ip": "10.1.0.2/30"
+    },
+    {
+      "device": "ISP-B",
+      "interface": "Gi0/0",
+      "ip": "10.2.0.2/30"
+    }
+  ],
+  "tasks": [
+    "Configurar sondas IP SLA 10 y 20 midiendo 10.1.0.2 y 10.2.0.2 cada 5 segundos.",
+    "Crear track 10, track 20 y track 100 list boolean or.",
+    "Configurar route-map PBR-POLICY con 'set ip next-hop verify-availability 10.1.0.2 10 track 10'."
+  ],
+  "checks": [
+    {
+      "device": "EDGE-R1",
+      "command": "show track brief",
+      "contains": [
+        "10",
+        "20",
+        "100"
+      ],
+      "points": 50
+    },
+    {
+      "device": "EDGE-R1",
+      "command": "show route-map PBR-POLICY",
+      "contains": [
+        "verify-availability",
+        "10.1.0.2"
+      ],
+      "points": 50
+    }
+  ]
+}

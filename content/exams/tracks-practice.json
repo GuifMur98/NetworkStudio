@@ -1686,5 +1686,557 @@
         "explanation": "chronyd sustituye al antiguo ntpd para sincronización horaria moderna."
       }
     ]
+  },
+  "kali-linux": {
+    "id": "kali-linux",
+    "title": "Simulacro Auditoría Ética, Kali Linux & Blue Team",
+    "description": "Banco oficial de 40 preguntas estilo examen práctico sobre Nmap NSE, ataques L2 vs DAI/BPDU Guard, auditoría Web/TLS, Hydra vs Fail2ban, Pivoting, PCAP Forensics y Suricata IDS.",
+    "durationMinutes": 55,
+    "passingScore": 700,
+    "maxScore": 1000,
+    "domains": [
+      {
+        "id": "K1.0",
+        "name": "Metodología, Nmap NSE, SNMP & DNS",
+        "weight": 30
+      },
+      {
+        "id": "K2.0",
+        "name": "Ataques Capa 2 vs DAI, BPDU Guard & Hardening",
+        "weight": 25
+      },
+      {
+        "id": "K3.0",
+        "name": "Auditoría Web (Gobuster/Nikto/TLS) & Hydra/Fail2ban",
+        "weight": 25
+      },
+      {
+        "id": "K4.0",
+        "name": "Pivoting SOCKS/Socat, Forense PCAP & Suricata IDS",
+        "weight": 20
+      }
+    ],
+    "questions": [
+      {
+        "id": "k01",
+        "domain": "K1.0",
+        "question": "¿Cuál es la diferencia fundamental entre un escaneo Nmap `-sS` (SYN Stealth) y `-sT` (TCP Connect)?",
+        "options": [
+          "-sS envía SYN y responde RST al recibir SYN-ACK sin completar el handshake de 3 vías; -sT ejecuta la llamada connect() completa",
+          "-sT solo escanea puertos UDP",
+          "-sS descifra sesiones TLS",
+          "No existe diferencia alguna"
+        ],
+        "answer": 0,
+        "explanation": "`-sS` requiere privilegios root/raw-socket y deja menos registros en aplicaciones al no abrir el socket completo."
+      },
+      {
+        "id": "k02",
+        "domain": "K1.0",
+        "question": "¿Qué combinación Nmap ejecuta descubrimiento básico sin enviar probes de puertos (`Host Discovery only`) en una subred `/24`?",
+        "options": [
+          "nmap -sn 192.168.1.0/24",
+          "nmap -sV -p-",
+          "nmap -O -A",
+          "nmap -sU -F"
+        ],
+        "answer": 0,
+        "explanation": "`-sn` deshabilita el escaneo de puertos e identifica hosts vivos mediante ARP/ICMP/TCP ACK."
+      },
+      {
+        "id": "k03",
+        "domain": "K1.0",
+        "question": "¿Qué bandera Nmap evita la fase de Host Discovery tratando cada IP como activa cuando los firewalls filtran ICMP Echo?",
+        "options": [
+          "-Pn",
+          "-sL",
+          "-PR",
+          "-n"
+        ],
+        "answer": 0,
+        "explanation": "`-Pn` omite el ping previo y sondea directamente los puertos de los objetivos especificados."
+      },
+      {
+        "id": "k04",
+        "domain": "K1.0",
+        "question": "¿Para qué sirven conjuntamente los modificadores Nmap `-sV -sC`?",
+        "options": [
+          "Detectar versiones reales de servicios (banner grabbing) y correr scripts NSE seguros por defecto",
+          "Realizar DoS UDP",
+          "Reiniciar el servidor DNS",
+          "Capturar tráfico Ethernet pasivo"
+        ],
+        "answer": 0,
+        "explanation": "`-sV` identifica versión exacta del demonio y `-sC` equivale a `--script=default`."
+      },
+      {
+        "id": "k05",
+        "domain": "K1.0",
+        "question": "¿Qué información revela habitualmente `snmpwalk -v2c -c public <IP> 1.3.6.1.2.1.4.20` en un router sin ACL?",
+        "options": [
+          "Las direcciones IP asignadas a cada interfaz y sus máscaras de subred",
+          "Las llaves privadas RSA de OpenSSL",
+          "El historial bash de Linux",
+          "Las contraseñas `enable secret` en texto claro"
+        ],
+        "answer": 0,
+        "explanation": "El OID `ipAddrTable` (`1.3.6.1.2.1.4.20`) expone la tabla completa de interfaces L3 del dispositivo."
+      },
+      {
+        "id": "k06",
+        "domain": "K1.0",
+        "question": "¿Cuál es la contramedida más robusta en Cisco IOS frente a enumeración SNMPv1/v2c por community string débil?",
+        "options": [
+          "Migrar a SNMPv3 en modo `priv` (SHA + AES) restringido con ACL nombrada al NMS autorizado",
+          "Cambiar `public` por `private`",
+          "Usar solo HTTP plano",
+          "Habilitar Telnet en VTY"
+        ],
+        "answer": 0,
+        "explanation": "SNMPv3 `authPriv` autentica usuarios, cifra las consultas y la ACL restringe IPs origen permitidas."
+      },
+      {
+        "id": "k07",
+        "domain": "K1.0",
+        "question": "¿Qué comando `dig` prueba si un servidor DNS permite transferencias de zona sin autorización?",
+        "options": [
+          "dig @10.10.0.50 corp.local axfr",
+          "dig +trace google.com",
+          "dig -x 127.0.0.1",
+          "nslookup -type=A"
+        ],
+        "answer": 0,
+        "explanation": "Una consulta AXFR abierta descarga de golpe todos los registros A, MX, TXT y SRV de la zona interna."
+      },
+      {
+        "id": "k08",
+        "domain": "K1.0",
+        "question": "¿Qué mide `nmap -sU --top-ports 20`?",
+        "options": [
+          "Los 20 puertos UDP más frecuentes (DNS 53, SNMP 161, NTP 123, TFTP 69, IKE 500)",
+          "Todos los 65535 puertos TCP",
+          "La velocidad del enlace Ethernet",
+          "El tamaño de la tabla MAC"
+        ],
+        "answer": 0,
+        "explanation": "Los servicios UDP críticos como SNMP, NTP, TFTP y syslog suelen pasarse por alto si solo se escanea TCP."
+      },
+      {
+        "id": "k09",
+        "domain": "K1.0",
+        "question": "¿Qué script NSE permite enumerar los algoritmos criptográficos y métodos de autenticación soportados por un servidor SSH?",
+        "options": [
+          "--script ssh2-enum-algos,ssh-auth-methods",
+          "--script http-title",
+          "--script smb-os-discovery",
+          "--script dns-brute"
+        ],
+        "answer": 0,
+        "explanation": "Detecta cifrados obsoletos (`cbc`, `sha1`, `diffie-hellman-group1`) y si `password` está habilitado."
+      },
+      {
+        "id": "k10",
+        "domain": "K1.0",
+        "question": "¿Qué requisito legal y ético precede SIEMPRE al lanzamiento de herramientas activas de pentesting en red?",
+        "options": [
+          "Autorización formal por escrito y delimitación exacta del alcance (IPs/horarios autorizados)",
+          "Usar una VPN gratuita",
+          "Borrar logs después de escanear",
+          "Probar primero en redes públicas de terceros"
+        ],
+        "answer": 0,
+        "explanation": "Sin alcance contractual autorizado (`Rules of Engagement`), cualquier sondeo activo constituye acceso no autorizado."
+      },
+      {
+        "id": "k11",
+        "domain": "K1.0",
+        "question": "¿Por qué añadir `-n` a comandos `nmap` y `tcpdump` agiliza los análisis durante auditorías internas?",
+        "options": [
+          "Desactiva la resolución DNS inversa (PTR), evitando esperas por timeouts de DNS inalcanzables y ruido adicional en captura",
+          "Activa cifrado AES",
+          "Escanea solo IPv6",
+          "Aumenta el MTU"
+        ],
+        "answer": 0,
+        "explanation": "`-n` impide que cada IP sea consultada por PTR antes de imprimirse."
+      },
+      {
+        "id": "k12",
+        "domain": "K1.0",
+        "question": "¿Qué indica el estado `filtered` en la salida de Nmap frente a `closed`?",
+        "options": [
+          "Un firewall descarta los sondas sin respuesta (o devuelve ICMP unreachable), impidiendo saber si el puerto escucha",
+          "El puerto está escuchando activamente",
+          "El cable Ethernet está roto",
+          "El kernel respondió SYN-ACK"
+        ],
+        "answer": 0,
+        "explanation": "`closed` significa que llegó un TCP RST del host destino; `filtered` implica bloqueo intermedio o drop silencioso."
+      },
+      {
+        "id": "k13",
+        "domain": "K2.0",
+        "question": "¿Por qué un atacante en el mismo dominio broadcast VLAN logra interceptar tráfico unicast mediante ARP Spoofing?",
+        "options": [
+          "ARP es stateless y no verifica autenticidad: los hosts sobreescriben su caché ARP con respuestas ARP gratuitas falsificadas",
+          "ARP cifra las direcciones MAC",
+          "Los switches L2 bloquean ARP Request por defecto",
+          "ARP solo opera en capa 4"
+        ],
+        "answer": 0,
+        "explanation": "Tanto el PC víctima como el gateway aceptan el vínculo IP-MAC falso del atacante quedando en posición MitM."
+      },
+      {
+        "id": "k14",
+        "domain": "K2.0",
+        "question": "¿Qué pareja de funcionalidades Cisco Catalyst detiene por completo ataques ARP Spoofing y Rogue DHCP Server?",
+        "options": [
+          "DHCP Snooping + Dynamic ARP Inspection (DAI)",
+          "VTP v1 + CDP",
+          "RIP v2 + HSRP",
+          "Telnet + HTTP Server"
+        ],
+        "answer": 0,
+        "explanation": "DHCP Snooping crea la tabla confiable IP<->MAC<->Puerto y bloquea servidores DHCP falsos; DAI valida cada trama ARP contra dicha tabla."
+      },
+      {
+        "id": "k15",
+        "domain": "K2.0",
+        "question": "Tras activar DHCP Snooping en un switch de acceso, ¿qué comando obligatorio se aplica en el puerto uplink que conecta al servidor DHCP/Router legítimo?",
+        "options": [
+          "ip dhcp snooping trust",
+          "switchport mode dynamic auto",
+          "no cdp enable",
+          "spanning-tree bpdufilter enable"
+        ],
+        "answer": 0,
+        "explanation": "Sin `trust` en el uplink, el switch descartaría las respuestas DHCP Offer/ACK legítimas provenientes del router."
+      },
+      {
+        "id": "k16",
+        "domain": "K2.0",
+        "question": "¿Qué le sucede por defecto a un puerto de usuario configurado con `spanning-tree bpduguard enable` si un atacante inyecta tramas BPDU para secuestrar el Root Bridge?",
+        "options": [
+          "El puerto pasa de inmediato a estado `err-disabled`, cortando el tráfico del atacante",
+          "El atacante se convierte en Root Bridge",
+          "El switch borra su NVRAM",
+          "Se desactiva PortFast automáticamente y sigue operando"
+        ],
+        "answer": 0,
+        "explanation": "BPDU Guard neutraliza cualquier intento de manipular la topología STP desde puertos de acceso."
+      },
+      {
+        "id": "k17",
+        "domain": "K2.0",
+        "question": "¿Cómo mitiga un administrador de switches el ataque DTP Switch Spoofing (VLAN Hopping)?",
+        "options": [
+          "Establecer explícitamente `switchport mode access` y `switchport nonegotiate` en todos los puertos de acceso",
+          "Activar `switchport mode dynamic desirable`",
+          "Mantener todas las interfaces en VLAN 1",
+          "Desactivar spanning-tree"
+        ],
+        "answer": 0,
+        "explanation": "Deshabilitar DTP con `nonegotiate` impide que herramientas como Yersinia negocien un enlace trunk 802.1Q."
+      },
+      {
+        "id": "k18",
+        "domain": "K2.0",
+        "question": "¿Qué riesgo presenta dejar VLAN 1 como VLAN nativa sin etiquetar en trunks entre switches?",
+        "options": [
+          "Facilita ataques de Double Tagging 802.1Q y fuga de protocolos de control (CDP/VTP/PAgP)",
+          "Reduce a la mitad el ancho de banda",
+          "Impide el uso de OSPF",
+          "Cierra todas las sesiones SSH"
+        ],
+        "answer": 0,
+        "explanation": "La buena práctica es asignar una VLAN nativa dedicada sin usuarios y activar `vlan dot1q tag native`."
+      },
+      {
+        "id": "k19",
+        "domain": "K2.0",
+        "question": "¿Qué función cumple **IP Source Guard (IPSG)** junto con DHCP Snooping en Capa 2?",
+        "options": [
+          "Impide que un host en un puerto untrusted falsifique (spoof) su propia dirección IP origen filtrando tramas L2 mediante tabla de enlace DHCP",
+          "Cifra las sesiones TLS",
+          "Balancea enlaces WAN",
+          "Asigna rutas BGP"
+        ],
+        "answer": 0,
+        "explanation": "IPSG bloquea spoofing IP en el puerto de acceso incluso si el atacante fija una IP manual distinta a la entregada por DHCP."
+      },
+      {
+        "id": "k20",
+        "domain": "K2.0",
+        "question": "¿Qué información sensible de reconocimiento pasivo expone CDP/LLDP en puertos conectados a oficinas abiertas?",
+        "options": [
+          "Modelo de equipo, versión exacta del sistema operativo IOS, IP de administración, nombre de host y VLAN nativa",
+          "Claves privadas SSH",
+          "Políticas de FortiGate",
+          "Contraseñas Wi-Fi WPA3"
+        ],
+        "answer": 0,
+        "explanation": "Desactivar CDP en puertos finales (`no cdp enable`) impide este mapeo instantáneo sin tráfico activo."
+      },
+      {
+        "id": "k21",
+        "domain": "K2.0",
+        "question": "¿Qué diferencia hay entre `spanning-tree bpduguard` y `spanning-tree bpdufilter`?",
+        "options": [
+          "BPDU Guard deshabilita el puerto en `err-disabled` por seguridad ante BPDUs; BPDU Filter suprime el envío/recepción de BPDUs y puede provocar bucles si se abusa de él",
+          "Son sinónimos exactos",
+          "BPDU Filter bloquea ARP",
+          "BPDU Guard desactiva VLAN 1"
+        ],
+        "answer": 0,
+        "explanation": "BPDU Guard es mecanismo de defensa activa; BPDU Filter en puertos puede ocultar un switch malicioso creando un loop L2."
+      },
+      {
+        "id": "k22",
+        "domain": "K2.0",
+        "question": "¿Qué pasa cuando un switch detecta MAC Flooding (inundación de tramas con miles de MAC origen falsas) en un puerto sin Port Security?",
+        "options": [
+          "La tabla CAM se satura y el switch comienza a comportarse como un Hub reenviando tráfico unicast hacia todos los puertos (Fail-Open)",
+          "El switch cifra automáticamente todas las tramas",
+          "Las rutas estáticas se duplican",
+          "No ocurre ningún efecto"
+        ],
+        "answer": 0,
+        "explanation": "Configurar `switchport port-security maximum N` contiene la tabla CAM dentro de límites seguros por puerto."
+      },
+      {
+        "id": "k23",
+        "domain": "K3.0",
+        "question": "¿Para qué sirve **Gobuster** en modo `dir` durante una auditoría de aplicaciones web?",
+        "options": [
+          "Descubrir directorios y archivos no enlazados (`/admin`, `.bak`, `.git`, `/api`) probando listas de palabras frente a respuestas HTTP",
+          "Capturar contraseñas ARP",
+          "Analizar logs PCAP",
+          "Realizar túneles VPN IPSec"
+        ],
+        "answer": 0,
+        "explanation": "La enumeración de rutas descubre superficies administrativas o respaldos olvidados que nunca figuran en la portada web."
+      },
+      {
+        "id": "k24",
+        "domain": "K3.0",
+        "question": "¿Qué tipo de vulnerabilidades o configuraciones inseguras detecta rápidamente **Nikto**?",
+        "options": [
+          "Versiones antiguas de servidores web, encabezados inseguros, archivos por defecto de instalación y métodos HTTP peligrosos (PUT/TRACE)",
+          "Ataques de buffer overflow en BIOS",
+          "Rutas BGP asimétricas",
+          "Desalineación de particiones LVM"
+        ],
+        "answer": 0,
+        "explanation": "Nikto realiza miles de comprobaciones de higiene de servidor HTTP/HTTPS en pocos minutos."
+      },
+      {
+        "id": "k25",
+        "domain": "K3.0",
+        "question": "¿Qué permite verificar el script NSE `--script ssl-enum-ciphers` sobre TCP 443?",
+        "options": [
+          "Versiones TLS soportadas (detectando TLS 1.0/1.1 obsoletos) y suites criptográficas débiles (RC4, 3DES, NULL)",
+          "La contraseña del panel de administración",
+          "La versión del kernel Linux",
+          "Los registros DNS MX"
+        ],
+        "answer": 0,
+        "explanation": "Permite validar cumplimiento criptográfico moderno exigiendo TLS 1.2/1.3 con cifrados AEAD fuertes."
+      },
+      {
+        "id": "k26",
+        "domain": "K3.0",
+        "question": "¿Qué protege la cabecera HTTP `Strict-Transport-Security` (HSTS)?",
+        "options": [
+          "Obliga al navegador a conectarse siempre por HTTPS tras la primera visita, bloqueando ataques SSL-Stripping de degradación a HTTP",
+          "Oculta la IP del servidor",
+          "Desactiva cookies de sesión",
+          "Activa SNMPv3"
+        ],
+        "answer": 0,
+        "explanation": "Junto a `X-Frame-Options` y `X-Content-Type-Options`, HSTS forma el hardening base de respuestas web."
+      },
+      {
+        "id": "k27",
+        "domain": "K3.0",
+        "question": "¿Qué indicador en las cabeceras de respuesta Nginx/Apache conviene desactivar con `server_tokens off`?",
+        "options": [
+          "La divulgación de la versión exacta del servidor y sistema operativo en el header `Server:`",
+          "La cabecera `Content-Type`",
+          "El código de estado `200 OK`",
+          "El soporte HTTP/2"
+        ],
+        "answer": 0,
+        "explanation": "Ocultar versiones exactas dificulta la búsqueda automatizada de exploits específicos por versión."
+      },
+      {
+        "id": "k28",
+        "domain": "K3.0",
+        "question": "¿Por qué es una mala práctica usar contraseñas compartidas cortas frente a servicios SSH expuestos si no existe bloqueo activo?",
+        "options": [
+          "Herramientas automatizadas como **Hydra** ejecutan miles de intentos de diccionario por minuto contra cuentas comunes",
+          "SSH envía la contraseña sin cifrar",
+          "SSH utiliza UDP sin estado",
+          "Los switches prohíben SSH con clave larga"
+        ],
+        "answer": 0,
+        "explanation": "SSH cifra el canal pero no impide intentos repetidos salvo que intervenga Fail2ban o autenticación exclusivamente por llave."
+      },
+      {
+        "id": "k29",
+        "domain": "K3.0",
+        "question": "¿Qué flags de Hydra especifican respectivamente un usuario único, un archivo de contraseñas y el límite de hilos paralelos?",
+        "options": [
+          "`-l usuario`, `-P diccionario.txt` y `-t <hilos>`",
+          "`-u`, `-p`, `-k`",
+          "`-s`, `-w`, `-z`",
+          "`-a`, `-b`, `-c`"
+        ],
+        "answer": 0,
+        "explanation": "Minúscula (`-l` / `-p`) indica valor literal único; mayúscula (`-L` / `-P`) indica ruta a archivo de lista."
+      },
+      {
+        "id": "k30",
+        "domain": "K3.0",
+        "question": "¿Cómo protege **Fail2ban** un demonio SSH frente a diccionarios automatizados?",
+        "options": [
+          "Analiza patrones de fallo de login en logs y bloquea dinámicamente la IP atacante en el firewall (`iptables`/`nftables`/`ufw`)",
+          "Cifra el disco duro entero",
+          "Borra el binario `sshd`",
+          "Cambia el hostname del servidor"
+        ],
+        "answer": 0,
+        "explanation": "Al superar `maxretry` intentos dentro de `findtime`, banea temporal o permanentemente la IP atacante."
+      },
+      {
+        "id": "k31",
+        "domain": "K3.0",
+        "question": "¿Qué parámetro en `/etc/ssh/sshd_config` anula definitivamente los ataques de fuerza bruta de contraseña?",
+        "options": [
+          "`PasswordAuthentication no` combinado con autenticación `PubkeyAuthentication yes`",
+          "`PermitRootLogin yes`",
+          "`UseDNS yes`",
+          "`Port 23`"
+        ],
+        "answer": 0,
+        "explanation": "Las llaves asimétricas Ed25519/RSA impiden el acceso por diccionario de contraseñas."
+      },
+      {
+        "id": "k32",
+        "domain": "K3.0",
+        "question": "¿Qué comando en un servidor Linux permite auditar de inmediato todos los parámetros efectivos compilados de `sshd_config`?",
+        "options": [
+          "`sshd -T`",
+          "`nmap localhost`",
+          "`parted -l`",
+          "`ip route`"
+        ],
+        "answer": 0,
+        "explanation": "`sshd -T` imprime la configuración real evaluada incluyendo archivos incluidos en `sshd_config.d/`."
+      },
+      {
+        "id": "k33",
+        "domain": "K4.0",
+        "question": "¿Qué logra el comando `ssh -N -D 1080 auditor@10.0.0.5` en una evaluación de segmentación?",
+        "options": [
+          "Crea un túnel proxy **SOCKS5** local en el puerto 1080 para rutear herramientas a través del host bastión hacia redes internas",
+          "Abre una sesión Telnet en claro",
+          "Ejecuta un reboot remoto",
+          "Borra la clave SSH remota"
+        ],
+        "answer": 0,
+        "explanation": "Es la técnica estándar de pivoting SSH dinámico combinada con `proxychains4`."
+      },
+      {
+        "id": "k34",
+        "domain": "K4.0",
+        "question": "¿Cuándo prefiere un auditor emplear **Local Port Forwarding** (`ssh -L 8443:172.16.10.20:443 bastion`) frente a Dynamic `-D`?",
+        "options": [
+          "Cuando necesita exponer puntualmente un puerto/servicio interno específico hacia un puerto local para acceder directo con navegador o curl sin proxychains",
+          "Para descubrir puertos UDP masivamente",
+          "Para apagar el firewall del bastión",
+          "Para capturar tramas CDP"
+        ],
+        "answer": 0,
+        "explanation": "`-L` mapea un destino fijo (`target:port`) directamente a un socket TCP local."
+      },
+      {
+        "id": "k35",
+        "domain": "K4.0",
+        "question": "¿Para qué se utiliza `socat TCP-LISTEN:9000,fork TCP:172.16.20.5:80` en un pivote Linux sin cliente SSH saliente?",
+        "options": [
+          "Actúa como relé TCP ligero que reenvía toda conexión entrante al puerto 9000 hacia el servicio web interno",
+          "Como editor de particiones GPT",
+          "Como analizador de archivos PCAP",
+          "Como gestor de políticas SELinux"
+        ],
+        "answer": 0,
+        "explanation": "`socat` resuelve pivotes puntuales TCP/UDP cuando no se dispone de túnel SSH completo."
+      },
+      {
+        "id": "k36",
+        "domain": "K4.0",
+        "question": "¿Qué filtro de visualización Wireshark / `tshark` aísla exclusivamente los intentos iniciales TCP SYN sin ACK para localizar port scans?",
+        "options": [
+          "`tcp.flags.syn == 1 && tcp.flags.ack == 0`",
+          "`udp.port == 53`",
+          "`arp.opcode == 1`",
+          "`icmp.type == 0`"
+        ],
+        "answer": 0,
+        "explanation": "Permite identificar rápido qué IP origen está barriendo miles de puertos distintos."
+      },
+      {
+        "id": "k37",
+        "domain": "K4.0",
+        "question": "¿Qué comando `tshark` reconstruye en texto ASCII la conversación de una sesión TCP capturada en un archivo `.pcap`?",
+        "options": [
+          "`tshark -r archivo.pcap -q -z follow,tcp,ascii,0`",
+          "`tshark -i any -c 10`",
+          "`tcpdump -D`",
+          "`gobuster -r archivo.pcap`"
+        ],
+        "answer": 0,
+        "explanation": "Imprime el payload reensamblado de extremo a extremo (útil para evidenciar Telnet, HTTP o FTP sin cifrar)."
+      },
+      {
+        "id": "k38",
+        "domain": "K4.0",
+        "question": "¿En qué archivo registra **Suricata IDS** eventos estructurados JSON (alertas, DNS, HTTP, TLS) listos para SIEM?",
+        "options": [
+          "`/var/log/suricata/eve.json`",
+          "`/etc/passwd`",
+          "`/var/log/boot.log`",
+          "`/etc/fstab`"
+        ],
+        "answer": 0,
+        "explanation": "`eve.json` es el formato extensible estándar de Suricata para ingestión automatizada y consultas con `jq`."
+      },
+      {
+        "id": "k39",
+        "domain": "K4.0",
+        "question": "¿Qué función cumple el número `sid` dentro de una regla personalizada de Suricata (ej. `sid:1000101;`)?",
+        "options": [
+          "Identificador único de firma (Signature ID); los IDs >= 1,000,000 se reservan para reglas locales personalizadas",
+          "Puerto TCP de destino",
+          "Dirección IP del atacante",
+          "Cantidad de paquetes a descartar"
+        ],
+        "answer": 0,
+        "explanation": "Todo `sid` debe ser único en todo el conjunto de reglas cargadas para que `suricata -T` valide sin conflicto."
+      },
+      {
+        "id": "k40",
+        "domain": "K4.0",
+        "question": "¿Cuál es la diferencia arquitectónica clave entre **Suricata en modo IDS** y **Suricata en modo IPS**?",
+        "options": [
+          "En IDS inspecciona tráfico reflejado (SPAN/tap) y solo genera alertas; en IPS opera inline pudiendo descartar (`drop`) el tráfico ofensivo",
+          "IDS cifra el tráfico",
+          "IPS solo funciona sin red",
+          "No existe diferencia alguna"
+        ],
+        "answer": 0,
+        "explanation": "El modo IPS protege activamente bloqueando ataques inline, pero exige diseño de alta disponibilidad/bypass para no cortar producción."
+      }
+    ]
   }
 }

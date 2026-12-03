@@ -1,0 +1,115 @@
+{
+  "slug": "sec-31-storm-control-pvlan-y-racl",
+  "order": 31,
+  "module": "sec-m3-capa2",
+  "title": "Switch L2 Avanzado: Storm-Control, Port-Security Sticky y RACL VLAN",
+  "level": "intermedio",
+  "duration": 35,
+  "summary": "Mitiga tormentas de broadcast/multicast en puertos de acceso mediante `storm-control`, bloquea MAC flooding y restringe acceso inter-VLAN con Router ACL.",
+  "examTopics": [
+    "Storm-Control",
+    "Port-Security",
+    "RACL"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "cisco",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "R-CORE",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -80
+    },
+    {
+      "name": "SW-ACC",
+      "template": "vios-l2",
+      "x": 0,
+      "y": 60
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": -150,
+      "y": 160
+    },
+    {
+      "name": "PC2",
+      "template": "vpcs",
+      "x": 150,
+      "y": 160
+    }
+  ],
+  "links": [
+    {
+      "a": "R-CORE",
+      "aPort": 0,
+      "b": "SW-ACC",
+      "bPort": 0
+    },
+    {
+      "a": "SW-ACC",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    },
+    {
+      "a": "SW-ACC",
+      "aPort": 2,
+      "b": "PC2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R-CORE",
+      "interface": "Gi0/0.10",
+      "ip": "10.30.10.1/24"
+    },
+    {
+      "device": "R-CORE",
+      "interface": "Gi0/0.20",
+      "ip": "10.30.20.1/24"
+    },
+    {
+      "device": "PC1",
+      "interface": "eth0",
+      "ip": "10.30.10.10/24",
+      "gateway": "10.30.10.1"
+    },
+    {
+      "device": "PC2",
+      "interface": "eth0",
+      "ip": "10.30.20.10/24",
+      "gateway": "10.30.20.1"
+    }
+  ],
+  "tasks": [
+    "Configura Gi0/1 y Gi0/2 en SW-ACC en VLAN 10 y VLAN 20 con `switchport port-security`, `maximum 2`, `mac-address sticky` y `violation restrict`.",
+    "Aplica `storm-control broadcast level 10.00` y `storm-control multicast level 15.00` en ambos puertos de acceso.",
+    "Configura Router-on-a-Stick en R-CORE y una ACL `ACL-ISOLATE-20` bloqueando VLAN 20 hacia VLAN 10 mientras permite tráfico hacia cualquier otro destino."
+  ],
+  "checks": [
+    {
+      "device": "SW-ACC",
+      "command": "show running-config interface GigabitEthernet0/1",
+      "contains": [
+        "storm-control broadcast level 10.00",
+        "port-security"
+      ],
+      "points": 50
+    },
+    {
+      "device": "R-CORE",
+      "command": "show access-lists ACL-ISOLATE-20",
+      "contains": [
+        "deny",
+        "10.30.20.0",
+        "10.30.10.0"
+      ],
+      "points": 50
+    }
+  ]
+}

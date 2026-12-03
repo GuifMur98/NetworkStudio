@@ -1,0 +1,116 @@
+{
+  "slug": "sec-32-forense-ataques-wireshark-hardening",
+  "order": 32,
+  "module": "sec-m7-integrador",
+  "title": "Forense & Contención Integradora: Análisis PCAP y Hardening Total",
+  "level": "avanzado",
+  "duration": 50,
+  "summary": "Audita una red híbrida Cisco + FortiGate desde una estación Ubuntu/Kali, detecta exposición en texto claro con tshark y aplica contención Blue Team completa.",
+  "examTopics": [
+    "Forense-PCAP",
+    "Hardening",
+    "Blue-Team"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "cisco",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "FGT1",
+      "template": "fortigate",
+      "x": 0,
+      "y": -90
+    },
+    {
+      "name": "R-LAN",
+      "template": "vios-l3",
+      "x": -180,
+      "y": 20
+    },
+    {
+      "name": "SW-CORE",
+      "template": "vios-l2",
+      "x": 0,
+      "y": 60
+    },
+    {
+      "name": "AUDIT-LINUX",
+      "template": "ubuntu-wireless-24-04-202604",
+      "x": 180,
+      "y": 100
+    }
+  ],
+  "links": [
+    {
+      "a": "FGT1",
+      "aPort": 0,
+      "b": "SW-CORE",
+      "bPort": 0
+    },
+    {
+      "a": "R-LAN",
+      "aPort": 0,
+      "b": "SW-CORE",
+      "bPort": 1
+    },
+    {
+      "a": "AUDIT-LINUX",
+      "aPort": 0,
+      "b": "SW-CORE",
+      "bPort": 2
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FGT1",
+      "interface": "port1",
+      "ip": "10.77.0.1/24"
+    },
+    {
+      "device": "R-LAN",
+      "interface": "Gi0/0",
+      "ip": "10.77.0.2/24"
+    },
+    {
+      "device": "AUDIT-LINUX",
+      "interface": "ens3",
+      "ip": "10.77.0.50/24",
+      "gateway": "10.77.0.1"
+    }
+  ],
+  "tasks": [
+    "Hardenea R-LAN deshabilitando Telnet (`transport input ssh` exclusivo en VTY), activando `no cdp run` y `ip ssh version 2`.",
+    "Hardenea FGT1 eliminando HTTP/Telnet en `port1` (`set allowaccess ping https ssh`).",
+    "Activa `ip dhcp snooping` e `ip arp inspection vlan 1` en SW-CORE.",
+    "Desde AUDIT-LINUX ejecuta una verificación `nmap -sV 10.77.0.1-2` confirmando cero puertos inseguros (TCP 23/80 cerrados)."
+  ],
+  "checks": [
+    {
+      "device": "R-LAN",
+      "command": "show running-config | section line vty",
+      "contains": [
+        "transport input ssh"
+      ],
+      "points": 35
+    },
+    {
+      "device": "FGT1",
+      "command": "show system interface port1",
+      "contains": [
+        "ping https ssh"
+      ],
+      "points": 35
+    },
+    {
+      "device": "SW-CORE",
+      "command": "show running-config | include dhcp snooping|arp inspection",
+      "contains": [
+        "ip dhcp snooping",
+        "ip arp inspection"
+      ],
+      "points": 30
+    }
+  ]
+}

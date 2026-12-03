@@ -1,0 +1,89 @@
+{
+  "slug": "kali-07-hydra-ssh-vs-fail2ban",
+  "order": 7,
+  "module": "kali-m2-ataque-defensa",
+  "title": "Fuerza Bruta SSH (Hydra) frente a Bloqueo Activo Fail2ban y Llaves SSH",
+  "level": "avanzado",
+  "duration": 45,
+  "summary": "Ejecuta una auditoría controlada de contraseña contra un servidor SSH y despliega Fail2ban + deshabilitación de PasswordAuthentication.",
+  "examTopics": [
+    "Hydra",
+    "Fail2ban",
+    "SSH-Hardening"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu"
+  },
+  "devices": [
+    {
+      "name": "KALI-AUD",
+      "template": "ubuntu-wireless-24-04-202604",
+      "x": -160,
+      "y": 0
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "SSH-SRV",
+      "template": "noble-linux",
+      "x": 160,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "KALI-AUD",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 0
+    },
+    {
+      "a": "SSH-SRV",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "KALI-AUD",
+      "interface": "ens3",
+      "ip": "10.88.2.50/24"
+    },
+    {
+      "device": "SSH-SRV",
+      "interface": "ens3",
+      "ip": "10.88.2.20/24"
+    }
+  ],
+  "tasks": [
+    "En SSH-SRV instala y activa `fail2ban` con cárcel `[sshd]` configurada a `maxretry = 3`.",
+    "Aplica endurecimiento en `/etc/ssh/sshd_config` deshabilitando `PermitRootLogin no`.",
+    "Valida desde KALI-AUD el baneo automático y verifica `fail2ban-client status sshd` en SSH-SRV."
+  ],
+  "checks": [
+    {
+      "device": "SSH-SRV",
+      "command": "sudo fail2ban-client status sshd",
+      "contains": [
+        "sshd",
+        "Currently banned"
+      ],
+      "points": 50
+    },
+    {
+      "device": "SSH-SRV",
+      "command": "sudo sshd -T | grep -E 'permitrootlogin|maxauthtries'",
+      "contains": [
+        "permitrootlogin no"
+      ],
+      "points": 50
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "slug": "lab-46-ipv6-first-hop-security",
+  "order": 46,
+  "module": "m05-seguridad",
+  "title": "IPv6 First-Hop Security: RA Guard y DHCPv6 Guard",
+  "level": "Intermedio",
+  "duration": 40,
+  "summary": "Protege el acceso IPv6 en switch Cisco L2 desplegando políticas RA Guard y DHCPv6 Guard contra Router Advertisements maliciosos.",
+  "examTopics": [
+    "5.3",
+    "5.7"
+  ],
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -120
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 0,
+      "y": 20
+    },
+    {
+      "name": "HOST1",
+      "template": "noble-linux",
+      "x": 0,
+      "y": 150
+    }
+  ],
+  "links": [
+    {
+      "a": "SW1",
+      "aPort": 0,
+      "b": "R1",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 1,
+      "b": "HOST1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "2001:db8:10::1/64",
+      "gateway": "—"
+    },
+    {
+      "device": "HOST1",
+      "interface": "eth0",
+      "ip": "2001:db8:10::10/64 (SLAAC)",
+      "gateway": "2001:db8:10::1"
+    }
+  ],
+  "tasks": [
+    "Habilitar ipv6 unicast-routing en R1 y configurar 2001:db8:10::1/64 en Gi0/0.",
+    "Crear en SW1 las políticas ipv6 nd raguard HOST-ROLE (host) y ROUTER-ROLE (router), aplicándolas en Gi0/1 y Gi0/0.",
+    "Verificar el estado mediante 'show ipv6 nd raguard policy'."
+  ],
+  "checks": [
+    {
+      "device": "SW1",
+      "command": "show ipv6 nd raguard policy",
+      "contains": [
+        "HOST-ROLE",
+        "ROUTER-ROLE"
+      ],
+      "points": 60
+    },
+    {
+      "device": "R1",
+      "command": "show ipv6 interface brief",
+      "contains": [
+        "2001:DB8:10::1"
+      ],
+      "points": 40
+    }
+  ]
+}

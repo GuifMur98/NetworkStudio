@@ -1,0 +1,137 @@
+{
+  "slug": "fg-17-ssl-vpn-tunnel-y-web-portal",
+  "order": 17,
+  "module": "fg-m2-servicios-avanzado",
+  "title": "FortiGate SSL-VPN: Portal Web/Tunnel, Split-Tunneling y Políticas ssl.root",
+  "level": "intermedio",
+  "duration": 40,
+  "summary": "Implementa un portal SSL-VPN en puerto TCP/10443 con split-tunneling hacia la LAN interna, pool de direcciones VPN y autenticación local en FGT1.",
+  "examTopics": [
+    "SSL-VPN",
+    "Split-Tunnel",
+    "ssl.root"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "admin",
+    "pass": ""
+  },
+  "devices": [
+    {
+      "name": "FGT1",
+      "template": "fortigate",
+      "x": 0,
+      "y": -60
+    },
+    {
+      "name": "R-WAN",
+      "template": "vios-l3",
+      "x": -190,
+      "y": -60
+    },
+    {
+      "name": "REMOTE-HOST",
+      "template": "noble-linux",
+      "x": -190,
+      "y": 90
+    },
+    {
+      "name": "SRV-LAN",
+      "template": "vpcs",
+      "x": 180,
+      "y": 80
+    }
+  ],
+  "links": [
+    {
+      "a": "FGT1",
+      "aPort": 0,
+      "b": "R-WAN",
+      "bPort": 0
+    },
+    {
+      "a": "R-WAN",
+      "aPort": 1,
+      "b": "REMOTE-HOST",
+      "bPort": 0
+    },
+    {
+      "a": "FGT1",
+      "aPort": 1,
+      "b": "SRV-LAN",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FGT1",
+      "interface": "port1 (WAN)",
+      "ip": "203.0.113.2/30"
+    },
+    {
+      "device": "FGT1",
+      "interface": "port2 (LAN)",
+      "ip": "172.16.10.1/24"
+    },
+    {
+      "device": "R-WAN",
+      "interface": "Gi0/0",
+      "ip": "203.0.113.1/30"
+    },
+    {
+      "device": "R-WAN",
+      "interface": "Gi0/1",
+      "ip": "198.51.100.1/24"
+    },
+    {
+      "device": "REMOTE-HOST",
+      "interface": "ens3",
+      "ip": "198.51.100.50/24",
+      "gateway": "198.51.100.1"
+    },
+    {
+      "device": "SRV-LAN",
+      "interface": "eth0",
+      "ip": "172.16.10.10/24",
+      "gateway": "172.16.10.1"
+    }
+  ],
+  "tasks": [
+    "Configura las interfaces WAN (port1) y LAN (port2) en FGT1 más ruta por defecto hacia 203.0.113.1.",
+    "Crea el usuario local `vpnuser1` y el grupo `GRP-SSLVPN`.",
+    "Crea el objeto de dirección `LAN-172` (172.16.10.0/24) y habilita el portal `tunnel-split` con split-tunneling hacia `LAN-172`.",
+    "Configura `vpn ssl settings` en el puerto 10443 escuchando en `port1` y asignando `authentication-rule` a `GRP-SSLVPN`.",
+    "Crea la política de firewall `ssl.root -> port2` para el grupo `GRP-SSLVPN`."
+  ],
+  "checks": [
+    {
+      "device": "FGT1",
+      "command": "show vpn ssl settings",
+      "contains": [
+        "10443",
+        "port1",
+        "GRP-SSLVPN"
+      ],
+      "points": 40
+    },
+    {
+      "device": "FGT1",
+      "command": "show vpn ssl web portal tunnel-split",
+      "contains": [
+        "tunnel-mode enable",
+        "split-tunneling enable"
+      ],
+      "points": 30
+    },
+    {
+      "device": "FGT1",
+      "command": "show firewall policy",
+      "contains": [
+        "ssl.root",
+        "port2",
+        "GRP-SSLVPN"
+      ],
+      "points": 30
+    }
+  ]
+}

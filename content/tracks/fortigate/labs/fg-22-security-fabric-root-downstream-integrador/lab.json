@@ -1,0 +1,116 @@
+{
+  "slug": "fg-22-security-fabric-root-downstream-integrador",
+  "order": 22,
+  "module": "fg-m3-ha-troubleshooting",
+  "title": "Security Fabric Integrador: Root FGT, Downstream FGT y FortiAnalyzer",
+  "level": "avanzado",
+  "duration": 50,
+  "summary": "Unifica FGT-ROOT, FGT-BRANCH y FAZ1 bajo un dominio Fortinet Security Fabric (CSF) compartido con telemetría activa.",
+  "examTopics": [
+    "Security-Fabric",
+    "CSF",
+    "Root-Downstream"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "admin",
+    "pass": ""
+  },
+  "devices": [
+    {
+      "name": "FGT-ROOT",
+      "template": "fortigate",
+      "x": 0,
+      "y": -80
+    },
+    {
+      "name": "FAZ1",
+      "template": "fortianalyzer",
+      "x": 200,
+      "y": -80
+    },
+    {
+      "name": "FGT-BRANCH",
+      "template": "fortigate",
+      "x": -180,
+      "y": 80
+    },
+    {
+      "name": "SW-CORE",
+      "template": "vios-l2",
+      "x": 0,
+      "y": 80
+    }
+  ],
+  "links": [
+    {
+      "a": "FGT-ROOT",
+      "aPort": 0,
+      "b": "SW-CORE",
+      "bPort": 0
+    },
+    {
+      "a": "FAZ1",
+      "aPort": 0,
+      "b": "SW-CORE",
+      "bPort": 1
+    },
+    {
+      "a": "FGT-BRANCH",
+      "aPort": 0,
+      "b": "SW-CORE",
+      "bPort": 2
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FGT-ROOT",
+      "interface": "port1",
+      "ip": "10.100.0.1/24"
+    },
+    {
+      "device": "FAZ1",
+      "interface": "port1",
+      "ip": "10.100.0.20/24"
+    },
+    {
+      "device": "FGT-BRANCH",
+      "interface": "port1",
+      "ip": "10.100.0.2/24"
+    }
+  ],
+  "tasks": [
+    "Habilita `allowaccess ping https ssh fabric` en port1 de FGT-ROOT y FGT-BRANCH.",
+    "Registra ambos firewalls en FAZ1 (`10.100.0.20`) dentro de `config log fortianalyzer setting`.",
+    "Configura `config system csf` en FGT-ROOT como grupo `FABRIC-CORP` (`upstream` vacío = Root).",
+    "Configura `config system csf` en FGT-BRANCH apuntando a `set upstream 10.100.0.1`."
+  ],
+  "checks": [
+    {
+      "device": "FGT-ROOT",
+      "command": "show system csf",
+      "contains": [
+        "enable",
+        "FABRIC-CORP"
+      ],
+      "points": 35
+    },
+    {
+      "device": "FGT-BRANCH",
+      "command": "show system csf",
+      "contains": [
+        "enable",
+        "10.100.0.1"
+      ],
+      "points": 35
+    },
+    {
+      "device": "FGT-ROOT",
+      "command": "show log fortianalyzer setting",
+      "contains": [
+        "10.100.0.20"
+      ],
+      "points": 30
+    }
+  ]
+}

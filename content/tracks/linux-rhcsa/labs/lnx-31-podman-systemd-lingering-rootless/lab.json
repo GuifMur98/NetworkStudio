@@ -1,0 +1,79 @@
+{
+  "slug": "lnx-31-podman-systemd-lingering-rootless",
+  "order": 31,
+  "module": "lnx-m2-rhcsa",
+  "title": "Podman Rootless + Systemd User Service y Lingering Persistente",
+  "level": "avanzado",
+  "duration": 45,
+  "summary": "Crea un contenedor Nginx rootless bajo un usuario no privilegiado con volumen persistente y servicio systemd `--user` gestionado con `enable-linger`.",
+  "examTopics": [
+    "Podman",
+    "Systemd-User",
+    "Lingering"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu"
+  },
+  "devices": [
+    {
+      "name": "LNX-POD",
+      "template": "noble-linux",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 180,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "LNX-POD",
+      "aPort": 0,
+      "b": "SW1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "LNX-POD",
+      "interface": "ens3",
+      "ip": "10.60.1.31/24"
+    }
+  ],
+  "tasks": [
+    "Habilita `sudo loginctl enable-linger ubuntu` para permitir servicios en segundo plano sin login.",
+    "Prepara `~/web_root/index.html` y lanza un contenedor `nginx-rootless` mapeando `-p 8090:80`.",
+    "Genera el unit file `container-nginx-rootless.service` en `~/.config/systemd/user/`, recarga systemd user y habilítalo."
+  ],
+  "checks": [
+    {
+      "device": "LNX-POD",
+      "command": "loginctl show-user ubuntu | grep Linger",
+      "contains": [
+        "Linger=yes"
+      ],
+      "points": 35
+    },
+    {
+      "device": "LNX-POD",
+      "command": "ls ~/.config/systemd/user",
+      "contains": [
+        "container-nginx-rootless.service"
+      ],
+      "points": 35
+    },
+    {
+      "device": "LNX-POD",
+      "command": "podman ps",
+      "contains": [
+        "nginx-rootless"
+      ],
+      "points": 30
+    }
+  ]
+}

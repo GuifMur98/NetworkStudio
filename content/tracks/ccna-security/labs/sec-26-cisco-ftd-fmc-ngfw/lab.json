@@ -1,0 +1,112 @@
+{
+  "slug": "sec-26-cisco-ftd-fmc-ngfw",
+  "order": 26,
+  "module": "sec-m4-firewalls",
+  "title": "Cisco FTD + FMC: Registro sftunnel, Zonas NGFW y Despliegue de Políticas",
+  "level": "avanzado",
+  "duration": 55,
+  "summary": "Despliega Cisco Firepower Threat Defense (FTD) junto a Firepower Management Center (FMC), configura direccionamiento de gestión e integra el sensor vía TCP/8305.",
+  "examTopics": [
+    "FTD",
+    "FMC",
+    "NGFW"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "admin",
+    "pass": "Admin123!"
+  },
+  "devices": [
+    {
+      "name": "FMC1",
+      "template": "cisco-fmc-6-7-0-65",
+      "x": -180,
+      "y": -60
+    },
+    {
+      "name": "FTD1",
+      "template": "cisco-ftd-7-3-1-19",
+      "x": 120,
+      "y": -60
+    },
+    {
+      "name": "SW-MGMT",
+      "template": "vios-l2",
+      "x": -30,
+      "y": 80
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": 160,
+      "y": 140
+    }
+  ],
+  "links": [
+    {
+      "a": "FMC1",
+      "aPort": 0,
+      "b": "SW-MGMT",
+      "bPort": 0
+    },
+    {
+      "a": "FTD1",
+      "aPort": 0,
+      "b": "SW-MGMT",
+      "bPort": 1
+    },
+    {
+      "a": "FTD1",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FMC1",
+      "interface": "eth0 (Management)",
+      "ip": "10.10.0.20/24"
+    },
+    {
+      "device": "FTD1",
+      "interface": "Management0/0",
+      "ip": "10.10.0.10/24"
+    },
+    {
+      "device": "FTD1",
+      "interface": "Gi0/0 (Inside)",
+      "ip": "192.168.100.1/24"
+    },
+    {
+      "device": "PC1",
+      "interface": "eth0",
+      "ip": "192.168.100.10/24",
+      "gateway": "192.168.100.1"
+    }
+  ],
+  "tasks": [
+    "Completa el asistente inicial en FTD1 asignando IP de gestión 10.10.0.10/24 y manager 10.10.0.20.",
+    "Configura Management eth0 de FMC1 en 10.10.0.20/24.",
+    "Ejecuta `configure manager add 10.10.0.20 LabKey2026` en clish de FTD1.",
+    "En la consola web de FMC1, registra FTD1 y verifica `show managers` en estado Completed."
+  ],
+  "checks": [
+    {
+      "device": "FTD1",
+      "command": "show network",
+      "contains": [
+        "10.10.0.10"
+      ],
+      "points": 50
+    },
+    {
+      "device": "FTD1",
+      "command": "show managers",
+      "contains": [
+        "10.10.0.20"
+      ],
+      "points": 50
+    }
+  ]
+}

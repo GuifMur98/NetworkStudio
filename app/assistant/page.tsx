@@ -155,6 +155,25 @@ export default function AssistantPage() {
       .then((r) => r.json())
       .then((d) => applyDiscoveryResponse(d))
       .catch(() => {});
+
+    fetch("/api/assistant?sessionId=main-assistant")
+      .then((r) => r.json())
+      .then((d) => {
+        if (Array.isArray(d.messages) && d.messages.length > 0) {
+          setMessages(
+            d.messages.map((m: any) => ({
+              role: m.role === "user" ? "user" : "assistant",
+              content: m.content,
+              time: m.created_at
+                ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+                : "Prev",
+              provider: m.provider || undefined,
+              model: m.model || undefined,
+            }))
+          );
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const handleSaveBrain = async () => {
@@ -208,6 +227,7 @@ export default function AssistantPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: text,
+          sessionId: "main-assistant",
           stream: true,
           conversationHistory: historySnapshot,
         }),
@@ -374,15 +394,16 @@ export default function AssistantPage() {
           </button>
 
           <button
-            onClick={() =>
+            onClick={() => {
+              fetch("/api/assistant?sessionId=main-assistant", { method: "DELETE" }).catch(() => {});
               setMessages([
                 {
                   role: "assistant",
                   content: "Conversación reiniciada. ¿En qué tema de redes te gustaría profundizar?",
                   time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
                 },
-              ])
-            }
+              ]);
+            }}
             className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-[#05080f] px-3.5 py-2 text-xs font-semibold text-slate-300 hover:text-white transition"
           >
             <RotateCcw className="h-3.5 w-3.5" />
