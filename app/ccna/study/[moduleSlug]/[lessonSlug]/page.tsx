@@ -1,7 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import {
   Compass,
   Clock,
@@ -15,6 +13,9 @@ import {
 import { getLesson, getAllModules, getLab } from "@/lib/content";
 import { AudioPlayer } from "@/components/AudioPlayer";
 import { QuizWidget } from "@/components/QuizWidget";
+import { MarkdownRenderer } from "@/components/MarkdownRenderer";
+import { LessonOutlineClient } from "@/components/LessonOutlineClient";
+import { extractMarkdownHeadings } from "@/lib/markdown-toc";
 
 interface Props {
   params: Promise<{
@@ -45,9 +46,10 @@ export default async function LessonPage({ params }: Props) {
 
   // Lab asociado
   const associatedLab = lesson.meta.lab ? getLab(lesson.meta.lab) : null;
+  const headings = extractMarkdownHeadings(lesson.content);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
       {/* Breadcrumbs */}
       <nav className="flex items-center gap-2 text-xs text-slate-500 font-mono">
         <Link href="/" className="hover:text-signal transition">
@@ -147,12 +149,13 @@ export default async function LessonPage({ params }: Props) {
         </div>
       )}
 
-      {/* Contenido Markdown técnico */}
-      <article className="noc-panel rounded-2xl p-6 sm:p-8 prose max-w-none">
-        <ReactMarkdown remarkPlugins={[remarkGfm]}>
-          {lesson.content}
-        </ReactMarkdown>
-      </article>
+      {/* Contenido Markdown técnico + Índice Lateral TOC */}
+      <div className="flex flex-col xl:flex-row gap-6 items-start">
+        <article className="noc-panel rounded-2xl p-6 sm:p-8 flex-1 min-w-0 w-full">
+          <MarkdownRenderer content={lesson.content} />
+        </article>
+        <LessonOutlineClient headings={headings} title="En esta lección" />
+      </div>
 
       {/* Quiz interactivo al final de la lección */}
       {lesson.meta.quiz && lesson.meta.quiz.length > 0 && (

@@ -1,10 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { Bot, Send, Sparkles, X, Cpu } from "lucide-react";
 import type { LabAddressing } from "@/lib/content";
+import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 
 interface DrawerMessage {
   role: "user" | "assistant";
@@ -229,8 +228,8 @@ export function LabTutorDrawer({
               <p className="whitespace-pre-wrap">{m.content}</p>
             ) : (
               <div className="space-y-2">
-                <article className="prose max-w-none text-xs">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown>
+                <article className="text-xs">
+                  <MarkdownRenderer content={m.content} />
                 </article>
                 {m.provider && (
                   <div className="flex items-center gap-1 pt-1 border-t border-slate-800/80 font-mono text-[10px] text-slate-500">

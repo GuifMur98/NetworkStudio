@@ -4,7 +4,7 @@ import { CCNAClientView } from "./CCNAClientView";
 export const metadata = {
   title: "Ruta Oficial Cisco CCNA 200-301 v1.1 | NetworkStudio",
   description:
-    "Ruta completa CCNA: Estudio guiado de 33 temas teóricos con audio y quizzes, y 28 laboratorios prácticos ejecutados en GNS3.",
+    "Ruta completa CCNA 200-301: Estudio guiado de 51 lecciones teóricas con audio y quizzes, y 47 laboratorios prácticos ejecutados en GNS3.",
 };
 
 export const dynamic = "force-dynamic";

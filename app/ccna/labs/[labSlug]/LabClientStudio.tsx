@@ -2,8 +2,6 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import {
   Play,
   Square,
@@ -25,12 +23,15 @@ import {
   Activity,
   Wand2,
   Bot,
+  Columns2,
+  Rows2,
 } from "lucide-react";
 import { Lab } from "@/lib/content";
 import { TopologyViewer, ActiveDeviceInfo, ActiveLinkInfo } from "@/components/TopologyViewer";
 import { ConsoleTerminalModal, ConsoleTarget } from "@/components/ConsoleTerminalModal";
 import { PacketCapturePanel, CaptureTarget } from "@/components/PacketCapturePanel";
 import { LabTutorDrawer } from "@/components/LabTutorDrawer";
+import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 
 interface Props {
   lab: Lab;
@@ -95,6 +96,7 @@ export function LabClientStudio({
   const [showSolution, setShowSolution] = useState(false);
   const [completedTasks, setCompletedTasks] = useState<Record<number, boolean>>({});
   const [activeTab, setActiveTab] = useState<"guide" | "eval" | "solution">("guide");
+  const [splitView, setSplitView] = useState(true);
   const [copiedPort, setCopiedPort] = useState<number | null>(null);
   const [preflight, setPreflight] = useState<{
     online: boolean;
@@ -437,7 +439,7 @@ export function LabClientStudio({
   const hasRunningNodes = !!deployedProject?.devices?.some((d) => d.status === "started");
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+    <div className={`mx-auto px-4 py-7 sm:px-6 lg:px-8 space-y-6 ${splitView ? "max-w-[1580px]" : "max-w-7xl"}`}>
       {/* Breadcrumbs */}
       <nav className="flex items-center gap-2 text-xs text-slate-500 font-mono">
         <Link href="/" className="hover:text-signal transition">
@@ -699,8 +701,22 @@ export function LabClientStudio({
         )}
       </div>
 
-      {/* Visor SVG de Topología */}
-      <TopologyViewer
+      {/* Split-View vs Stacked Layout Container */}
+      <div className={splitView ? "grid grid-cols-1 xl:grid-cols-12 gap-6 items-start" : "space-y-6"}>
+        {/* Left Pane: Visor SVG de Topología + Inspector PCAP */}
+        <div className={splitView ? "xl:col-span-6 xl:sticky xl:top-16 space-y-4" : "space-y-4"}>
+          <div className="flex items-center justify-end xl:flex">
+            <button
+              type="button"
+              onClick={() => setSplitView((v) => !v)}
+              className="hidden xl:inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-[#070c16] px-2.5 py-1 font-mono text-[11px] text-slate-300 hover:border-signal hover:text-signal transition"
+              title={splitView ? "Cambiar a vista apilada (topología ancha)" : "Cambiar a vista dividida Dual-Pane"}
+            >
+              {splitView ? <Rows2 className="h-3.5 w-3.5 text-signal" /> : <Columns2 className="h-3.5 w-3.5 text-signal" />}
+              <span>{splitView ? "Vista Apilada" : "Vista Dual-Pane"}</span>
+            </button>
+          </div>
+          <TopologyViewer
         devices={lab.devices}
         links={lab.links}
         addressing={lab.addressing}
@@ -730,7 +746,10 @@ export function LabClientStudio({
         onStopCapture={handleStopCapture}
         onClose={() => setCaptureTarget(null)}
       />
+        </div>
 
+        {/* Right Pane: Guía / Evaluación / Solución */}
+        <div className={splitView ? "xl:col-span-6 space-y-5 min-w-0" : "space-y-6"}>
       {/* Tab bar inferior: Guía / Evaluación / Solución */}
       <div className="flex border-b border-ink-800 text-xs font-semibold">
         <button
@@ -816,10 +835,8 @@ export function LabClientStudio({
           </div>
 
           {/* Guía Markdown */}
-          <article className="noc-panel rounded-2xl p-6 sm:p-8 prose max-w-none">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-              {lab.guide}
-            </ReactMarkdown>
+          <article className="noc-panel rounded-2xl p-6 sm:p-8">
+            <MarkdownRenderer content={lab.guide} />
           </article>
         </div>
       )}
@@ -1000,10 +1017,8 @@ export function LabClientStudio({
           </div>
 
           {showSolution ? (
-            <article className="noc-panel rounded-2xl p-6 sm:p-8 prose max-w-none">
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                {lab.solution}
-              </ReactMarkdown>
+            <article className="noc-panel rounded-2xl p-6 sm:p-8">
+              <MarkdownRenderer content={lab.solution} />
             </article>
           ) : (
             <div className="rounded-xl border border-dashed border-ink-800 p-8 text-center text-xs text-slate-500">
@@ -1012,6 +1027,8 @@ export function LabClientStudio({
           )}
         </div>
       )}
+        </div>
+      </div>
 
       {/* Footer de navegación de laboratorios */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-ink-800 text-xs">

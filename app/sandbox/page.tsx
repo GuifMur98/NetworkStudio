@@ -6,6 +6,8 @@ import {
   AlertTriangle,
   Bot,
   LayoutGrid,
+  PanelLeft,
+  PanelRight,
   Redo2,
   Undo2,
   Box,
@@ -172,7 +174,9 @@ export default function SandboxPage() {
   const [uploadEmulator, setUploadEmulator] = useState<"qemu" | "iou" | "dynamips">("qemu");
   const [uploadingImage, setUploadingImage] = useState(false);
 
-  // Undo/Redo & AI Topology Analyzer
+  // Undo/Redo & AI Topology Analyzer & IDE Docks
+  const [showLeftDock, setShowLeftDock] = useState(true);
+  const [showRightDock, setShowRightDock] = useState(true);
   const [undoStack, setUndoStack] = useState<{ nodeId: string; x: number; y: number }[][]>([]);
   const [redoStack, setRedoStack] = useState<{ nodeId: string; x: number; y: number }[][]>([]);
   const [showLayoutMenu, setShowLayoutMenu] = useState(false);
@@ -1549,9 +1553,9 @@ export default function SandboxPage() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-[1640px] px-3 sm:px-5 py-4 space-y-3">
+    <div className="mx-auto w-full max-w-[1720px] xl:h-[calc(100vh-3.5rem)] xl:overflow-hidden flex flex-col px-3 sm:px-5 py-3 space-y-2.5">
       {/* Top Studio Header & Project Toolbar */}
-      <div className="noc-panel rounded-2xl p-3.5 sm:p-4 space-y-3">
+      <div className="noc-panel shrink-0 rounded-2xl p-3 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5 min-w-0">
             <div className="inline-flex items-center gap-2 rounded-xl border border-signal/35 bg-signal/10 px-3 py-1.5 font-mono text-xs font-bold text-signal">
@@ -1989,6 +1993,30 @@ export default function SandboxPage() {
             )}
             <button
               type="button"
+              onClick={() => setShowLeftDock((v) => !v)}
+              className={`hidden xl:inline-flex items-center gap-1 rounded-xl border px-2 py-1.5 text-xs font-mono transition ${
+                showLeftDock
+                  ? "border-signal/40 bg-signal/10 text-signal"
+                  : "border-slate-700 bg-[#05080f] text-slate-400 hover:text-white"
+              }`}
+              title={showLeftDock ? "Ocultar panel de equipos" : "Mostrar panel de equipos"}
+            >
+              <PanelLeft className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowRightDock((v) => !v)}
+              className={`hidden xl:inline-flex items-center gap-1 rounded-xl border px-2 py-1.5 text-xs font-mono transition ${
+                showRightDock
+                  ? "border-signal/40 bg-signal/10 text-signal"
+                  : "border-slate-700 bg-[#05080f] text-slate-400 hover:text-white"
+              }`}
+              title={showRightDock ? "Ocultar inspector lateral" : "Mostrar inspector lateral"}
+            >
+              <PanelRight className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
               onClick={() => loadCatalogAndProjects(activeProjectId || undefined)}
               disabled={!!busyAction}
               className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-[#05080f] px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-signal hover:text-signal transition"
@@ -2021,10 +2049,11 @@ export default function SandboxPage() {
         </div>
       )}
 
-      {/* Main 3-Pane Studio IDE */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
+      {/* Main 3-Pane Full-Viewport Studio IDE */}
+      <div className="flex-1 min-h-0 flex flex-col xl:flex-row gap-3">
         {/* LEFT DOCK: Image-Verified Templates */}
-        <div className="xl:col-span-3 noc-panel rounded-2xl p-3.5 space-y-3">
+        {showLeftDock && (
+          <div className="xl:w-72 2xl:w-80 shrink-0 xl:h-full noc-panel rounded-2xl p-3.5 flex flex-col gap-3 min-h-0">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-bold text-white">
               <Server className="h-4 w-4 text-signal" />
@@ -2050,21 +2079,21 @@ export default function SandboxPage() {
             />
           </div>
 
-          <div className="flex flex-wrap gap-1 text-[10px] font-mono">
+          <div className="flex items-center gap-1 text-[10px] font-mono">
             {(
               [
                 { id: "all", label: "Todos" },
                 { id: "router", label: "Routers" },
                 { id: "switch", label: "Switches" },
-                { id: "firewall", label: "Security" },
-                { id: "guest", label: "Hosts/NAT" },
+                { id: "firewall", label: "Sec" },
+                { id: "guest", label: "Hosts" },
               ] as const
             ).map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setCategoryFilter(tab.id)}
-                className={`rounded-lg px-2 py-1 transition ${
+                className={`rounded-lg px-1.5 py-1 transition whitespace-nowrap ${
                   categoryFilter === tab.id
                     ? "bg-signal text-ink-950 font-bold"
                     : "bg-[#05080f] text-slate-400 hover:text-white border border-slate-800"
@@ -2075,7 +2104,7 @@ export default function SandboxPage() {
             ))}
           </div>
 
-          <div className="max-h-[460px] overflow-y-auto space-y-1.5 pr-1">
+          <div className="max-h-[460px] xl:max-h-none xl:flex-1 xl:min-h-0 overflow-y-auto space-y-1.5 pr-1">
             {filteredCatalog.map((tpl) => (
               <div
                 key={tpl.templateId}
@@ -2192,10 +2221,11 @@ export default function SandboxPage() {
               </>
             )}
           </div>
-        </div>
+          </div>
+        )}
 
         {/* CENTER CANVAS */}
-        <div className="xl:col-span-6">
+        <div className="flex-1 min-w-0 xl:h-full flex flex-col min-h-0">
           <Gns3StudioCanvas
             nodes={nodes}
             links={links}
@@ -2264,7 +2294,8 @@ export default function SandboxPage() {
         </div>
 
         {/* RIGHT PANEL: Inspector + Consoles + Snapshots + Saved Topologies */}
-        <div className="xl:col-span-3 noc-panel rounded-2xl p-3.5 space-y-3">
+        {showRightDock && (
+          <div className="xl:w-80 2xl:w-[340px] shrink-0 xl:h-full xl:overflow-y-auto noc-panel rounded-2xl p-3.5 space-y-3">
           <div className="grid grid-cols-4 gap-1 rounded-xl border border-slate-800 bg-[#05080f] p-1 text-[10px] font-semibold">
             <button
               type="button"
@@ -2848,7 +2879,8 @@ export default function SandboxPage() {
               )}
             </div>
           )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Modal: Nuevo Proyecto GNS3 */}

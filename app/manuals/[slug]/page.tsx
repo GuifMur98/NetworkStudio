@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import rehypeHighlight from "rehype-highlight";
 import { Clock, ArrowLeft, ArrowRight, FileText } from "lucide-react";
 import { getManual, getAllManuals } from "@/lib/content";
+import { MarkdownRenderer } from "@/components/MarkdownRenderer";
+import { LessonOutlineClient } from "@/components/LessonOutlineClient";
+import { extractMarkdownHeadings } from "@/lib/markdown-toc";
 
 interface Props {
   params: Promise<{
@@ -31,9 +31,10 @@ export default async function ManualDetailPage({ params }: Props) {
     relatedManuals.length > 0
       ? relatedManuals
       : allManuals.filter((m) => m.slug !== slug).slice(0, 3);
+  const headings = extractMarkdownHeadings(manual.content);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
       {/* Back button */}
       <div className="flex items-center justify-between">
         <Link
@@ -66,12 +67,13 @@ export default async function ManualDetailPage({ params }: Props) {
         <p className="text-sm text-slate-300 leading-relaxed">{manual.description}</p>
       </div>
 
-      {/* Markdown Content */}
-      <article className="noc-panel rounded-2xl p-6 sm:p-8 prose max-w-none">
-        <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]}>
-          {manual.content}
-        </ReactMarkdown>
-      </article>
+      {/* Markdown Content + TOC */}
+      <div className="flex flex-col xl:flex-row gap-6 items-start">
+        <article className="noc-panel rounded-2xl p-6 sm:p-8 flex-1 min-w-0 w-full">
+          <MarkdownRenderer content={manual.content} highlight />
+        </article>
+        <LessonOutlineClient headings={headings} title="Contenido del Manual" />
+      </div>
 
       {/* Prev / Next Navigation */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 text-xs">

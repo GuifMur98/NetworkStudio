@@ -2,6 +2,15 @@
 
 Todos los cambios notables de **NetworkStudio** se documentan en este archivo siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/) y [Semantic Versioning](https://semver.org/).
 
+## [1.0.5] - 2026-12-03
+
+### Mejorado (UI/UX "Precision NOC Cockpit")
+- **Sidebar & Topbar ([AppShell.tsx](file:///d:/NetworkStudio/components/AppShell.tsx)):** Iconos únicos por tecnología (`Compass`, `Shield`, `Flame`, `Terminal`, `Network`, `Crosshair`) con tooltips flotantes instantáneos en modo comprimido, densidad ajustada para encajar los 16 enlaces en `1440×900` sin recortes, breadcrumbs completos para `/tracks/*`, indicador **"Progreso Global"** y sistema unificado de notificaciones ([ToastContainer.tsx](file:///d:/NetworkStudio/components/ToastContainer.tsx)).
+- **Cockpit Home & Filtros de Ruta ([page.tsx](file:///d:/NetworkStudio/app/page.tsx), [CCNAClientView.tsx](file:///d:/NetworkStudio/app/ccna/CCNAClientView.tsx)):** Tarjeta hero `.noc-surface-hero` conectada en vivo a SQLite (lecciones dominadas, labs aprobados y último simulacro), 6 tarjetas directas a tracks con barra de progreso individual y filtro `Todos / Pendientes / Completados` en CCNA.
+- **Lectores Markdown con Copy & TOC ([MarkdownRenderer.tsx](file:///d:/NetworkStudio/components/MarkdownRenderer.tsx), [LessonOutlineClient.tsx](file:///d:/NetworkStudio/components/LessonOutlineClient.tsx)):** Cabecera de lenguaje y botón **Copiar** de 1 clic en todos los bloques de código, barra superior de progreso de lectura e índice lateral **"En esta lección"** en escritorio.
+- **Glifos de Red SVG & Sandbox IDE `100vh` ([NetworkNodeGlyph.tsx](file:///d:/NetworkStudio/components/NetworkNodeGlyph.tsx), [Gns3StudioCanvas.tsx](file:///d:/NetworkStudio/components/Gns3StudioCanvas.tsx), [TopologyViewer.tsx](file:///d:/NetworkStudio/components/TopologyViewer.tsx), [sandbox/page.tsx](file:///d:/NetworkStudio/app/sandbox/page.tsx)):** Símbolos vectoriales diferenciados (`Router`, `Switch`, `Firewall`, `Host`, `Cloud`), vista IDE exacta a `100vh` (`900px`) sin footer extra y paneles izquierdo/derecho plegables con `PanelLeft`/`PanelRight`.
+- **Dual-Pane Labs & `@media print` ([LabClientStudio.tsx](file:///d:/NetworkStudio/app/ccna/labs/%5BlabSlug%5D/LabClientStudio.tsx), [ExamSimulatorClient.tsx](file:///d:/NetworkStudio/app/exam/ccna/ExamSimulatorClient.tsx), [globals.css](file:///d:/NetworkStudio/app/globals.css)):** Vista dividida Dual-Pane sticky con botón `Vista Apilada / Vista Dual-Pane` en laboratorios y hoja `@media print` en papel claro para resultados del simulador e incorrectas.
+
 ## [1.0.4] - 2026-12-03
 
 ### Añadido

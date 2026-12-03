@@ -1,9 +1,6 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import rehypeHighlight from "rehype-highlight";
 import {
   Bot,
   Send,
@@ -17,6 +14,7 @@ import {
   Save,
   KeyRound,
 } from "lucide-react";
+import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 
 interface Message {
   role: "user" | "assistant";
@@ -364,9 +362,9 @@ export default function AssistantPage() {
       : `Auto (${ollamaStatus === "online" ? "Ollama" : brainConfig.hasGeminiKey ? "Gemini" : "Offline"})`;
 
   return (
-    <div className="mx-auto w-full max-w-6xl overflow-x-hidden px-4 py-6 sm:px-6 lg:px-8 space-y-4">
+    <div className="mx-auto w-full max-w-6xl lg:h-[calc(100vh-3.5rem)] flex flex-col overflow-x-hidden px-4 py-4 sm:px-6 lg:px-8 space-y-3">
       {/* Header */}
-      <div className="noc-panel rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="noc-panel shrink-0 rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="min-w-0 space-y-1.5">
           <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-signal/30 bg-signal/10 px-3 py-1 font-mono text-[11px] font-semibold text-signal max-w-full">
             <Bot className="h-3.5 w-3.5 shrink-0" />
@@ -609,7 +607,7 @@ export default function AssistantPage() {
       )}
 
       {/* Chat Container */}
-      <div className="flex flex-col h-[calc(100vh-270px)] min-h-[460px] max-h-[700px] w-full rounded-2xl border border-ink-800 bg-ink-900/85 shadow-2xl overflow-hidden backdrop-blur-md">
+      <div className="flex flex-col flex-1 min-h-[460px] w-full rounded-2xl border border-ink-800 bg-ink-900/85 shadow-2xl overflow-hidden backdrop-blur-md">
         <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-5 space-y-4">
           {messages.map((m, idx) => {
             const isUser = m.role === "user";
@@ -641,13 +639,8 @@ export default function AssistantPage() {
                     {isUser ? (
                       <p className="whitespace-pre-wrap break-words">{m.content}</p>
                     ) : (
-                      <article className="prose assistant-prose min-w-0 max-w-full text-xs sm:text-sm [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_code]:break-words">
-                        <ReactMarkdown
-                          remarkPlugins={[remarkGfm]}
-                          rehypePlugins={[rehypeHighlight]}
-                        >
-                          {m.content}
-                        </ReactMarkdown>
+                      <article className="assistant-prose min-w-0 max-w-full text-xs sm:text-sm [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_code]:break-words">
+                        <MarkdownRenderer content={m.content} highlight />
                       </article>
                     )}
                   </div>

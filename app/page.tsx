@@ -16,7 +16,8 @@ import {
   Play,
   Activity,
 } from "lucide-react";
-import { getAllModules, getAllLabs, getAllManuals, getPlatformTotals } from "@/lib/content";
+import { getAllModules, getAllLabs, getAllManuals, getAllTracks, getPlatformTotals } from "@/lib/content";
+import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -24,37 +25,75 @@ export default function HomePage() {
   const modules = getAllModules();
   const labs = getAllLabs();
   const manuals = getAllManuals();
+  const tracks = getAllTracks();
   const totals = getPlatformTotals();
+
+  let completedLessonsCount = 0;
+  let completedLabsCount = 0;
+  let lastExamScore: { examId: string; score: number; passed: boolean } | null = null;
+  const completedLabSet = new Set<string>();
+  const completedLessonSet = new Set<string>();
+
+  try {
+    const db = getDb();
+    const lRows = db.prepare("SELECT module_slug, lesson_slug FROM lesson_progress WHERE completed = 1").all() as {
+      module_slug: string;
+      lesson_slug: string;
+    }[];
+    completedLessonsCount = lRows.length;
+    lRows.forEach((r) => completedLessonSet.add(`${r.module_slug}:${r.lesson_slug}`));
+
+    const bRows = db.prepare("SELECT lab_slug FROM lab_progress WHERE completed = 1 OR status = 'completed'").all() as {
+      lab_slug: string;
+    }[];
+    completedLabsCount = bRows.length;
+    bRows.forEach((r) => completedLabSet.add(r.lab_slug));
+
+    const lastExam = db
+      .prepare("SELECT exam_id, score, passed FROM exam_attempts ORDER BY created_at DESC LIMIT 1")
+      .get() as { exam_id: string; score: number; passed: number } | undefined;
+    if (lastExam) {
+      lastExamScore = { examId: lastExam.exam_id, score: lastExam.score, passed: lastExam.passed === 1 };
+    }
+  } catch {}
+
+  const globalPct =
+    totals.totalLessons + totals.totalLabs > 0
+      ? Math.min(100, Math.round(((completedLessonsCount + completedLabsCount) / (totals.totalLessons + totals.totalLabs)) * 100))
+      : 0;
+
+  const trackBySlug = new Map(tracks.map((t) => [t.slug, t]));
+
   const featuredLabs = [
     labs.find((l) => l.slug === "lab-01-configuracion-basica"),
     labs.find((l) => l.slug === "lab-11-ospf-area-unica"),
-    labs.find((l) => l.slug === "lab-27-eigrp-enrutamiento-avanzado"),
-    labs.find((l) => l.slug === "lab-28-ebgp-multihoming-isp"),
+    labs.find((l) => l.slug === "lab-45-wlc-wlan-basico"),
+    labs.find((l) => l.slug === "lab-46-ipv6-first-hop-security"),
   ].filter(Boolean);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8 space-y-10">
       {/* Hero NOC Telemetry Header */}
-      <section className="noc-panel animate-reveal relative overflow-hidden rounded-2xl p-6 sm:p-8">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-signal/10 blur-3xl" />
+      <section className="noc-surface-hero animate-reveal relative overflow-hidden rounded-2xl p-6 sm:p-8">
+        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-signal/12 blur-3xl" />
 
         <div className="relative flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
           <div className="space-y-4 max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-signal/30 bg-signal/10 px-3 py-1 font-mono text-[11px] font-semibold text-signal">
+            <div className="inline-flex items-center gap-2 rounded-full border border-signal/35 bg-signal/10 px-3 py-1 font-mono text-[11px] font-semibold text-signal">
               <span className="h-2 w-2 rounded-full bg-signal animate-pulse" />
-              CISCO CCNA 200-301 v1.1 · FORTINET · LINUX · CCNP
+              CCNA · CCNP · FORTINET · SECURITY · LINUX · KALI
             </div>
-            <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.65rem] font-extrabold leading-[1.12] tracking-tight text-white">
+            <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.65rem] font-extrabold leading-[1.1] tracking-tight text-white">
               Estudio Técnico y Laboratorios en{" "}
               <span className="text-signal">GNS3 Real</span>
             </h1>
             <p className="text-sm sm:text-[15px] text-slate-300 leading-relaxed">
               Plataforma personal auto-hospedada con{" "}
-              <strong className="text-white">{totals.totalLessons} lecciones</strong> guiadas,{" "}
-              <strong className="text-white">{totals.totalLabs} laboratorios</strong> listos para
+              <strong className="text-white tabular-nums">{totals.totalLessons} lecciones</strong> guiadas,{" "}
+              <strong className="text-white tabular-nums">{totals.totalLabs} laboratorios</strong> listos para
               desplegar en tu servidor GNS3,{" "}
-              <strong className="text-white">{manuals.length} manuales</strong> técnicos
-              completos, 8 calculadoras IP y evaluador CLI automático.
+              <strong className="text-white tabular-nums">{manuals.length} manuales</strong> técnicos,
+              6 bancos de examen (<strong className="text-white tabular-nums">250P</strong>) y 8 calculadoras IP.
             </p>
 
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
@@ -67,61 +106,72 @@ export default function HomePage() {
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
-                href="/manuals"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-700/80 bg-ink-850 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-200 transition hover:border-signal/60 hover:text-signal"
+                href="/sandbox"
+                className="inline-flex items-center gap-2 rounded-xl border border-signal/35 bg-signal/10 px-4 py-2.5 text-xs sm:text-sm font-bold text-signal transition hover:bg-signal/20"
               >
-                <FileText className="h-4 w-4" />
-                Biblioteca de Manuales ({manuals.length})
+                <Box className="h-4 w-4" />
+                Abrir GNS3 Studio
               </Link>
               <Link
                 href="/exam/ccna"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-700/80 bg-ink-850 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-200 transition hover:border-slate-500 hover:text-white"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-700/80 bg-ink-850 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-200 transition hover:border-amber-400/50 hover:text-white"
               >
                 <Award className="h-4 w-4 text-amber-400" />
-                Simulador Examen
+                Simulador (250P)
               </Link>
             </div>
           </div>
 
-          {/* Hardware Telemetry Console Card */}
-          <div className="w-full lg:w-[340px] rounded-xl border border-slate-800/90 bg-[#05080f]/90 p-5 space-y-4">
+          {/* Live SQLite Telemetry Console Card */}
+          <div className="w-full lg:w-[360px] noc-well rounded-2xl p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800/90 pb-3">
               <div className="flex items-center gap-2 font-mono text-xs font-bold text-white">
                 <Cpu className="h-4 w-4 text-signal" />
-                NODOS & PLANTILLAS GNS3
+                TELEMETRÍA DE ESTUDIO
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                LISTO
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-signal/10 border border-signal/30 px-2.5 py-0.5 font-mono text-[10px] font-bold text-signal tabular-nums">
+                {globalPct}% GLOBAL
               </span>
             </div>
 
             <div className="space-y-2.5 text-xs font-mono">
               <div className="flex justify-between text-slate-400">
-                <span>Motor Virtualización:</span>
-                <span className="text-white font-semibold">GNS3 REST API v2</span>
+                <span>Lecciones dominadas:</span>
+                <span className="text-white font-bold tabular-nums">
+                  {completedLessonsCount} / {totals.totalLessons}
+                </span>
               </div>
               <div className="flex justify-between text-slate-400">
-                <span>Configuración:</span>
-                <span className="text-emerald-400 font-semibold">SQLite + /settings</span>
+                <span>Labs GNS3 aprobados:</span>
+                <span className="text-emerald-400 font-bold tabular-nums">
+                  {completedLabsCount} / {totals.totalLabs}
+                </span>
               </div>
               <div className="flex justify-between text-slate-400">
-                <span>Imágenes QEMU:</span>
-                <span className="text-signal">IOSv-L3/L2 · ASAv · FGT</span>
+                <span>Último simulacro:</span>
+                {lastExamScore ? (
+                  <span className={lastExamScore.passed ? "text-emerald-400 font-bold tabular-nums" : "text-amber-300 font-bold tabular-nums"}>
+                    {lastExamScore.score}/1000 ({lastExamScore.examId})
+                  </span>
+                ) : (
+                  <span className="text-slate-500">Sin intentos aún</span>
+                )}
               </div>
-              <div className="flex justify-between text-slate-400">
-                <span>Evaluación CLI:</span>
-                <span className="text-white">Telnet Automático</span>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800/90 mt-1">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-signal-dim via-signal to-emerald-400"
+                  style={{ width: `${globalPct}%` }}
+                />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2 pt-1">
               <Link
-                href="/sandbox"
+                href="/progress"
                 className="flex items-center justify-center gap-1.5 rounded-lg border border-signal/35 bg-signal/10 py-2 text-xs font-bold text-signal hover:bg-signal/20 transition"
               >
-                <Box className="h-3.5 w-3.5" />
-                Sandbox
+                <Activity className="h-3.5 w-3.5" />
+                Analíticas
               </Link>
               <Link
                 href="/calculators"
@@ -309,62 +359,115 @@ export default function HomePage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Link
-            href="/manuals/ccna-security-hardening-asa-zpf"
-            className="noc-panel rounded-xl p-4 space-y-2 hover:border-rose-400/50 transition"
-          >
-            <div className="flex items-center gap-2 text-rose-400 text-xs font-bold">
-              <Shield className="h-4 w-4" />
-              CCNA Security / Kali
-            </div>
-            <div className="font-display text-lg font-bold text-white">ZPF · ASA · Kali Linux</div>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Firewalls ZPF, Cisco ASA con DMZ, auditoría con Nmap/Nikto/Wireshark y hardening.
-            </p>
-          </Link>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[
+            {
+              slug: "ccna-security",
+              href: "/tracks/ccna-security",
+              label: "CCNA Security",
+              title: "FTD/FMC · AAA · PKI · pfSense",
+              desc: "Firewalls NGFW, Cisco ASA/FTD, FreeRADIUS/TACACS+, 802.1X/MAB, OpenSSL PKI IKEv2 y forense PCAP.",
+              border: "hover:border-rose-400/50",
+              accent: "text-rose-400",
+              bar: "bg-rose-400",
+            },
+            {
+              slug: "ccnp",
+              href: "/tracks/ccnp",
+              label: "CCNP ENCOR & SPCOR",
+              title: "Multicast · DMVPN · EVPN · MPLS",
+              desc: "eBGP multihoming, VXLAN BGP EVPN, SD-WAN Viptela, MPLS TE/6VPE, RESTCONF/YANG y FlexVPN.",
+              border: "hover:border-sky-400/50",
+              accent: "text-sky-400",
+              bar: "bg-sky-400",
+            },
+            {
+              slug: "fortigate",
+              href: "/tracks/fortigate",
+              label: "Fortinet FortiGate",
+              title: "FMG · FAZ · ADVPN · SD-WAN",
+              desc: "FortiManager, FortiAnalyzer SIEM, SSL-VPN Split-Tunnel, FSSO/LDAP, ADVPN BGP, Explicit Proxy y HA.",
+              border: "hover:border-emerald-400/50",
+              accent: "text-emerald-400",
+              bar: "bg-emerald-400",
+            },
+            {
+              slug: "linux-rhcsa",
+              href: "/tracks/linux-rhcsa",
+              label: "GNU/Linux & RHCSA EX200",
+              title: "LVM · SELinux · Podman · GRUB2",
+              desc: "Particionado GPT/LVM, SELinux fcontext/port, rd.break recovery, AutoFS/Samba, Podman rootless y EX200.",
+              border: "hover:border-amber-400/50",
+              accent: "text-amber-400",
+              bar: "bg-amber-400",
+            },
+            {
+              slug: "kali-linux",
+              href: "/tracks/kali-linux",
+              label: "Kali Linux Auditoría Ética",
+              title: "Nmap NSE · DAI · Pivoting · Suricata",
+              desc: "Enumeración SNMP/DNS, ARP Spoofing vs DAI, Gobuster/Nikto, Hydra vs Fail2ban, SOCKS5/Socat y Suricata IDS.",
+              border: "hover:border-purple-400/50",
+              accent: "text-purple-400",
+              bar: "bg-purple-400",
+            },
+            {
+              slug: "__manuals__",
+              href: "/manuals",
+              label: "Biblioteca Técnica",
+              title: `${manuals.length} Manuales de Referencia`,
+              desc: "Guías de bolsillo IOS, IPv4/VLSM, IPv6, 16 módulos FortiOS, ASA/ZPF, Linux, Service Provider y Netmiko.",
+              border: "hover:border-signal/50",
+              accent: "text-signal",
+              bar: "bg-signal",
+            },
+          ].map((card) => {
+            const tr = trackBySlug.get(card.slug);
+            const tLessons = tr ? tr.modules.reduce((acc, m) => acc + (m.lessons?.length || 0), 0) : 0;
+            const tLabs = tr ? tr.labs.length : 0;
+            const tDone =
+              (tr ? tr.modules.reduce((acc, m) => acc + (m.lessons || []).filter((l) => completedLessonSet.has(`${m.slug}:${l.slug}`)).length, 0) : 0) +
+              (tr ? tr.labs.filter((l) => completedLabSet.has(l.slug)).length : 0);
+            const tTotal = tLessons + tLabs;
+            const tPct = tTotal > 0 ? Math.round((tDone / tTotal) * 100) : 0;
 
-          <Link
-            href="/manuals/diseno-redes-proveedor"
-            className="noc-panel rounded-xl p-4 space-y-2 hover:border-blue-400/50 transition"
-          >
-            <div className="flex items-center gap-2 text-blue-400 text-xs font-bold">
-              <Server className="h-4 w-4" />
-              CCNP ENCOR & SPCOR
-            </div>
-            <div className="font-display text-lg font-bold text-white">eBGP · MPLS · VRF</div>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Diseño Carrier, eBGP multihoming, VRF-lite, MPLS L3VPN y Segment Routing.
-            </p>
-          </Link>
-
-          <Link
-            href="/manuals"
-            className="noc-panel rounded-xl p-4 space-y-2 hover:border-emerald-400/50 transition"
-          >
-            <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold">
-              <Shield className="h-4 w-4" />
-              Fortinet FortiGate
-            </div>
-            <div className="font-display text-lg font-bold text-white">16 Manuales FortiOS</div>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Desde primeros pasos, NAT/VIP, FSSO e IPS hasta IPsec, SD-WAN, HA y FortiSASE.
-            </p>
-          </Link>
-
-          <Link
-            href="/manuals/comandos-esenciales-linux"
-            className="noc-panel rounded-xl p-4 space-y-2 hover:border-amber-400/50 transition"
-          >
-            <div className="flex items-center gap-2 text-amber-400 text-xs font-bold">
-              <Terminal className="h-4 w-4" />
-              Linux / RHCSA EX200
-            </div>
-            <div className="font-display text-lg font-bold text-white">GNU/Linux Esencial</div>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Permisos POSIX, systemd, journald, nmcli, firewalld, SSH y administración de red.
-            </p>
-          </Link>
+            return (
+              <Link
+                key={card.href}
+                href={card.href}
+                className={`noc-panel rounded-xl p-4 space-y-2.5 transition flex flex-col justify-between ${card.border}`}
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`flex items-center gap-1.5 text-xs font-bold ${card.accent}`}>
+                      <Shield className="h-3.5 w-3.5" />
+                      {card.label}
+                    </span>
+                    {tTotal > 0 && (
+                      <span className="font-mono text-[10px] text-slate-400 tabular-nums">
+                        {tLessons}L · {tLabs} Labs
+                      </span>
+                    )}
+                  </div>
+                  <div className="font-display text-base font-bold text-white">{card.title}</div>
+                  <p className="text-xs text-slate-400 leading-relaxed">{card.desc}</p>
+                </div>
+                {tTotal > 0 && (
+                  <div className="pt-2 space-y-1">
+                    <div className="flex justify-between font-mono text-[10px] text-slate-400 tabular-nums">
+                      <span>Progreso</span>
+                      <span>
+                        {tDone}/{tTotal} ({tPct}%)
+                      </span>
+                    </div>
+                    <div className="h-1 w-full rounded-full bg-slate-800 overflow-hidden">
+                      <div className={`h-full rounded-full ${card.bar}`} style={{ width: `${tPct}%` }} />
+                    </div>
+                  </div>
+                )}
+              </Link>
+            );
+          })}
         </div>
       </section>
 

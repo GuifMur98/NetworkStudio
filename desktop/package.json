@@ -1,6 +1,6 @@
 {
     "name": "network-studio-desktop",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "description": "NetworkStudio Desktop - Entorno NOC y Laboratorios GNS3",
     "main": "main.js",
     "private": true,
