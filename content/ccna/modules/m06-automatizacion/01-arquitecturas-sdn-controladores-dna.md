@@ -92,9 +92,15 @@ En una red SDN, los dispositivos de infraestructura (switches y routers) se desp
 
 Cisco divide su estrategia de controladores según el entorno de red:
 
+| Solución / Controlador | Dominio de red | Arquitectura / Fabric | Southbound principales |
+| :--- | :--- | :--- | :--- |
+| **Cisco DNA Center (Catalyst Center)** | Campus empresarial y sucursales | **Cisco SD-Access** (Underlay + VXLAN/LISP) | NETCONF, RESTCONF, SSH, SNMP |
+| **Cisco APIC** | Data Center de alto rendimiento | **Cisco ACI** (Spine-Leaf + VXLAN/OpFlex) | OpFlex, protocolos internos ACI |
+| **Cisco Catalyst SD-WAN (vManage)** | Red WAN corporativa (MPLS/Internet/LTE) | **Cisco SD-WAN** (vSmart + OMP + IPsec) | NETCONF sobre DTLS/TLS |
+
 1. **Cisco DNA Center (Catalyst Center)**: Diseñado para redes de **Campus empresarial y oficinas**. Es la base de **Cisco SD-Access (Software-Defined Access)**, gestionando switches Catalyst 9000, routers ISR/Catalyst y APs Wi-Fi con políticas basadas en identidades (*Intent-Based Networking*).
-2. **Cisco Application Policy Infrastructure Controller (APIC)**: Controlador central para **Data Centers** bajo la arquitectura **Cisco ACI**.
-3. **Cisco Catalyst SD-WAN (vManage)**: Controlador para la **Red WAN de sucursales e Internet**, optimizando el enrutamiento dinámico sobre enlaces MPLS, 4G/5G y fibra pública según latencia y costo.
+2. **Cisco Application Policy Infrastructure Controller (APIC)**: Controlador central para **Data Centers** bajo la arquitectura **Cisco ACI** basada en topologías Spine-Leaf.
+3. **Cisco Catalyst SD-WAN (vManage)**: Controlador para la **Red WAN de sucursales e Internet**, optimizando el enrutamiento dinámico sobre enlaces MPLS, 4G/5G y fibra pública según latencia, pérdida de paquetes y costo.
 
 ## Overlay vs Underlay en Cisco SD-Access
 

@@ -23,3 +23,12 @@
 Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador automático verificará:
 - **SSH-SRV**: `sudo fail2ban-client status sshd` *(50 pts)*
 - **SSH-SRV**: `sudo sshd -T | grep -E 'permitrootlogin|maxauthtries'` *(50 pts)*
+
+## Preguntas de repaso
+
+1. **¿Cómo detecta y bloquea Fail2ban un ataque de fuerza bruta ejecutado con Hydra?**
+   *Monitoriza los registros de autenticación (`/var/log/auth.log` o `systemd-journal`) y, cuando una IP acumula `maxretry` fallos dentro de la ventana `findtime`, añade una regla dinámica de firewall (`nftables`/`iptables`) bloqueándola durante `bantime` segundos.*
+2. **¿Por qué es importante establecer `PermitRootLogin no` en `/etc/ssh/sshd_config`?**
+   *Obliga a autenticarse primero con una cuenta nominal sin privilegios y escalar mediante `sudo`, reduciendo la exposición directa de la cuenta `root` ante ataques automatizados y mejorando la trazabilidad.*
+3. **¿Qué ventaja adicional ofrece deshabilitar `PasswordAuthentication` a favor de llaves SSH (`PubkeyAuthentication`)?**
+   *Elimina por completo la superficie de ataques por diccionario sobre contraseñas SSH, ya que el servidor solo acepta firmas criptográficas generadas con la llave privada autorizada.*

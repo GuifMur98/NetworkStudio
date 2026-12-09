@@ -25,3 +25,11 @@
 Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador automático verificará:
 - **SW-ACC**: `show running-config interface GigabitEthernet0/1` *(50 pts)*
 - **R-CORE**: `show access-lists ACL-ISOLATE-20` *(50 pts)*
+
+## Preguntas de repaso
+1. **¿Qué diferencia existe entre el modo de violación `restrict` y `shutdown` en `port-security`?**
+   - `restrict` descarta las tramas de MACs no autorizadas, incrementa el contador de violaciones y genera syslog/SNMP sin apagar el puerto; `shutdown` coloca la interfaz en estado `err-disabled`.
+2. **¿Qué mide el porcentaje configurado en `storm-control broadcast level 10.00`?**
+   - El umbral máximo de ancho de banda de la interfaz (10%) que puede consumir tráfico broadcast antes de que el switch comience a descartar o bloquear ese tipo de tramas.
+3. **¿Por qué es necesario añadir `permit ip any any` al final de `ACL-ISOLATE-20` tras la regla `deny`?**
+   - Toda ACL en Cisco IOS termina con un `deny ip any any` implícito; sin un `permit` final, se bloquearía todo el tráfico de VLAN 20 hacia Internet y demás redes.

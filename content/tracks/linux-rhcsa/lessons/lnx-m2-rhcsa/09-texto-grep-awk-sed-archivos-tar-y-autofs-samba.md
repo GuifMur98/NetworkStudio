@@ -42,15 +42,83 @@ quiz:
     answer: 0
     explain: "`-F:` fija los dos puntos como delimitador de columna en `/etc/passwd`."
 ---
-## Herramientas POSIX Esenciales de Productividad y Automatización
-Todo ingeniero de infraestructura ahorra horas automatizando búsqueda, limpieza de configuración y respaldos sin interfaces gráficas:
-- **grep con regex:** `grep -En 'Failed password|Invalid user' /var/log/auth.log`
-- **awk en columnas:** `ss -tulpn | awk 'NR>1 {print $1, $5}'`
-- **sed en edición in-place:** `sed -i 's/^#Port 22/Port 2222/' /etc/ssh/sshd_config`
-- **find + tar:** `find /var/log -name "*.log" -mtime -1 -exec tar -czvf /backup/logs-hoy.tar.gz {} +`
+## Para qué sirve este tema
 
-## Compartición Samba/CIFS y AutoFS Bajo Demanda
-Para montar automáticamente `/srv/remoto` solo cuando un usuario hace `cd /mnt/corp/shared`:
-1. Archivo maestro `/etc/auto.master.d/corp.autofs`: `/mnt/corp /etc/auto.corp`
-2. Mapa `/etc/auto.corp`: `shared -fstype=nfs,rw,sync 10.60.0.50:/srv/shared` (o `-fstype=cifs,credentials=/etc/smb.creds`).
-3. `systemctl enable --now autofs`. Al dejar de usarlo unos minutos, el demonio desmonta automáticamente sin consumo ocioso.
+Todo administrador GNU/Linux de nivel **RHCSA EX200** pasa buena parte de su jornada analizando registros de seguridad, transformando archivos de configuración sin abrir editores interactivos, empaquetando respaldos con fidelidad de permisos y conectando almacenamiento remoto de red mediante **NFS** o **Samba/CIFS**. Combinar **`grep`**, **`awk`**, **`sed`** y **`find`** en tuberías limpias reduce tareas manuales de horas a una sola línea reproducible, mientras que **AutoFS** elimina los bloqueos de arranque causados por montajes estáticos cuando un servidor de archivos remoto no está disponible.
+
+## 1. Filtrado y Transformación de Texto (`grep`, `awk`, `sed`, `find`)
+
+Cada utilidad POSIX cumple un rol especializado dentro del pipeline:
+
+- **`grep -E`:** Filtra líneas usando expresiones regulares extendidas (alternancia `|`, cuantificadores `+`, `?`, agrupaciones). Con `-n` muestra número de línea y con `-i` ignora mayúsculas.
+- **`awk`:** Procesa registros divididos en columnas (`$1`, `$2`, `$NF` para la última columna). Con `-F:` define delimitadores distintos del espacio en blanco, ideal para `/etc/passwd` o CSV.
+- **`sed`:** Editor de flujo para sustituciones automatizadas; con `-i.bak` edita archivos *in-place* conservando copia de respaldo previa.
+- **`find`:** Recorre jerarquías de directorios por metadatos reales (propietario `-user`, tamaño `-size +10M`, antigüedad `-mtime`) y ejecuta acciones seguras sobre cada coincidencia con `-exec ... \;` o `+`.
+
+```bash
+# Buscar intentos fallidos de SSH con regex extendida
+grep -En 'Failed password|Invalid user' /var/log/secure
+
+# Extraer usuarios humanos (UID >= 1000) y su shell desde /etc/passwd
+awk -F: '$3 >= 1000 && $1 != "nobody" {print $1, $7}' /etc/passwd
+
+# Cambiar puerto SSH in-place creando respaldo .bak
+sudo sed -i.bak 's/^#Port 22/Port 2222/' /etc/ssh/sshd_config
+
+# Localizar archivos > 10 MiB de pedro y copiarlos preservando atributos
+sudo find / -user pedro -size +10M -type f -exec cp -a {} /tmp/audit/ \;
+```
+
+## 2. Empaquetado y Compresión (`tar`, `gzip`, `bzip2`, `xz`)
+
+En RHCSA es habitual respaldar directorios completos como `/etc` o `/home` eligiendo exactamente el algoritmo de compresión solicitado y conservando permisos, ACLs y contextos SELinux (`--acls --xattrs --selinux` o `-p`).
+
+| Algoritmo | Flag en `tar` | Extensión estándar | Velocidad vs Compresión | Comando de creación / extracción |
+| :--- | :---: | :--- | :--- | :--- |
+| **gzip** | `-z` | `.tar.gz` / `.tgz` | Muy rápido, compresión moderada | `tar -czvf bkp.tar.gz /etc` / `tar -xzvf` |
+| **bzip2** | `-j` | `.tar.bz2` | Velocidad media, mejor compresión | `tar -cjvf bkp.tar.bz2 /etc` / `tar -xjvf` |
+| **xz** | `-J` | `.tar.xz` | Más lento, máxima compresión | `tar -cJvf bkp.tar.xz /etc` / `tar -xJvf` |
+
+Para extraer un archivo en un directorio específico sin ensuciar la ruta actual utiliza `-C`: `tar -xJvf bkp.tar.xz -C /restore/`. Si quieres listar el contenido sin extraer nada, sustituye `-c`/`-x` por **`-t`** (`tar -tf bkp.tar.gz`).
+
+## 3. Montajes Bajo Demanda con AutoFS y Samba/CIFS
+
+Colocar recursos remotos NFS o CIFS directamente en `/etc/fstab` sin `_netdev` o `nofail` puede congelar el arranque del servidor si el NAS está apagado, además de mantener sesiones TCP abiertas innecesariamente. **AutoFS** resuelve este problema montando el recurso únicamente cuando un usuario o servicio accede al punto de montaje y desmontándolo tras un tiempo de inactividad.
+
+AutoFS utiliza un archivo maestro en `/etc/auto.master.d/*.autofs` que apunta a un archivo de mapa (`/etc/auto.corp`). En mapas **indirectos**, el archivo maestro indica el directorio padre (`/mnt/corp`) y el mapa declara la subcarpeta relativa (`shared`):
+
+```bash
+# 1. Instalar paquetes necesarios (RHEL/Rocky)
+sudo dnf install -y autofs nfs-utils cifs-utils samba-client
+
+# 2. Definir archivo maestro en /etc/auto.master.d/corp.autofs
+echo "/mnt/corp /etc/auto.corp --timeout=120" | sudo tee /etc/auto.master.d/corp.autofs
+
+# 3. Configurar mapa indirecto NFS y otro CIFS con archivo de credenciales seguro
+sudo tee /etc/auto.corp << 'EOF'
+shared    -fstype=nfs,rw,sync               10.60.0.50:/srv/shared
+winshare  -fstype=cifs,credentials=/etc/smb.creds,uid=1000  ://10.60.0.51/ventas
+EOF
+
+# 4. Proteger credenciales Samba y habilitar AutoFS
+sudo chmod 600 /etc/smb.creds
+sudo systemctl enable --now autofs
+
+# Probar montaje bajo demanda y verificar recursos Samba disponibles
+smbclient -L //10.60.0.51 -U operador
+ls -l /mnt/corp/shared
+```
+
+## Errores comunes
+
+- Confundir las flags de compresión en `tar`: usar `-z` (gzip) cuando el requerimiento pide `.tar.bz2` (`-j`) o `.tar.xz` (`-J`).
+- Crear manualmente los subdirectorios finales de AutoFS (como `/mnt/corp/shared`) cuando es el propio demonio `autofs` quien debe gestionar el punto de montaje dinámico bajo `/mnt/corp`.
+- Guardar credenciales de Samba en texto plano dentro de `/etc/auto.corp` o dejar `/etc/smb.creds` con permisos `644` legibles por cualquier usuario local.
+- Usar `sed -i` sobre archivos críticos como `/etc/fstab` o `/etc/ssh/sshd_config` sin validar primero la expresión con `sed '...' archivo` o guardar respaldo `.bak`.
+
+## Checklist antes de avanzar
+
+- [ ] Filtro texto complejo con `grep -E`, proceso columnas con `awk -F:` y edito configuraciones de forma segura con `sed`.
+- [ ] Localizo archivos por propietario, tamaño y antigüedad con `find` ejecutando acciones mediante `-exec ... \;`.
+- [ ] Empaqueto y extraigo archivos `.tar.gz` (`-z`), `.tar.bz2` (`-j`) y `.tar.xz` (`-J`) seleccionando destino con `-C`.
+- [ ] Configuro montajes automáticos NFS y Samba/CIFS en `/etc/auto.master.d/` con credenciales protegidas (`chmod 600`).

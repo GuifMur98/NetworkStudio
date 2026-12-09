@@ -26,3 +26,12 @@
 ## Verificación
 - `ping SRV-TFTP` desde `R1-OPS` resuelve el nombre a `10.50.0.50` y responde exitosamente.
 - `show ip ssh` confirma SSH 2.0 activo.
+
+## Preguntas de repaso
+
+1. **¿Qué ventaja de seguridad ofrece SCP sobre TFTP al respaldar configuraciones o imágenes IOS?**
+   *TFTP utiliza UDP/69 sin autenticación ni cifrado, exponiendo credenciales y configuraciones en texto plano; SCP opera sobre SSHv2 (TCP/22), cifrando tanto la autenticación como la transferencia.*
+2. **¿Qué orden de resolución sigue Cisco IOS cuando recibe un comando como `ping SRV-TFTP`?**
+   *Consulta primero la tabla estática local (`ip host`) y, si no encuentra coincidencia y `ip domain-lookup` está habilitado, consulta los servidores DNS declarados con `ip name-server`.*
+3. **¿Qué indica el valor `0x2102` en el registro de configuración (`config-register`)?**
+   *Indica el modo de arranque normal del router: busca la imagen IOS en Flash y carga la configuración desde NVRAM (`startup-config`) respetando la secuencia Break.*

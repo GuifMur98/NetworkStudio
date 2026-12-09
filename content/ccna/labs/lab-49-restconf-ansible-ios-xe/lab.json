@@ -1,0 +1,76 @@
+{
+  "slug": "lab-49-restconf-ansible-ios-xe",
+  "order": 49,
+  "module": "m06-automatizacion",
+  "title": "Automatización Model-Driven: RESTCONF (YANG/JSON) y Ansible Idempotente en IOS-XE",
+  "level": "Intermedio",
+  "duration": 50,
+  "summary": "Habilita RESTCONF sobre HTTPS en Cisco Catalyst C8000v, consulta modelos YANG ietf-interfaces en JSON mediante curl y ejecuta un playbook Ansible idempotente desde CTRL1.",
+  "examTopics": [
+    "6.2",
+    "6.4",
+    "6.5",
+    "6.6"
+  ],
+  "devices": [
+    {
+      "name": "R1-XE",
+      "template": "cisco-c8000v",
+      "x": -130,
+      "y": 0
+    },
+    {
+      "name": "CTRL1",
+      "template": "noble-linux",
+      "x": 130,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "R1-XE",
+      "aPort": 0,
+      "b": "CTRL1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1-XE",
+      "interface": "GigabitEthernet1",
+      "ip": "10.70.0.1/24",
+      "gateway": "—"
+    },
+    {
+      "device": "CTRL1",
+      "interface": "eth0",
+      "ip": "10.70.0.10/24",
+      "gateway": "10.70.0.1"
+    }
+  ],
+  "tasks": [
+    "Configurar GigabitEthernet1 en R1-XE con 10.70.0.1/24, usuario netops privilege 15, SSHv2, ip http secure-server, ip http authentication local y el servicio restconf.",
+    "Desde CTRL1 (10.70.0.10/24), consultar el datastore operativo de interfaces YANG (/restconf/data/ietf-interfaces:interfaces) con curl en formato JSON y validar código HTTP 200.",
+    "Crear y ejecutar en CTRL1 un playbook Ansible idempotente (inventory.ini + loopback_restconf.yml) para aprovisionar Loopback100 (10.100.100.1/32) y comprobar 'changed=0' en la segunda ejecución."
+  ],
+  "checks": [
+    {
+      "device": "R1-XE",
+      "command": "show running-config | include restconf|secure-server",
+      "contains": [
+        "restconf",
+        "ip http secure-server"
+      ],
+      "points": 50
+    },
+    {
+      "device": "R1-XE",
+      "command": "show ip interface brief",
+      "contains": [
+        "10.70.0.1",
+        "up"
+      ],
+      "points": 50
+    }
+  ]
+}

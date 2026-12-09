@@ -23,3 +23,11 @@ Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador aut
 - **LNX-PIPE**: `cat /tmp/users_uid1000.txt` *(35 pts)*
 - **LNX-PIPE**: `ls -lh /tmp/ssh-backup.tar.bz2` *(35 pts)*
 - **LNX-PIPE**: `head -n 5 /tmp/small_confs.txt` *(30 pts)*
+
+## Preguntas de repaso
+1. **¿Qué indica `-F:` en el comando `awk -F: '$3 >= 1000 {print $1}' /etc/passwd`?**
+   - Define `:` como separador de campos para evaluar la tercera columna (UID numérico) e imprimir únicamente el nombre de usuario (`$1`).
+2. **¿Qué significado tiene la opción `-j` en `tar -cjvf`?**
+   - Indica a `tar` que comprima el archivo empaquetado usando el algoritmo `bzip2` (`.tar.bz2`), frente a `-z` (`gzip`) o `-J` (`xz`).
+3. **¿Cómo diferencia `find /etc -type f -name "*.conf" -size -50k` un tamaño menor a 50 KiB de uno mayor?**
+   - El prefijo `-` (`-50k`) busca archivos estrictamente menores a 50 KiB, mientras que `+50k` buscaría archivos mayores.

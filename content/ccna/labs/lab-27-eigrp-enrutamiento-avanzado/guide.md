@@ -87,3 +87,14 @@
 - `show ip eigrp topology` en R1 para validar que para `192.168.30.0/24` existe 1 Sucesor y 1 Sucesor Factible.
 - `show ip route eigrp` en R1 para confirmar que ambas rutas hacia `192.168.30.0/24` están activas gracias a `variance 2`.
 - `show ip route eigrp` en R2 para confirmar la ruta sumarizada `192.168.0.0/16`.
+
+## Preguntas de repaso
+
+1. **¿Qué requisito debe cumplirse para que una ruta alternativa sea considerada Sucesor Factible (Feasible Successor) en DUAL?**
+   *Su Distancia Reportada (RD/AD) por el vecino debe ser estrictamente menor que la Distancia Factible (FD) del Sucesor actual (`RD < FD`), lo cual garantiza un camino libre de bucles.*
+2. **¿Cómo afecta `delay 2000` en `Gi0/1` a la métrica compuesta de EIGRP?**
+   *En Cisco IOS el comando `delay` se expresa en decenas de microsegundos (`2000` equivale a `20 000 µs`), incrementando el componente de retardo total de la ruta y permitiendo diferenciar el FD entre rutas.*
+3. **¿Qué efecto tiene configurar `variance 2` en EIGRP?**
+   *Permite instalar en la tabla de enrutamiento rutas de Sucesores Factibles cuya métrica sea menor o igual que `2 × FD` del Sucesor, habilitando balanceo de carga con costo desigual.*
+4. **¿Qué ruta de protección crea automáticamente el router al configurar `ip summary-address eigrp`?**
+   *Instala una ruta sumarizada apuntando a `Null0` en su propia tabla de rutas para descartar paquetes hacia subredes no existentes dentro del bloque resumido y evitar bucles.*

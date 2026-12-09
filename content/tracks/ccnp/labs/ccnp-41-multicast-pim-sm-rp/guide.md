@@ -27,3 +27,11 @@ Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador aut
 - **R2-RP**: `show ip pim neighbor` *(40 pts)*
 - **R2-RP**: `show ip mroute` *(40 pts)*
 - **R3-RCV**: `show ip igmp groups` *(20 pts)*
+
+## Preguntas de repaso
+1. **¿Qué diferencia existe entre PIM Dense Mode (DM) y PIM Sparse Mode (SM)?**  
+   PIM-DM inunda inicialmente toda la red asumiendo que todos quieren el flujo y luego poda (`prune`), mientras que PIM-SM solo reenvía tráfico multicast hacia receptores que lo solicitan explícitamente mediante mensajes Join hacia el Rendezvous Point (`RP`).
+2. **¿Qué representa una entrada `(*, G)` frente a una `(S, G)` en `show ip mroute`?**  
+   `(*, G)` representa el árbol compartido (Shared Tree / RPT) enraizado en el RP para cualquier fuente del grupo `G`; `(S, G)` representa el árbol de camino más corto (SPT) directamente desde la fuente `S` hacia el receptor tras producirse el SPT Switchover.
+3. **¿Por qué es imprescindible tener un IGP unicast convergente antes de operar PIM-SM?**  
+   Porque PIM realiza la verificación RPF (Reverse Path Forwarding) consultando la tabla de enrutamiento unicast para aceptar paquetes multicast únicamente por la interfaz que apunta hacia la fuente o hacia el RP.

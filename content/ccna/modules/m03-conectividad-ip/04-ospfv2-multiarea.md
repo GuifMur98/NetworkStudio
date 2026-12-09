@@ -117,6 +117,31 @@ O     192.168.10.0/24 [110/2] via 10.0.0.1, 01:15:33, GigabitEthernet0/0/1
 Router# show ip ospf database
 ```
 
+## Cálculo de Métrica (Cost), Tipos de Red y Elección DR/BDR
+
+OSPF utiliza el **Costo** como métrica acumulativa: $\text{Cost} = \frac{\text{Reference Bandwidth}}{\text{Interface Bandwidth}}$. Como el ancho de banda de referencia predeterminado en Cisco IOS es **100 Mbps** (`10^8 bps`), cualquier enlace FastEthernet (100 Mbps), GigabitEthernet (1 Gbps), 10G o 100G obtiene **costo 1**, rompiendo la selección óptima de ruta. Es obligatorio elevarlo idénticamente en **todos** los routers:
+
+```cisco
+Router(config)# router ospf 1
+Router(config-router)# auto-cost reference-bandwidth 10000   ! Escala para enlaces hasta 10 Gbps
+```
+
+### Tipos de Red OSPF y Elección DR/BDR
+| Tipo de Red | Elección DR/BDR | Timers (Hello / Dead) | Uso Recomendado |
+| :--- | :--- | :--- | :--- |
+| **`Broadcast`** (Ethernet por defecto) | **Sí** (Prioridad 0–255; defecto `1`, luego Router-ID más alto) | `10 s` / `40 s` | Segmentos LAN multiacceso con 3+ routers |
+| **`Point-to-Point`** | **No** (converge directo a `FULL` sin esperar *Wait Timer* de 40s) | `10 s` / `40 s` | Enlaces dedicados entre exactamente 2 routers (`ip ospf network point-to-point`) |
+
+> **Nota sobre áreas especiales:** En sucursales conectadas por un único ABR, configurar el área como **`stub`** (`area 1 stub`) bloquea las LSAs Tipo 5 externas reemplazándolas por una ruta por defecto `0.0.0.0/0`, ahorrando memoria RAM y CPU en los routers de borde.
+
+```cisco
+Router# show ip ospf interface GigabitEthernet0/0/0
+GigabitEthernet0/0/0 is up, line protocol is up
+  Internet Address 10.0.0.1/30, Area 0, Attached via Interface Enable
+  Process ID 1, Router ID 2.2.2.2, Network Type POINT_TO_POINT, Cost: 10
+  Timer intervals configured, Hello 10, Dead 40, Wait 40, Retransmit 5
+```
+
 ## Errores comunes
 
 - **Desconectar un área del Área 0**: Si se configura el Área 2 conectada al Área 1 sin enlace al Área 0, OSPF no propagará las rutas entre ellas por defecto (a menos que se configure un túnel de emergencia denominado *Virtual-Link*).

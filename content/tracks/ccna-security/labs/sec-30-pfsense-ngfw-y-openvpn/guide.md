@@ -25,3 +25,11 @@
 Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador automático verificará:
 - **R-ISP**: `show ip interface brief` *(50 pts)*
 - **R-ISP**: `ping 203.0.113.2` *(50 pts)*
+
+## Preguntas de repaso
+1. **¿Por qué pfSense bloquea por defecto el tráfico entrante hacia la interfaz `vtnet0 (WAN)` incluyendo ICMP?**
+   - Sigue el principio de denegación por defecto (*default deny*) en zonas no confiables y bloquea redes privadas/bogon; solo permite tráfico explícitamente autorizado o respuestas stateful de conexiones salientes.
+2. **¿Qué función cumple el comando `pfctl -sr` en el shell de FreeBSD/pfSense?**
+   - Muestra las reglas activas de filtrado del motor Packet Filter (`pf`) actualmente cargadas en el kernel.
+3. **¿Cómo se relaciona la tabla de estados (`pfctl -ss`) con el comportamiento stateful del firewall?**
+   - Registra cada flujo permitido (IP/puerto origen-destino y estado TCP/UDP), permitiendo el retorno automático sin crear reglas inversas manuales.

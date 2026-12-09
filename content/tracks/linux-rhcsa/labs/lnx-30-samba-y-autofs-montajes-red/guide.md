@@ -23,3 +23,11 @@
 Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador automático verificará:
 - **LNX-SRV**: `sudo exportfs -v` *(50 pts)*
 - **LNX-CLI**: `cat /etc/auto.corp` *(50 pts)*
+
+## Preguntas de repaso
+1. **¿Qué ventaja ofrece AutoFS frente a un montaje estático tradicional en `/etc/fstab`?**
+   - Monta el recurso de red únicamente bajo demanda cuando un usuario o servicio accede al directorio y lo desmonta tras un tiempo de inactividad, evitando bloqueos en el arranque si el servidor NFS no está disponible.
+2. **¿Qué papel cumplen `/etc/auto.master` (o `/etc/auto.master.d/*.autofs`) y `/etc/auto.corp`?**
+   - `auto.master` define el punto base (`/mnt/auto`) y apunta al mapa indirecto `/etc/auto.corp`, donde se declara el subdirectorio (`corp`), las opciones de montaje y el origen NFS remoto.
+3. **¿Para qué sirve `sudo exportfs -rav` tras modificar `/etc/exports` en `LNX-SRV`?**
+   - Re-exporta inmediatamente todos los directorios definidos en `/etc/exports` sin reiniciar el servicio `nfs-server` y muestra en pantalla los permisos activos.

@@ -44,82 +44,96 @@ quiz:
 
 ## Para qué sirve este tema
 
-Si conectas dos switches mediante dos o tres cables Ethernet para aumentar la velocidad, Spanning Tree detectará un bucle de Capa 2 y bloqueará todos los enlaces excepto uno, desperdiciando el ancho de banda contratado.
+Si interconectas dos switches mediante dos o cuatro cables Ethernet para duplicar o cuadruplicar el ancho de banda troncal, Spanning Tree Protocol (STP) detectará inmediatamente un bucle de Capa 2 y colocará en estado de bloqueo todos los enlaces paralelos excepto uno. **EtherChannel** resuelve esa limitación combinando múltiples interfaces físicas Ethernet en un único **enlace lógico denominado Port-Channel**. Para STP, todo el haz se comporta como una sola interfaz de mayor ancho de banda agregado y menor costo; además, si falla un cable físico, el tráfico se redistribuye en milisegundos entre los enlaces restantes sin provocar recálculos de topología STP.
 
-La tecnología **EtherChannel** permite combinar múltiples enlaces físicos Ethernet (FastEthernet, Gigabit o 10G) en un único **enlace lógico denominado Port-Channel**. Para Spanning Tree, el Port-Channel es un solo puerto con mayor ancho de banda agregado y tolerancia a fallos: si un cable físico del grupo se corta, el tráfico se redistribuye entre los cables restantes en milisegundos sin que STP sufra una reconvergencia.
+## Protocolos de negociación: LACP, PAgP y modo On
 
-## Protocolos de Negociación
-
-| Característica | LACP (Link Aggregation Control Protocol) | PAgP (Port Aggregation Protocol) |
-|---|---|---|
-| Estándar | IEEE 802.3ad / IEEE 802.1AX (Abierto) | Propietario de Cisco |
-| Modos | **Active** (inicia negociación) / **Passive** (espera pasiva) | **Desirable** (inicia) / **Auto** (espera pasiva) |
-| Compatibilidad | Universal (Cisco, Linux, Windows, servidores, Fortinet) | Solo equipos Cisco |
-| Enlaces Máximos | 16 (8 activos + 8 standby) | 8 activos |
-
-También existe el modo **On** (manual sin protocolo), pero no se recomienda en entornos de producción porque si un extremo sufre una falla de software o mala configuración, se pueden generar bucles de capa 2 silenciosos.
+| Característica | LACP (Link Aggregation Control Protocol) | PAgP (Port Aggregation Protocol) | Modo estático (`On`) |
+| :--- | :--- | :--- | :--- |
+| **Estándar** | Abierto IEEE 802.3ad / 802.1AX | Propietario de Cisco | Sin protocolo de negociación |
+| **Modos válidos** | `active` (inicia) / `passive` (espera) | `desirable` (inicia) / `auto` (espera) | `on` (forzado en ambos lados) |
+| **Interoperabilidad** | Universal (Cisco, Linux, ESXi, Fortinet) | Exclusivo entre equipos Cisco | Universal (sin detección de fallos lógicos) |
+| **Enlaces por grupo** | Hasta 16 (8 activos + 8 en espera *standby*) | Hasta 8 enlaces activos | Hasta 8 enlaces activos |
 
 ```text
-Combinaciones válidas para formar canal:
-- LACP: Active <--> Active (SÍ)
-- LACP: Active <--> Passive (SÍ)
-- LACP: Passive <--> Passive (NO - ambos esperan)
-- PAgP: Desirable <--> Desirable (SÍ)
-- PAgP: Desirable <--> Auto (SÍ)
-- PAgP: Auto <--> Auto (NO)
+Combinaciones que forman canal:
+- LACP: active  <--> active   (SÍ)
+- LACP: active  <--> passive  (SÍ)
+- LACP: passive <--> passive  (NO - ninguno transmite LACPDU)
+- PAgP: desirable <--> desirable (SÍ)
+- PAgP: desirable <--> auto      (SÍ)
+- PAgP: auto      <--> auto      (NO - ambos esperan)
+- Modo estático: on <--> on      (SÍ, pero peligroso ante errores de cableado)
 ```
 
-## Requisitos Estrictos de Compatibilidad
+En redes empresariales se prefiere **LACP (`active` / `passive`)** porque valida constantemente mediante tramas LACPDU que ambos extremos pertenezcan al mismo switch lógico y cumplan los parámetros de puerto, evitando los bucles silenciosos que puede generar el modo `on` si un cable queda mal parcheado.
 
-Para que las interfaces físicas se agrupen con éxito en un Port-Channel, todos los puertos miembros deben coincidir en:
-1. **Velocidad y Dúplex**: Todos deben ser de la misma velocidad (ej. 1 Gbps Full-Duplex).
-2. **Modo de Switchport**: Todos Access en la misma VLAN, o todos Trunk.
-3. **Parámetros de Trunk**: Misma VLAN Nativa y exactamente la misma lista de VLANs permitidas (`allowed vlan`).
-4. **Costo de STP y configuraciones de seguridad**: Parámetros idénticos.
+## Requisitos de compatibilidad y balanceo de carga
 
-## Configuración Paso a Paso en Cisco IOS (LACP)
+Para que Cisco IOS agrupe varios puertos físicos dentro de un mismo `Port-channel`, todas las interfaces miembro deben compartir exactamente la misma configuración:
+
+1. **Velocidad y dúplex idénticos**: Todos los enlaces deben operar a la misma tasa (por ejemplo `1000 Mbps Full-Duplex`).
+2. **Mismo modo de puerto**: Todos como `access` en la misma VLAN, o todos como `trunk`.
+3. **Parámetros troncales idénticos**: Misma VLAN nativa y exactamente la misma lista en `switchport trunk allowed vlan`.
+4. **Mismo costo STP y perfil de seguridad**: Sin discrepancias de PortFast o port-security.
+
+Un detalle clave para el examen CCNA es que un flujo TCP individual no supera la velocidad de un único cable físico. EtherChannel **balancea la carga por flujo** aplicando un algoritmo *hash* (por defecto basado en MAC origen/destino o ajustable a IP origen/destino y puertos L4 con `port-channel load-balance src-dst-ip`), garantizando que los paquetes de una misma sesión nunca lleguen desordenados.
+
+## Configuración paso a paso y verificación en IOS
+
+La buena práctica consiste en limpiar primero los puertos físicos, asignar el `channel-group` y aplicar todos los parámetros de VLAN o trunk directamente sobre la interfaz lógica `Port-channel`, que los propaga automáticamente a sus miembros:
 
 ```text
-! 1. Restablecer puertos físicos a valores limpios por defecto
-Switch(config)# default interface range GigabitEthernet0/1 - 2
+! 1. Limpiar posibles parámetros previos en los puertos físicos
+SW1(config)# default interface range GigabitEthernet0/1 - 2
 
-! 2. Asignar los puertos físicos al grupo de canal LACP
-Switch(config)# interface range GigabitEthernet0/1 - 2
-Switch(config-if-range)# channel-group 1 mode active
-Switch(config-if-range)# no shutdown
-Switch(config-if-range)# exit
+! 2. Agrupar los puertos físicos con LACP en modo active
+SW1(config)# interface range GigabitEthernet0/1 - 2
+SW1(config-if-range)# channel-group 1 mode active
+SW1(config-if-range)# no shutdown
+SW1(config-if-range)# exit
 
-! 3. Configurar la interfaz lógica Port-Channel 1
-Switch(config)# interface Port-channel 1
-Switch(config-if)# description EtherChannel Trunk hacia Switch Distribucion
-Switch(config-if)# switchport trunk encapsulation dot1q
-Switch(config-if)# switchport mode trunk
-Switch(config-if)# switchport trunk native vlan 99
-Switch(config-if)# switchport trunk allowed vlan 10,20,99
-Switch(config-if)# no shutdown
+! 3. Configurar el Port-Channel lógico como trunk 802.1Q
+SW1(config)# interface Port-channel 1
+SW1(config-if)# description Trunk LACP hacia SW2
+SW1(config-if)# switchport trunk encapsulation dot1q
+SW1(config-if)# switchport mode trunk
+SW1(config-if)# switchport trunk native vlan 99
+SW1(config-if)# switchport trunk allowed vlan 10,20,99
+SW1(config-if)# no shutdown
 ```
 
-## Comandos de Verificación Esenciales
+Para comprobar el estado del haz y diagnosticar enlaces suspendidos:
 
 ```text
-Switch# show etherchannel summary
-Switch# show interfaces port-channel 1
-Switch# show etherchannel port-channel
+SW1# show etherchannel summary
+Flags:  D - down        P - bundled in port-channel
+        I - stand-alone s - suspended
+        H - Hot-standby (LACP only)
+        R - Layer3      S - Layer2
+        U - in use      f - failed to allocate aggregator
+
+Group  Port-channel  Protocol    Ports
+------+-------------+-----------+-----------------------------------------------
+1      Po1(SU)         LACP      Gi0/1(P)    Gi0/2(P)
+
+SW1# show interfaces port-channel 1
+SW1# show etherchannel load-balance
 ```
 
-En la salida de `show etherchannel summary`, busca los indicadores clave:
-- **(SU)**: Layer 2, In Use (operando correctamente).
-- **(P)**: Port bundled in port-channel (puerto físico agrupado y transmitiendo tráfico).
+El indicador **`SU`** confirma un canal Capa 2 operativo (*Layer 2, in Use*) y la letra **`P`** junto a cada interfaz física garantiza que el puerto está agrupado y cursando tráfico. Si aparece **`I`** (stand-alone), el vecino no está enviando LACPDU; si aparece **`s`** (suspended) o **`D`** (down), existe un desajuste de parámetros entre miembros.
 
 ## Errores comunes
 
-- **Configurar parámetros de trunk en los puertos físicos en lugar del Port-Channel**: Siempre debes aplicar la configuración al `interface Port-channel X`; el switch la replicará a los puertos miembros.
-- **Discrepancia en las VLANs permitidas**: Si Gi0/1 permite VLAN 10,20 y Gi0/2 permite VLAN 10, el puerto entrará en estado suspendido `(s)`.
-- **Modos incompatibles**: Mezclar `mode desirable` (PAgP) en un extremo y `mode active` (LACP) en el otro nunca formará un canal.
+- **Configurar comandos de trunk en `Gi0/1` después de crear `Po1` en distinto orden**: Modificar un puerto físico de forma aislada rompe la homogeneidad con `Gi0/2` y suspende el miembro (`(s)` o `err-disabled`).
+- **Dejar ambos extremos en `passive` (LACP) o `auto` (PAgP)**: Ambos switches esperan que el vecino inicie el protocolo y el canal nunca se forma.
+- **Mezclar LACP con PAgP en el mismo enlace**: Configurar `mode active` en `SW1` y `mode desirable` en `SW2` es incompatible.
+- **Cambiar `allowed vlan` solo en un extremo**: Provoca inconsistencia de VLANs y bloqueos parciales de tráfico dentro del Port-Channel.
 
 ## Checklist antes de avanzar
 
-- [ ] Comprendo la diferencia entre LACP (Active/Passive) y PAgP (Desirable/Auto).
-- [ ] Conozco los requisitos de compatibilidad (velocidad, duplex, modo de switchport, VLANs).
-- [ ] Sé interpretar los flags de `show etherchannel summary` (`SU`, `P`, `D`).
-- [ ] Entiendo cómo EtherChannel balancea la carga utilizando hashes de direcciones MAC o IP.
+- [ ] Explico cómo EtherChannel evita el bloqueo de STP y redistribuye tráfico sin reconvergencia.
+- [ ] Diferencio LACP (`active`/`passive`), PAgP (`desirable`/`auto`) y modo estático (`on`).
+- [ ] Enumeró los requisitos obligatorios de compatibilidad entre puertos miembros.
+- [ ] Configuro un `Port-channel` LACP aplicando los parámetros troncales sobre la interfaz lógica.
+- [ ] Interpreto los flags `SU`, `P`, `I`, `s` y `D` en `show etherchannel summary`.

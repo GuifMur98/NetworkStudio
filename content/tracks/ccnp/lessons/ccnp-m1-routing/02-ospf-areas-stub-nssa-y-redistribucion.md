@@ -44,41 +44,98 @@ quiz:
 ---
 ## Para qué sirve este tema
 
-Cuando una red supera decenas de routers o integra sucursales tras fusiones corporativas, mantener toda la topología en Área 0 degrada la convergencia. Las **áreas especiales OSPF** comprimen la LSDB mientras la **redistribución con Tags** une protocolos heterogéneos de forma determinista.
+Cuando una red OSPF crece por encima de decenas de routers o integra sucursales tras una fusión empresarial, mantener toda la topología en Área 0 dispara el tamaño de la LSDB y provoca recálculos SPF frecuentes. Diseñar **áreas especiales OSPF** (Stub, Totally Stubby, NSSA y Totally NSSA) comprime las tablas de enrutamiento en las sucursales. Paralelamente, en entornos mixtos que conectan OSPF y EIGRP en dos puntos de frontera, la **redistribución mutua con Route Tags** evita bucles provocados por diferencias de Distancia Administrativa (AD).
 
-## 1. Mapa Rápido de LSAs y Áreas Especiales OSPF
+## Anatomía de LSAs OSPFv2 y áreas especiales
 
-| Tipo Área | LSA 1/2 | LSA 3 (Inter-Area) | LSA 4/5 (External) | LSA 7 (NSSA Ext) | Default `0.0.0.0/0` en ABR |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Estándar** | Sí | Sí | Sí | No | Manual |
-| **Stub** | Sí | Sí | **No** | No | **Sí (auto Type 3)** |
-| **Totally Stubby** | Sí | **No** | **No** | No | **Sí (auto Type 3)** |
-| **NSSA** | Sí | Sí | **No** | **Sí** | Opcional (`default-information-originate`) |
-| **Totally NSSA** | Sí | **No** | **No** | **Sí** | **Sí (auto Type 3)** |
+OSPFv2 sincroniza su topología mediante paquetes **LSA (Link-State Advertisement)**. La compresión en sucursales se logra filtrando tipos específicos de LSA en los **ABR (Area Border Routers)** y sustituyéndolos por una ruta por defecto `0.0.0.0/0`:
 
-## 2. Redistribución Mutua Segura con Route Tags
+- **LSA Type 1 (Router) y Type 2 (Network):** describen enlaces y segmentos multiacceso (DR) dentro de cada área; nunca cruzan un ABR.
+- **LSA Type 3 (Summary):** generado por el ABR para anunciar redes de un área hacia otra área.
+- **LSA Type 4 (ASBR Summary):** indica cómo alcanzar al ASBR ubicado en otra área.
+- **LSA Type 5 (AS External):** inyectado por un ASBR al redistribuir rutas externas (EIGRP, BGP, estáticas) hacia todo el dominio salvo áreas Stub/NSSA.
+- **LSA Type 7 (NSSA External):** generado por un ASBR dentro de un área NSSA; el ABR lo traduce a LSA Type 5 al pasarlo al Área 0.
 
-```cisco
-route-map TAG_FROM_EIGRP deny 10
+| Tipo de área OSPF | LSA 1 y 2 | LSA 3 (Inter-Area) | LSA 4 y 5 (Externos) | LSA 7 (NSSA Ext) | Default `0.0.0.0/0` en ABR |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **Estándar (Normal)** | Sí | Sí | Sí | No | Manual (`default-information originate`) |
+| **Stub** | Sí | Sí | **Bloqueado** | No | **Automática (LSA Type 3)** |
+| **Totally Stubby** | Sí | **Bloqueado** | **Bloqueado** | No | **Automática (LSA Type 3)** |
+| **NSSA** | Sí | Sí | **Bloqueado** | **Sí** | Opcional (`default-information-originate`) |
+| **Totally NSSA** | Sí | **Bloqueado** | **Bloqueado** | **Sí** | **Automática (LSA Type 3)** |
+
+Todos los routers del área deben coincidir en las banderas `stub` o `nssa` para formar adyacencia, pero el modificador `no-summary` se configura únicamente en el ABR.
+
+## Redistribución mutua de dos puntos sin bucles
+
+Cuando dos routers frontera (**ASBR1** y **ASBR2**) redistribuyen bidireccionalmente entre **EIGRP** (AD interna `90`, externa `170`) y **OSPF** (AD `110`), surge el riesgo de **Domain Loop**. Si una ruta EIGRP externa (AD `170`) entra en OSPF por ASBR1 (AD `110`), ASBR2 preferirá el camino OSPF (`110 < 170`) en lugar de la ruta EIGRP original, creando re-redistribución circular y rutas subóptimas.
+
+Para evitarlo se combinan **Route Tags** (etiquetar rutas al salir de su dominio con `set tag` y bloquear con `match tag` su reingreso inverso en ambos ASBR) y, cuando proceda, ajustar `distance ospf external` por encima de `170`.
+
+## Configuración de Totally NSSA y redistribución etiquetada
+
+```text
+! En el ABR del Area 10 (Totally NSSA):
+router ospf 1
+ area 10 nssa no-summary
+!
+! En router interno del Area 10:
+router ospf 1
+ area 10 nssa
+!
+! En ASBR1 y ASBR2 (Redistribucion mutua segura con Tags):
+route-map RM_EIGRP_TO_OSPF deny 10
  match tag 110
-route-map TAG_FROM_EIGRP permit 20
+route-map RM_EIGRP_TO_OSPF permit 20
  set tag 90
-
-route-map TAG_FROM_OSPF deny 10
+!
+route-map RM_OSPF_TO_EIGRP deny 10
  match tag 90
-route-map TAG_FROM_OSPF permit 20
+route-map RM_OSPF_TO_EIGRP permit 20
  set tag 110
+!
+router ospf 1
+ redistribute eigrp 100 subnets metric-type 1 route-map RM_EIGRP_TO_OSPF
+!
+router eigrp 100
+ redistribute ospf 1 metric 10000 100 255 1 1500 route-map RM_OSPF_TO_EIGRP
 ```
 
-Aplicar ambos Route-Maps en los dos routers de frontera (ASBR1 y ASBR2) impide que rutas originadas en OSPF reingresen desde EIGRP y viceversa.
+Para auditar las rutas NSSA Type 7 y confirmar que los tags previenen la reinyección:
+
+```text
+ASBR1# show ip ospf database nssa-external
+ASBR1# show ip route ospf | include tag
+O E1     172.16.20.0/24 [110/21] via 10.1.12.2, 00:04:12, GigabitEthernet0/0, tag 90
+```
+
+## Métricas Externas (`O E1` vs `O E2`), Traducción NSSA y Control de AD
+
+Al redistribuir prefijos externos hacia OSPF, la elección entre **`metric-type 1` (`O E1`)** y **`metric-type 2` (`O E2`, por defecto)** altera la selección óptima cuando existen dos ASBRs de salida:
+- **`O E2` (Defecto, métrica semilla `20`):** El costo anunciado permanece constante en toda la red sin sumar el costo interno OSPF hacia el ASBR; solo usa el costo IGP interno al ASBR en caso de empate en el costo externo.
+- **`O E1` (`metric-type 1`):** Suma la métrica externa semilla más el costo IGP acumulado hasta el ASBR (y **cualquier ruta `O E1` siempre vence a una `O E2`** sin importar su valor numérico), ideal cuando existen múltiples puntos de salida hacia Internet o EIGRP.
+
+### Traducción Type 7 → Type 5 con Múltiples ABRs en NSSA
+Si un área NSSA posee dos ABRs (`ABR1` y `ABR2`), **solo el ABR con el Router-ID más alto** ejecuta la traducción de LSA Type 7 a Type 5 hacia el Área 0 (asumiendo alcance al forwarding address), evitando LSAs Type 5 duplicados en el backbone.
+
+### Control de Distancia Administrativa ante Rutas Subóptimas
+Cuando redistribuyes desde EIGRP (AD externa `170`) hacia OSPF (AD `110`), un segundo ASBR preferirá la ruta OSPF aprendida indirectamente (`110 < 170`) en lugar de la ruta nativa EIGRP externa. Además de bloquear la reinyección con **Route Tags**, puedes igualar la prioridad en OSPF bajando o elevando específicamente las rutas externas en `router ospf`:
+
+```text
+router ospf 1
+ distance ospf external 175 intra-area 110 inter-area 110
+```
 
 ## Errores comunes
 
-- Olvidar la palabra clave `subnets` al redistribuir dentro de OSPF (`redistribute eigrp 100 subnets`), inyectando solo redes classful `/8 /16 /24`.
-- Poner `no-summary` en TODOS los routers del área Stub (solo se coloca en el ABR).
+- Olvidar `subnets` al redistribuir en OSPF (`redistribute eigrp 100 subnets`), descartando redes VLSM y anunciando solo límites classful `/8`, `/16` o `/24`.
+- Omitir la métrica semilla de cinco componentes (`metric BW Delay Reliability Load MTU` o `default-metric`) al redistribuir hacia EIGRP: sin ella, EIGRP asigna métrica infinita e ignora las rutas.
+- Poner `no-summary` en routers internos en lugar de aplicarlo solo en el ABR.
+- Asumir que un área NSSA sin `no-summary` inyecta `0.0.0.0/0` por defecto: requiere `area X nssa default-information-originate` explícito en el ABR.
 
 ## Checklist antes de avanzar
 
-- [ ] Identificar origen y propagación de LSAs 1, 2, 3, 4, 5 y 7 con `show ip ospf database`.
-- [ ] Aplicar `default-metric` al redistribuir en EIGRP y `subnets` en OSPF.
-- [ ] Bloquear bucles de redistribución mutua con `match tag` / `set tag`.
+- [ ] Identificar origen y propagación de los LSAs Type 1, 2, 3, 4, 5 y 7 en `show ip ospf database`.
+- [ ] Elegir entre Stub, Totally Stubby, NSSA y Totally NSSA según exista o no un ASBR local.
+- [ ] Incluir `subnets` en OSPF y métrica semilla en EIGRP durante una redistribución.
+- [ ] Verificar los Route Tags asignados en la RIB mediante `show ip route`.

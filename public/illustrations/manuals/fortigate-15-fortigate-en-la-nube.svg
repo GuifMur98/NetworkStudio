@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="FortiGate-VM en Cloud Público (AWS / Azure / GCP): Transit Hub HA &amp; SDN Connectors">
+  <defs>
+    <pattern id="noc-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#0d1628" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="hdr-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0d1b34"/>
+      <stop offset="100%" stop-color="#091121"/>
+    </linearGradient>
+    <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38f0c8"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+    </marker>
+    <marker id="arr-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="520" fill="#060b16"/>
+  <rect width="960" height="520" fill="url(#noc-grid)"/>
+
+  <!-- Header -->
+  <rect x="20" y="14" width="920" height="58" rx="12" fill="url(#hdr-grad)" stroke="#263653" stroke-width="1.2"/>
+  <circle cx="42" cy="43" r="6" fill="#38f0c8"/>
+  <text x="58" y="38" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">FortiGate-VM en Cloud Público (AWS / Azure / GCP): Transit Hub HA &amp; SDN Connectors</text>
+  <text x="58" y="57" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="11">Inspección centralizada Este-Oeste / Norte-Sur con objetos dinámicos por Tags cloud</text>
+
+  
+  <rect x="26" y="122" width="175" height="62" rx="8" fill="#111c33" stroke="#fb7185" stroke-width="1.3"/><text x="113.5" y="142" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Internet / Edge ALB</text><text x="113.5" y="159" text-anchor="middle" fill="#fb7185" font-family="ui-monospace, Consolas, monospace" font-size="10">Public Load Balancer</text>
+  <line x1="201" y1="153" x2="250" y2="153" stroke="#fb7185" stroke-width="1.8" marker-end="url(#arr-rose)"/>
+
+  <rect x="252" y="98" width="354" height="198" rx="10" fill="#0b1324" stroke="#38f0c8" stroke-width="1.4"/><rect x="252" y="98" width="354" height="28" rx="10" fill="#38f0c8" fill-opacity="0.14"/><line x1="252" y1="126" x2="606" y2="126" stroke="#38f0c8" stroke-opacity="0.35" stroke-width="1"/><text x="264" y="116" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Transit VPC (FortiGate-VM)</text><text x="596" y="116" text-anchor="end" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">Inspection Hub</text><text x="264" y="146" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Par HA Active-Passive (AZ-1 / AZ-2)</text><text x="264" y="164" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Interfaz port1 Public · port2 Internal</text><text x="264" y="182" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Failover vía API Cloud (move EIP/UDR)</text><text x="264" y="200" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• SDN Connector consulta Tags AWS/Azure</text><text x="264" y="218" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Políticas dinámicas por tag (Env=Prod)</text><text x="264" y="236" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">diagnose sys sdn status / list</text>
+
+  <line x1="606" y1="138" x2="678" y2="126" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr-emerald)"/><rect x="603" y="112" width="78" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#34d399" stroke-opacity="0.25" stroke-width="0.7"/><text x="642" y="123" text-anchor="middle" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10">TGW / Peer</text>
+  <line x1="606" y1="224" x2="678" y2="236" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arr-blue)"/><rect x="606.2" y="233" width="71.6" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#60a5fa" stroke-opacity="0.25" stroke-width="0.7"/><text x="642" y="244" text-anchor="middle" fill="#60a5fa" font-family="ui-monospace, Consolas, monospace" font-size="10">East-West</text>
+
+  <rect x="680" y="98" width="254" height="58" rx="8" fill="#111c33" stroke="#34d399" stroke-width="1.3"/><text x="807" y="118" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Spoke VPC 1 · Producción</text><text x="807" y="135" text-anchor="middle" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10">Subnets Apps · Tag Env=Prod</text>
+  <rect x="680" y="212" width="254" height="58" rx="8" fill="#111c33" stroke="#60a5fa" stroke-width="1.3"/><text x="807" y="232" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Spoke VPC 2 · Bases Datos</text><text x="807" y="249" text-anchor="middle" fill="#60a5fa" font-family="ui-monospace, Consolas, monospace" font-size="10">Subnets RDS · Tag Tier=DB</text>
+
+  <rect x="26" y="320" width="444" height="150" rx="10" fill="#0b1324" stroke="#fbbf24" stroke-width="1.4"/><rect x="26" y="320" width="444" height="28" rx="10" fill="#fbbf24" fill-opacity="0.14"/><line x1="26" y1="348" x2="470" y2="348" stroke="#fbbf24" stroke-opacity="0.35" stroke-width="1"/><text x="38" y="338" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Routing Cloud sin Broadcast</text><text x="460" y="338" text-anchor="end" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">Cloud L3 Limit</text><text x="38" y="368" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Nubes públicas prohíben Gratuitous ARP y Multicast.</text><text x="38" y="386" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• FortiGate-VM usa Unicast Heartbeat + API Cloud Calls.</text><text x="38" y="404" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Route Tables (UDR / VPC Route) apuntan 0.0.0.0/0</text><text x="38" y="422" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">  hacia la ENI privada del FortiGate activo o GWLB.</text>
+
+  <rect x="488" y="320" width="446" height="150" rx="10" fill="#0b1324" stroke="#a78bfa" stroke-width="1.4"/><rect x="488" y="320" width="446" height="28" rx="10" fill="#a78bfa" fill-opacity="0.14"/><line x1="488" y1="348" x2="934" y2="348" stroke="#a78bfa" stroke-opacity="0.35" stroke-width="1"/><text x="500" y="338" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Modelos de Licenciamiento y Bootstrap</text><text x="924" y="338" text-anchor="end" fill="#a78bfa" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">BYOL / PAYG</text><text x="500" y="368" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• BYOL (Bring Your Own License) vs PAYG (Marketplace).</text><text x="500" y="386" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Autoscale Groups escalan horizontalmente tras GWLB.</text><text x="500" y="404" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Provisión Zero-Touch vía User-Data (Cloud-Init).</text><text x="500" y="422" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">Modelos VM02 / VM04 / VM08 según vCPU y sesiones</text>
+
+
+  <!-- Footer -->
+  <line x1="24" y1="488" x2="936" y2="488" stroke="#263653" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="28" y="507" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NetworkStudio · Manual Técnico de Referencia</text>
+  <text x="932" y="507" text-anchor="end" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NOC Architecture Diagram</text>
+</svg>

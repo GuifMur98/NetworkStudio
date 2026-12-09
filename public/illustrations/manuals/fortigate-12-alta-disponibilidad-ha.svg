@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Clúster FGCP High Availability (Active-Passive / Active-Active)">
+  <defs>
+    <pattern id="noc-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#0d1628" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="hdr-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0d1b34"/>
+      <stop offset="100%" stop-color="#091121"/>
+    </linearGradient>
+    <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38f0c8"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+    </marker>
+    <marker id="arr-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="520" fill="#060b16"/>
+  <rect width="960" height="520" fill="url(#noc-grid)"/>
+
+  <!-- Header -->
+  <rect x="20" y="14" width="920" height="58" rx="12" fill="url(#hdr-grad)" stroke="#263653" stroke-width="1.2"/>
+  <circle cx="42" cy="43" r="6" fill="#38f0c8"/>
+  <text x="58" y="38" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">Clúster FGCP High Availability (Active-Passive / Active-Active)</text>
+  <text x="58" y="57" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="11">Heartbeat HA1/HA2, Session Pick-up, Virtual MAC y proceso de elección del nodo Primary</text>
+
+  
+  <rect x="26" y="102" width="294" height="198" rx="10" fill="#0b1324" stroke="#34d399" stroke-width="1.4"/><rect x="26" y="102" width="294" height="28" rx="10" fill="#34d399" fill-opacity="0.14"/><line x1="26" y1="130" x2="320" y2="130" stroke="#34d399" stroke-opacity="0.35" stroke-width="1"/><text x="38" y="120" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">FortiGate A (Primary / Master)</text><text x="310" y="120" text-anchor="end" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">ACTIVE</text><text x="38" y="150" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Prioridad: 200 (Mayor gana)</text><text x="38" y="168" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Virtual MAC 00:09:0f:09:00:01</text><text x="38" y="186" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Sincroniza config + TCP</text><text x="38" y="204" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Envía ARP Gratuito en failover</text><text x="38" y="222" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Monitored Ports: port1, port2</text><text x="38" y="240" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">Master · uptime: 120d</text>
+
+  <line x1="320" y1="146" x2="638" y2="146" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arr-amber)"/><rect x="356.8" y="126" width="244.4" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#fbbf24" stroke-opacity="0.25" stroke-width="0.7"/><text x="479" y="137" text-anchor="middle" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="10">HA1 Heartbeat (0x8890) + Config Sync</text>
+  <line x1="638" y1="178" x2="320" y2="178" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arr-amber)"/>
+  <line x1="320" y1="224" x2="638" y2="224" stroke="#38f0c8" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arr-cyan)"/><rect x="347.2" y="204" width="263.6" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#38f0c8" stroke-opacity="0.25" stroke-width="0.7"/><text x="479" y="215" text-anchor="middle" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10">HA2 Session Pick-up (TCP/UDP/NAT/IPsec)</text>
+  <line x1="638" y1="256" x2="320" y2="256" stroke="#38f0c8" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arr-cyan)"/>
+
+  <rect x="640" y="102" width="294" height="198" rx="10" fill="#0b1324" stroke="#60a5fa" stroke-width="1.4"/><rect x="640" y="102" width="294" height="28" rx="10" fill="#60a5fa" fill-opacity="0.14"/><line x1="640" y1="130" x2="934" y2="130" stroke="#60a5fa" stroke-opacity="0.35" stroke-width="1"/><text x="652" y="120" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">FortiGate B (Secondary)</text><text x="924" y="120" text-anchor="end" fill="#60a5fa" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">STANDBY</text><text x="652" y="150" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Prioridad: 100</text><text x="652" y="168" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Escucha heartbeats cada 200ms</text><text x="652" y="186" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Mantiene sesiones espejadas</text><text x="652" y="204" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Asume la Virtual MAC en &lt;1s</text><text x="652" y="222" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">  si cae Primary o puerto monitor</text><text x="652" y="240" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">Slave · session-pickup enable</text>
+
+  <rect x="26" y="320" width="444" height="150" rx="10" fill="#0b1324" stroke="#fbbf24" stroke-width="1.4"/><rect x="26" y="320" width="444" height="28" rx="10" fill="#fbbf24" fill-opacity="0.14"/><line x1="26" y1="348" x2="470" y2="348" stroke="#fbbf24" stroke-opacity="0.35" stroke-width="1"/><text x="38" y="338" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Criterios de Elección FGCP (Orden Estricto)</text><text x="460" y="338" text-anchor="end" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">Election Order</text><text x="38" y="368" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">1. Número de Monitored Interfaces en estado UP.</text><text x="38" y="386" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">2. HA Uptime (si Override está desactivado → evita flap!).</text><text x="38" y="404" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">3. Priority configurada (0–255; mayor valor gana).</text><text x="38" y="422" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">4. Serial Number alfabético (desempate final).</text><text x="38" y="440" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">set override disable por defecto evita reconexiones.</text>
+
+  <rect x="488" y="320" width="446" height="150" rx="10" fill="#0b1324" stroke="#a78bfa" stroke-width="1.4"/><rect x="488" y="320" width="446" height="28" rx="10" fill="#a78bfa" fill-opacity="0.14"/><line x1="488" y1="348" x2="934" y2="348" stroke="#a78bfa" stroke-opacity="0.35" stroke-width="1"/><text x="500" y="338" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Active-Passive vs Active-Active</text><text x="924" y="338" text-anchor="end" fill="#a78bfa" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">Modos HA</text><text x="500" y="368" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Active-Passive: Primary procesa todo; Secondary espera.</text><text x="500" y="386" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">  Recomendado en 95% de diseños (predecible, sin split).</text><text x="500" y="404" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Active-Active: Primary distribuye inspección UTM (AV/IPS)</text><text x="500" y="422" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">  entre miembros; firewalling base continúa en Primary.</text><text x="500" y="440" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">diag sys ha status  /  exec ha manage &lt;id&gt; &lt;user&gt;</text>
+
+
+  <!-- Footer -->
+  <line x1="24" y1="488" x2="936" y2="488" stroke="#263653" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="28" y="507" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NetworkStudio · Manual Técnico de Referencia</text>
+  <text x="932" y="507" text-anchor="end" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NOC Architecture Diagram</text>
+</svg>

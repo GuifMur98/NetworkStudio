@@ -2,10 +2,10 @@
   "slug": "kali-linux",
   "order": 5,
   "title": "Kali Linux: Pentesting de Redes & Blue Team",
-  "subtitle": "8 Lecciones y 10 Laboratorios Prácticos de Auditoría y Defensa en GNS3",
-  "badge": "10 Laboratorios · 8 Lecciones · Banco 40P",
+  "subtitle": "13 Lecciones y 13 Laboratorios Prácticos de Auditoría, Explotación y Defensa en GNS3",
+  "badge": "13 Laboratorios · 13 Lecciones · Banco 40P",
   "color": "#c084fc",
-  "description": "Ruta integral Red Team y Blue Team sobre infraestructura Cisco, FortiGate y Linux real en GNS3: reconocimiento activo con Nmap NSE/SNMP/DNS, ataques Capa 2 (ARP Spoofing/MITM/CDP/STP) y su defensa con DAI/BPDU Guard, auditoría Web/TLS (Gobuster/Nikto), fuerza bruta SSH con Hydra vs Fail2ban, pivoting/túneles SSH/socat y detección SOC con Suricata IDS y forense PCAP.",
+  "description": "Ruta integral Red Team y Blue Team sobre infraestructura Cisco, FortiGate y Linux real en GNS3: reconocimiento activo con Nmap NSE/SNMP/DNS, ataques Capa 2 (ARP Spoofing/MITM/CDP/STP) y su defensa con DAI/BPDU Guard, auditoría Web/OWASP/TLS (Gobuster/Nikto), explotación y shells (Searchsploit/Metasploit), cracking offline (John/Hashcat), escalada de privilegios Linux/Windows, Active Directory (BloodHound/Kerberoasting), fuerza bruta SSH con Hydra vs Fail2ban, pivoting/túneles SSH/socat y detección SOC con Suricata IDS y forense PCAP.",
   "osNotes": "Usa el nodo ATK-KALI (Ubuntu/Linux con herramientas nmap, traceroute, curl, nikto/gobuster, hydra, socat y tcpdump) junto con el analizador PCAP integrado en enlaces GNS3.",
   "modules": [
     {

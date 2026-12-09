@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Encapsulación TCP/IP y Estructura del Paquete IPv4">
+  <defs>
+    <pattern id="noc-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#0d1628" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="hdr-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0d1b34"/>
+      <stop offset="100%" stop-color="#091121"/>
+    </linearGradient>
+    <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38f0c8"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+    </marker>
+    <marker id="arr-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="520" fill="#060b16"/>
+  <rect width="960" height="520" fill="url(#noc-grid)"/>
+
+  <!-- Header -->
+  <rect x="20" y="14" width="920" height="58" rx="12" fill="url(#hdr-grad)" stroke="#263653" stroke-width="1.2"/>
+  <circle cx="42" cy="43" r="6" fill="#38f0c8"/>
+  <text x="58" y="38" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">Encapsulación TCP/IP y Estructura del Paquete IPv4</text>
+  <text x="58" y="57" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="11">Flujo L7 → L1 · PDU por capa y campos críticos de cabecera IPv4 (20 Bytes)</text>
+
+  
+  <text x="28" y="96" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="0.6">1. ENCAPSULACIÓN TOP-DOWN (MODELO TCP/IP VS OSI)</text>
+  <rect x="24" y="108" width="390" height="62" rx="10" fill="#0b1324" stroke="#a78bfa" stroke-width="1.4"/><rect x="24" y="108" width="390" height="28" rx="10" fill="#a78bfa" fill-opacity="0.14"/><line x1="24" y1="136" x2="414" y2="136" stroke="#a78bfa" stroke-opacity="0.35" stroke-width="1"/><text x="36" y="126" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Aplicación (L7-L5)</text><text x="404" y="126" text-anchor="end" fill="#a78bfa" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">Datos</text><text x="36" y="156" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">HTTP / DNS / SSH / SNMP · PDU: Datos / Mensaje</text>
+  <line x1="219" y1="170" x2="219" y2="190" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arr-blue)"/>
+  <rect x="24" y="192" width="390" height="64" rx="10" fill="#0b1324" stroke="#60a5fa" stroke-width="1.4"/><rect x="24" y="192" width="390" height="28" rx="10" fill="#60a5fa" fill-opacity="0.14"/><line x1="24" y1="220" x2="414" y2="220" stroke="#60a5fa" stroke-opacity="0.35" stroke-width="1"/><text x="36" y="210" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Transporte (L4 · TCP / UDP)</text><text x="404" y="210" text-anchor="end" fill="#60a5fa" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">L4 Header</text><text x="36" y="240" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">Puerto Origen/Destino · Seq/Ack · PDU: Segmento</text>
+  <line x1="219" y1="256" x2="219" y2="276" stroke="#38f0c8" stroke-width="1.8" marker-end="url(#arr-cyan)"/>
+  <rect x="24" y="278" width="390" height="64" rx="10" fill="#0b1324" stroke="#38f0c8" stroke-width="1.4"/><rect x="24" y="278" width="390" height="28" rx="10" fill="#38f0c8" fill-opacity="0.14"/><line x1="24" y1="306" x2="414" y2="306" stroke="#38f0c8" stroke-opacity="0.35" stroke-width="1"/><text x="36" y="296" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Red / Internet (L3 · IPv4 / IPv6)</text><text x="404" y="296" text-anchor="end" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">L3 Header</text><text x="36" y="326" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">IP Origen/Destino · TTL · Proto · PDU: Paquete</text>
+  <line x1="219" y1="342" x2="219" y2="362" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr-emerald)"/>
+  <rect x="24" y="364" width="390" height="96" rx="10" fill="#0b1324" stroke="#34d399" stroke-width="1.4"/><rect x="24" y="364" width="390" height="28" rx="10" fill="#34d399" fill-opacity="0.14"/><line x1="24" y1="392" x2="414" y2="392" stroke="#34d399" stroke-opacity="0.35" stroke-width="1"/><text x="36" y="382" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Acceso a Red (L2 + L1 · 802.3)</text><text x="404" y="382" text-anchor="end" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">Trama + Bits</text><text x="36" y="412" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">MAC Dst/Src + EtherType + Trailer FCS (CRC-32)</text><text x="36" y="430" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">Bits 010110... sobre Cobre UTP / Fibra Óptica</text>
+
+  <text x="438" y="96" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="0.6">2. ANATOMÍA DEL DATAGRAMA IPV4 (20 BYTES MÍNIMOS)</text>
+  <rect x="434" y="108" width="502" height="252" rx="10" fill="#0b1324" stroke="#263653" stroke-width="1.3"/>
+  <text x="446" y="126" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="10">Bit 0</text>
+  <text x="580" y="126" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="10">8</text>
+  <text x="706" y="126" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="10">16</text>
+  <text x="926" y="126" text-anchor="end" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="10">31</text>
+
+  <rect x="444" y="134" width="68" height="48" rx="8" fill="#111c33" stroke="#38f0c8" stroke-width="1.3"/><text x="478" y="154" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Ver (4b)</text><text x="478" y="171" text-anchor="middle" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10">0x4</text>
+  <rect x="516" y="134" width="68" height="48" rx="8" fill="#111c33" stroke="#38f0c8" stroke-width="1.3"/><text x="550" y="154" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">IHL (4b)</text><text x="550" y="171" text-anchor="middle" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10">5 (20B)</text>
+  <rect x="588" y="134" width="128" height="48" rx="8" fill="#111c33" stroke="#a78bfa" stroke-width="1.3"/><text x="652" y="154" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">DSCP / ECN (8b)</text><text x="652" y="171" text-anchor="middle" fill="#a78bfa" font-family="ui-monospace, Consolas, monospace" font-size="10">QoS Marking</text>
+  <rect x="720" y="134" width="206" height="48" rx="8" fill="#111c33" stroke="#60a5fa" stroke-width="1.3"/><text x="823" y="154" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Total Length (16b)</text><text x="823" y="171" text-anchor="middle" fill="#60a5fa" font-family="ui-monospace, Consolas, monospace" font-size="10">Hasta 65,535 bytes</text>
+
+  <rect x="444" y="188" width="224" height="48" rx="8" fill="#111c33" stroke="#60a5fa" stroke-width="1.3"/><text x="556" y="208" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Identification (16b)</text><text x="556" y="225" text-anchor="middle" fill="#60a5fa" font-family="ui-monospace, Consolas, monospace" font-size="10">Reensamblaje MTU</text>
+  <rect x="672" y="188" width="92" height="48" rx="8" fill="#111c33" stroke="#fbbf24" stroke-width="1.3"/><text x="718" y="208" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Flags (3b)</text><text x="718" y="225" text-anchor="middle" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="10">DF / MF</text>
+  <rect x="768" y="188" width="158" height="48" rx="8" fill="#111c33" stroke="#fbbf24" stroke-width="1.3"/><text x="847" y="208" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Frag Offset (13b)</text><text x="847" y="225" text-anchor="middle" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="10">Bloques 8B</text>
+
+  <rect x="444" y="242" width="136" height="48" rx="8" fill="#111c33" stroke="#fb7185" stroke-width="1.3"/><text x="512" y="262" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">TTL (8b)</text><text x="512" y="279" text-anchor="middle" fill="#fb7185" font-family="ui-monospace, Consolas, monospace" font-size="10">Resta -1 / salto</text>
+  <rect x="584" y="242" width="146" height="48" rx="8" fill="#111c33" stroke="#34d399" stroke-width="1.3"/><text x="657" y="262" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Protocol (8b)</text><text x="657" y="279" text-anchor="middle" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10">6=TCP 17=UDP 1=ICMP</text>
+  <rect x="734" y="242" width="192" height="48" rx="8" fill="#111c33" stroke="#94a3b8" stroke-width="1.3"/><text x="830" y="262" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Header Checksum (16b)</text><text x="830" y="279" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="10">Recalculado por salto</text>
+
+  <rect x="444" y="296" width="238" height="48" rx="8" fill="#111c33" stroke="#38f0c8" stroke-width="1.3"/><text x="563" y="316" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Source IPv4 (32b)</text><text x="563" y="333" text-anchor="middle" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10">IP Origen</text>
+  <rect x="688" y="296" width="238" height="48" rx="8" fill="#111c33" stroke="#34d399" stroke-width="1.3"/><text x="807" y="316" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Destination IPv4 (32b)</text><text x="807" y="333" text-anchor="middle" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10">LPM Lookup RIB/FIB</text>
+
+  <rect x="434" y="370" width="502" height="102" rx="10" fill="#0b1324" stroke="#fbbf24" stroke-width="1.4"/><rect x="434" y="370" width="502" height="28" rx="10" fill="#fbbf24" fill-opacity="0.14"/><line x1="434" y1="398" x2="936" y2="398" stroke="#fbbf24" stroke-opacity="0.35" stroke-width="1"/><text x="446" y="388" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Reglas Clave de Reenvío entre Redes (Hop-by-Hop)</text><text x="926" y="388" text-anchor="end" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">RFC 791</text><text x="446" y="418" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• L3 IP Origen y Destino permanecen constantes (salvo NAT).</text><text x="446" y="436" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• L2 MAC Origen/Destino cambian en CADA salto según tabla ARP.</text><text x="446" y="454" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Si TTL llega a 0, el router descarta y envía ICMP Time Exceeded.</text>
+
+
+  <!-- Footer -->
+  <line x1="24" y1="488" x2="936" y2="488" stroke="#263653" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="28" y="507" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NetworkStudio · Manual Técnico de Referencia</text>
+  <text x="932" y="507" text-anchor="end" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NOC Architecture Diagram</text>
+</svg>

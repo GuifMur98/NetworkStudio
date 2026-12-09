@@ -1,0 +1,112 @@
+{
+  "slug": "kali-11-explotacion-reverse-shell-y-postexplotacion",
+  "order": 11,
+  "module": "kali-m2-ataque-defensa",
+  "title": "Post-Explotación Controlada: Conectividad Reverse Channel, Auditoría SUID y Remediación",
+  "level": "avanzado",
+  "duration": 50,
+  "summary": "Valida conectividad controlada hacia un listener en KALI-ATK atravesando R-EDGE, detecta binarios SUID peligrosos en SRV-TARGET y corrige el permiso con chmod u-s.",
+  "examTopics": [
+    "OSCP-Shells",
+    "OSCP-Linux-PrivEsc",
+    "SUID-Hardening"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu"
+  },
+  "devices": [
+    {
+      "name": "KALI-ATK",
+      "template": "noble-linux",
+      "x": -200,
+      "y": 0
+    },
+    {
+      "name": "R-EDGE",
+      "template": "vios-l3",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "SRV-TARGET",
+      "template": "noble-linux",
+      "x": 200,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "KALI-ATK",
+      "aPort": 0,
+      "b": "R-EDGE",
+      "bPort": 0
+    },
+    {
+      "a": "R-EDGE",
+      "aPort": 1,
+      "b": "SRV-TARGET",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "KALI-ATK",
+      "interface": "ens3",
+      "ip": "10.88.11.50/24",
+      "gateway": "10.88.11.1"
+    },
+    {
+      "device": "R-EDGE",
+      "interface": "Gi0/0",
+      "ip": "10.88.11.1/24"
+    },
+    {
+      "device": "R-EDGE",
+      "interface": "Gi0/1",
+      "ip": "10.88.12.1/24"
+    },
+    {
+      "device": "SRV-TARGET",
+      "interface": "ens3",
+      "ip": "10.88.12.20/24",
+      "gateway": "10.88.12.1"
+    }
+  ],
+  "tasks": [
+    "Configura el enrutamiento en R-EDGE entre las subredes 10.88.11.0/24 (Gi0/0) y 10.88.12.0/24 (Gi0/1) y verifica el direccionamiento IP en KALI-ATK y SRV-TARGET.",
+    "Inicia un listener TCP en KALI-ATK (puerto 4444 con nc o Python) y comprueba la alcanzabilidad saliente desde SRV-TARGET junto con los pasos de estabilización interactiva TTY.",
+    "Crea el binario de auditoría /usr/local/bin/audit-suid en SRV-TARGET con permiso SUID (4755), localízalo mediante find / -perm -4000 y aplica remediación retirando el bit SUID con chmod u-s."
+  ],
+  "checks": [
+    {
+      "device": "R-EDGE",
+      "command": "show ip interface brief",
+      "contains": [
+        "10.88.11.1",
+        "10.88.12.1"
+      ],
+      "points": 30
+    },
+    {
+      "device": "KALI-ATK",
+      "command": "ip addr show ens3",
+      "contains": [
+        "10.88.11.50"
+      ],
+      "points": 20
+    },
+    {
+      "device": "SRV-TARGET",
+      "command": "stat -c \"%a %n\" /usr/local/bin/audit-suid",
+      "contains": [
+        "755",
+        "/usr/local/bin/audit-suid"
+      ],
+      "points": 50
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

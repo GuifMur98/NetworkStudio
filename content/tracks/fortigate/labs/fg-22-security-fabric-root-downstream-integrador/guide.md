@@ -26,3 +26,14 @@ Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador aut
 - **FGT-ROOT**: `show system csf` *(35 pts)*
 - **FGT-BRANCH**: `show system csf` *(35 pts)*
 - **FGT-ROOT**: `show log fortianalyzer setting` *(30 pts)*
+
+## Preguntas de repaso
+
+- **¿Por qué es requisito habilitar `fabric` dentro de `allowaccess` en `port1` de `FGT-ROOT` y `FGT-BRANCH`?**
+  Porque la telemetría de Fortinet Security Fabric (CSF) utiliza el puerto TCP/8013 en la interfaz de interconexión para autenticar nodos, intercambiar topología, sincronizar objetos y propagar acciones de respuesta automatizada.
+- **¿Cómo determina FortiOS qué dispositivo actúa como Root del Security Fabric y cuáles como Downstream?**
+  En `FGT-ROOT` se configura `config system csf` con `status enable` y `group-name "FABRIC-CORP"` sin definir un `upstream` (convirtiéndolo en la raíz), mientras que en `FGT-BRANCH` se apunta `set upstream 10.100.0.1` hacia el Root.
+- **¿Por qué todos los miembros del Security Fabric deben reportar hacia un mismo FortiAnalyzer (`10.100.0.20`)?**
+  Porque FortiAnalyzer actúa como repositorio central de logs y telemetría para todo el Fabric, permitiendo que la vista unificada de topología y los *Automation Stitches* en `FGT-ROOT` correlacionen incidentes de todos los firewalls downstream.
+- **¿Qué comando permite verificar desde CLI el árbol de dispositivos conectados y autorizados dentro del Security Fabric?**
+  `diagnose sys csf upstream` y `diagnose sys csf neighbor list` muestran respectivamente el estado hacia el nodo raíz y los dispositivos downstream conectados y autorizados.

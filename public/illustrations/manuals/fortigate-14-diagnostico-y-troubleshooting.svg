@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Metodología de Diagnóstico Profundo CLI en FortiGate">
+  <defs>
+    <pattern id="noc-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#0d1628" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="hdr-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0d1b34"/>
+      <stop offset="100%" stop-color="#091121"/>
+    </linearGradient>
+    <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38f0c8"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+    </marker>
+    <marker id="arr-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="520" fill="#060b16"/>
+  <rect width="960" height="520" fill="url(#noc-grid)"/>
+
+  <!-- Header -->
+  <rect x="20" y="14" width="920" height="58" rx="12" fill="url(#hdr-grad)" stroke="#263653" stroke-width="1.2"/>
+  <circle cx="42" cy="43" r="6" fill="#38f0c8"/>
+  <text x="58" y="38" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">Metodología de Diagnóstico Profundo CLI en FortiGate</text>
+  <text x="58" y="57" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="11">Correlación en vivo con Sniffer, Debug Flow, Session Table y monitoreo de recursos/Conserve Mode</text>
+
+  
+  <rect x="26" y="100" width="208" height="60" rx="8" fill="#111c33" stroke="#38f0c8" stroke-width="1.3"/><text x="130" y="120" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">1. Sniffer de Paquetes</text><text x="130" y="137" text-anchor="middle" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10">diag sniffer packet any 4</text>
+  <line x1="234" y1="130" x2="264" y2="130" stroke="#38f0c8" stroke-width="1.8" marker-end="url(#arr-cyan)"/>
+  <rect x="266" y="100" width="208" height="60" rx="8" fill="#111c33" stroke="#fbbf24" stroke-width="1.3"/><text x="370" y="120" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">2. Debug Flow Trace</text><text x="370" y="137" text-anchor="middle" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="10">diag debug flow trace 50</text>
+  <line x1="474" y1="130" x2="504" y2="130" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arr-amber)"/>
+  <rect x="506" y="100" width="208" height="60" rx="8" fill="#111c33" stroke="#60a5fa" stroke-width="1.3"/><text x="610" y="120" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">3. Session Table</text><text x="610" y="137" text-anchor="middle" fill="#60a5fa" font-family="ui-monospace, Consolas, monospace" font-size="10">diag sys session list</text>
+  <line x1="714" y1="130" x2="744" y2="130" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr-emerald)"/>
+  <rect x="746" y="100" width="190" height="60" rx="8" fill="#111c33" stroke="#fb7185" stroke-width="1.3"/><text x="841" y="120" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">4. CPU / RAM / NPU</text><text x="841" y="137" text-anchor="middle" fill="#fb7185" font-family="ui-monospace, Consolas, monospace" font-size="10">diag sys top / conserve</text>
+
+  <rect x="26" y="184" width="444" height="160" rx="10" fill="#0b1324" stroke="#38f0c8" stroke-width="1.4"/><rect x="26" y="184" width="444" height="28" rx="10" fill="#38f0c8" fill-opacity="0.14"/><line x1="26" y1="212" x2="470" y2="212" stroke="#38f0c8" stroke-opacity="0.35" stroke-width="1"/><text x="38" y="202" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Sniffer Verbosity Levels (1 al 6)</text><text x="460" y="202" text-anchor="end" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">Packet Capture</text><text x="38" y="232" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Nivel 1: Cabeceras IP sin interfaz (muy ligero).</text><text x="38" y="250" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Nivel 4 (Estándar NOC): Muestra interfaz IN/OUT + IP.</text><text x="38" y="268" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Nivel 6: Incluye cabecera MAC + dump hexadecimal</text><text x="38" y="286" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">  compatible con fgt2eth.pl para abrir en Wireshark.</text><text x="38" y="314" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">diag sniffer packet any 'host X and port 443' 4 0 l</text>
+
+  <rect x="488" y="184" width="446" height="160" rx="10" fill="#0b1324" stroke="#fbbf24" stroke-width="1.4"/><rect x="488" y="184" width="446" height="28" rx="10" fill="#fbbf24" fill-opacity="0.14"/><line x1="488" y1="212" x2="934" y2="212" stroke="#fbbf24" stroke-opacity="0.35" stroke-width="1"/><text x="500" y="202" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Debug Flow: Leer Cada Línea del Kernel</text><text x="924" y="202" text-anchor="end" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">Flow Trace</text><text x="500" y="232" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• 'vd-root:0 received a packet' → Ingreso al VDOM.</text><text x="500" y="250" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• 'allocate a new session' → Primera conexión TCP SYN.</text><text x="500" y="268" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• 'Find a route: gw-X via port1' → Decisión routing.</text><text x="500" y="286" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• 'Allowed by Policy 5: SNAT' → Regla y NAT aplicados.</text><text x="500" y="304" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• 'reverse path check fail' o 'Denied by policy 0'.</text>
+
+  <rect x="26" y="362" width="908" height="108" rx="10" fill="#0b1324" stroke="#fb7185" stroke-width="1.4"/><rect x="26" y="362" width="908" height="28" rx="10" fill="#fb7185" fill-opacity="0.14"/><line x1="26" y1="390" x2="934" y2="390" stroke="#fb7185" stroke-opacity="0.35" stroke-width="1"/><text x="38" y="380" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Comandos de Limpieza Segura &amp; Detección de Conserve Mode</text><text x="924" y="380" text-anchor="end" fill="#fb7185" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">Higiene NOC</text><text x="38" y="410" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">diag debug disable &amp;&amp; diag debug reset   (SIEMPRE desactivar al terminar para liberar CPU)</text><text x="38" y="428" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">diag hardware sysinfo conserve          (Extreme=95%, Red=88%, Green=82% RAM)</text><text x="38" y="446" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">diag sys session filter dst 8.8.8.8 &amp;&amp; diag sys session clear   (limpiar SOLO flujo filtrado)</text>
+
+
+  <!-- Footer -->
+  <line x1="24" y1="488" x2="936" y2="488" stroke="#263653" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="28" y="507" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NetworkStudio · Manual Técnico de Referencia</text>
+  <text x="932" y="507" text-anchor="end" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NOC Architecture Diagram</text>
+</svg>

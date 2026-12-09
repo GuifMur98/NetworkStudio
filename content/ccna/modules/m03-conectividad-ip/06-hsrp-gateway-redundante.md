@@ -121,6 +121,26 @@ GigabitEthernet0/0/1 - Group 1 (version 2)
   Preemption enabled
 ```
 
+## Temporizadores HSRP, Autenticación MD5 y Equivalencia con VRRP / GLBP
+
+Por defecto, HSRP envía Hellos cada **3 segundos** con un *Hold Time* de **10 segundos**. En redes sensibles a voz o transacciones en tiempo real, es posible reducir estos temporizadores a milisegundos (sin saturar la CPU en interfaces con muchas subinterfaces) y autenticar el grupo para impedir que un router malicioso secuestre la IP virtual:
+
+```cisco
+! Tuning agresivo de temporizadores y autenticación MD5 en HSRPv2
+Router1(config-if)# standby 1 timers msec 250 msec 750
+Router1(config-if)# standby 1 authentication md5 key-string ClaveHSRP2026!
+```
+
+### Arquitectura de VRRP (Estándar IETF) y GLBP (Balanceo Activo-Activo)
+- **VRRP (RFC 5798):** Al ser estándar abierto, permite redundancia de primer salto entre un router Cisco y un firewall FortiGate/Linux (`keepalived`). El router principal se denomina **Master** (por defecto el dueño de la IP real si coincide con la VIP recibe prioridad 255) y los demás **Backup**; a diferencia de HSRP, **VRRP tiene `preempt` habilitado por defecto** y envía anuncios cada **1 segundo** solo desde el Master hacia `224.0.0.18`.
+- **GLBP (*Gateway Load Balancing Protocol*):** A diferencia de HSRP/VRRP donde el router Standby permanece ocioso en reenvío, GLBP elige un **AVG (*Active Virtual Gateway*)** que asigna hasta 4 direcciones MAC virtuales distintas a distintos **AVFs (*Active Virtual Forwarders*)** respondiendo en *round-robin*, *weighted* o *host-dependent* a las peticiones ARP para aprovechar simultáneamente ambos uplinks WAN.
+
+```cisco
+! Equivalente rápido de VRRP en Cisco IOS
+Router1(config-if)# vrrp 10 ip 192.168.10.1
+Router1(config-if)# vrrp 10 priority 120
+```
+
 ## Errores comunes
 
 - **Versiones discordantes (HSRPv1 vs HSRPv2)**: HSRPv1 y HSRPv2 usan formatos de paquete y direcciones multicast incompatibles (`224.0.0.2` vs `224.0.0.102`). Si un router está en v1 y el otro en v2, ambos creerán que están solos y ambos se proclamarán **Activos** al mismo tiempo, provocando colisiones de IP virtual.

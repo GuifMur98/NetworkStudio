@@ -23,3 +23,12 @@
 Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador automático verificará:
 - **R1**: `show version` *(50 pts)*
 - **R1**: `show running-config` *(50 pts)*
+
+## Preguntas de repaso
+
+1. **¿Qué diferencia existe entre los registros `0x2102` y `0x2142` durante el arranque de Cisco IOS?**
+   *Con `0x2102` el router carga normalmente la `startup-config` desde NVRAM; con `0x2142` omite la lectura de NVRAM al iniciar para permitir la recuperación de contraseñas sin borrar la configuración guardada.*
+2. **¿Por qué es imprescindible restaurar `config-register 0x2102` y guardar con `copy running-config startup-config` tras recuperar una contraseña?**
+   *Si el router permanece con `0x2142`, volverá a ignorar la `startup-config` en el próximo reinicio y arrancará sin configuración activa.*
+3. **¿Qué protocolo y puerto utiliza TFTP cuando se ejecuta `copy running-config tftp://192.168.50.10/r1-backup.cfg`?**
+   *Utiliza UDP puerto 69 sin cifrado ni autenticación, por lo que requiere conectividad IP directa con `SRV-TFTP` y un servicio TFTP escuchando y con permisos de escritura en la ruta destino.*

@@ -23,3 +23,11 @@ Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador aut
 - **LNX-BOOT**: `systemctl get-default` *(40 pts)*
 - **LNX-BOOT**: `grep GRUB_TIMEOUT=3 /etc/default/grub` *(30 pts)*
 - **LNX-BOOT**: `cat /tmp/boot-report.txt` *(30 pts)*
+
+## Preguntas de repaso
+1. **¿Por qué editar `/etc/default/grub` sin ejecutar `update-grub` o `grub2-mkconfig` no surte efecto?**
+   - `/etc/default/grub` es solo el archivo fuente de variables; el gestor de arranque lee el archivo compilado `/boot/grub/grub.cfg` o `/boot/grub2/grub.cfg`.
+2. **¿Qué diferencia existe entre `multi-user.target` y `graphical.target`?**
+   - `multi-user.target` equivale al antiguo runlevel 3 (consola multiusuario con red y servicios sin entorno gráfico), ideal para servidores; `graphical.target` inicia el servidor gráfico/display manager.
+3. **En una recuperación real de contraseña root con `rd.break` en RHEL/Rocky, ¿por qué debe crearse `/.autorelabel` antes de reiniciar?**
+   - Porque modificar `/etc/shadow` dentro del entorno `chroot /sysroot` sin la política SELinux cargada deja el archivo sin el contexto `shadow_t`, impidiendo el login al arrancar.

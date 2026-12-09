@@ -44,31 +44,76 @@ quiz:
 
 ## Para qué sirve este tema
 
-Las redes empresariales modernas operan con controladores inalámbricos (**Cisco WLC / Catalyst 9800**). El examen CCNA evalúa con gran detalle la separación de planos con **CAPWAP**, el diseño de celdas RF sin interferencias y la transición de seguridad hacia **WPA2-Enterprise** y **WPA3**.
+Las redes inalámbricas corporativas no se administran punto de acceso por punto de acceso, sino mediante controladores centralizados (**Cisco WLC / Catalyst 9800**). En el examen CCNA 200-301 v1.1 se evalúan en profundidad la arquitectura **Split-MAC** con túneles **CAPWAP**, el diseño de celdas RF sin interferencias en 2.4 GHz y 5 GHz, las diferencias criptográficas entre **WPA2** y **WPA3**, y el flujo completo para aprovisionar una WLAN segura desde el controlador y el switch de acceso.
 
-## 1. Arquitectura Split-MAC y CAPWAP
+## Arquitectura Split-MAC, CAPWAP y diseño de canales RF
 
-En una arquitectura basada en controlador:
-- **El AP (Lightweight AP)** gestiona tareas en tiempo real (transmisión RF, Beacons, Probe Responses, cifrado inalámbrico).
-- **El WLC** centraliza políticas, autenticación 802.1X, roaming entre APs, ajuste automático de potencia/canales (**RRM**) y perfiles QoS.
-- **CAPWAP**: Crea dos túneles UDP entre el AP y el WLC:
-  - **Control (`UDP 5246`)**: Protegido obligatoriamente con **DTLS**.
-  - **Data (`UDP 5247`)**: Encapsula tramas Wi-Fi hacia la interfaz dinámica/VLAN correspondiente en el WLC.
-- El puerto del switch donde se conecta un Lightweight AP se configura normalmente en **modo Access** en la VLAN de gestión de APs (a diferencia de un AP autónomo con múltiples VLANs locales o un AP FlexConnect en modo local switching, que usa **Trunk**).
+En una infraestructura basada en controlador, las funciones 802.11 se dividen entre el **Lightweight AP (LAP)** y el **WLC**:
 
-## 2. Seguridad Inalámbrica: WPA2 vs WPA3
+- **El AP (plano en tiempo real)**: Gestiona transmisión y recepción RF, emisión de *Beacons*, respuestas a *Probe Requests*, acuses de recibo MAC y cifrado/descifrado inalámbrico de tramas 802.11.
+- **El WLC (plano de gestión y control)**: Centraliza autenticación 802.1X, políticas de seguridad y QoS, roaming rápido entre APs, detección de APs intrusos y **RRM (Radio Resource Management)** para ajustar dinámicamente canales y potencia de transmisión.
 
-| Modo | Autenticación | Cifrado | Uso Recomendado |
+Ambos dispositivos se comunican mediante **CAPWAP (Control and Provisioning of Wireless Access Points)** creando dos túneles UDP:
+- **CAPWAP Control (`UDP 5246`)**: Protegido obligatoriamente mediante cifrado **DTLS** para intercambiar configuración, estadísticas y gestión.
+- **CAPWAP Data (`UDP 5247`)**: Encapsula las tramas de los clientes inalámbricos desde el AP hasta la interfaz dinámica/VLAN correspondiente en el WLC (o sin DTLS por defecto para optimizar latencia).
+
+Respecto a la planificación de radiofrecuencia (RF): en **2.4 GHz**, cada canal de 20 MHz ocupa unos 22 MHz reales mientras los centros se separan cada 5 MHz; por ello **únicamente los canales 1, 6 y 11** no se solapan entre sí en Norteamérica y la mayoría de despliegues estándar. En **5 GHz** existen más de 20 canales de 20 MHz no solapados (como 36, 40, 44, 48 y canales DFS), lo que permite enlaces más limpios, mayor ancho de banda y menor interferencia co-canal.
+
+## Seguridad inalámbrica: WPA2 frente a WPA3
+
+| Modo de seguridad | Autenticación / Intercambio | Cifrado de datos | Escenario recomendado |
 | :--- | :--- | :--- | :--- |
-| **WPA2-Personal (PSK)** | Clave precompartida única | AES-CCMP | Redes pequeñas o invitados básicos |
-| **WPA2-Enterprise** | **802.1X / EAP** contra servidor **RADIUS** | AES-CCMP | Redes corporativas con usuario/certificado individual |
-| **WPA3-Personal** | **SAE** (inmune a fuerza bruta offline) | AES-GCMP / CCMP | Estándar actual para redes domésticas/PyME |
-| **WPA3-Enterprise** | 802.1X / EAP con suite criptográfica 192-bit opcional | AES-GCMP-256 | Entornos gubernamentales y alta seguridad |
+| **WPA2-Personal (PSK)** | Clave precompartida + 4-Way Handshake | AES-CCMP | Dispositivos heredados IoT o redes pequeñas sin RADIUS |
+| **WPA2-Enterprise** | **802.1X / EAP** validado en servidor **RADIUS** | AES-CCMP | Redes corporativas con identidad por usuario o certificado |
+| **WPA3-Personal** | **SAE (Simultaneous Authentication of Equals)** | AES-GCMP / CCMP | Estándar actual PyME/hogar; inmune a cracking offline |
+| **WPA3-Enterprise** | 802.1X / EAP (suite **CNSA 192-bit** opcional) | AES-GCMP-256 | Organizaciones de alta seguridad, banca y sector público |
 
-## 3. Flujo de Creación de una WLAN en WLC GUI
+**WPA3-Personal** sustituye el antiguo intercambio PSK por **SAE (Dragonfly)**, aportando *Forward Secrecy* e inmunidad frente a capturas pasivas del 4-Way Handshake para ataques de diccionario offline. Además exige **PMF (Protected Management Frames, IEEE 802.11w)**, impidiendo ataques de desautenticación falsificada (*deauth flood*).
 
-1. **Controller > Interfaces**: Crear interfaz dinámica (`VLAN 20`) apuntando a la subred de usuarios y su gateway.
-2. **Security > AAA > RADIUS**: Registrar IP y *Shared Secret* del servidor RADIUS (si es Enterprise).
-3. **WLANs > Create New**: Definir **Profile Name** y **SSID**, asociarlo a la interfaz dinámica creada.
-4. **Security Tab**: Seleccionar Layer 2 Security (`WPA+WPA2` o `WPA3`) y Policy (`PSK` o `802.1X`).
-5. **Advanced Tab**: Habilitar **FlexConnect Local Switching** si es una sede remota tras enlaces WAN.
+## Flujo de creación de WLAN en WLC GUI y preparación en switch
+
+Para desplegar una WLAN corporativa en un Cisco WLC AireOS se sigue este orden:
+
+1. **Controller > Interfaces**: Crear una interfaz dinámica asociada al VLAN ID de usuarios (por ejemplo `VLAN 20`) con su IP, máscara, *default gateway* y puerto físico asignado al trunk.
+2. **Security > AAA > RADIUS > Authentication**: Registrar la dirección IP y *Shared Secret* del servidor RADIUS/ISE (si se usará WPA2/WPA3-Enterprise).
+3. **WLANs > Create New**: Asignar *Profile Name* y **SSID**, activar el estado `Enabled` y vincular la WLAN a la interfaz dinámica creada.
+4. **Security Tab (Layer 2 y AAA Servers)**: Elegir `WPA+WPA2` o `WPA3`, habilitar **AES** y seleccionar **PSK** o **802.1X** apuntando al servidor RADIUS.
+5. **Advanced Tab**: Activar **FlexConnect Local Switching** si el AP opera en una sucursal remota tras un enlace WAN.
+
+En el switch de acceso y la consola CLI del WLC:
+
+```text
+! Puerto de switch hacia un Lightweight AP en modo Local (solo necesita Access en VLAN de APs)
+SW1(config)# interface GigabitEthernet0/1
+SW1(config-if)# description Enlace hacia Lightweight AP
+SW1(config-if)# switchport mode access
+SW1(config-if)# switchport access vlan 10
+SW1(config-if)# spanning-tree portfast
+
+! Puerto de switch hacia el WLC (Trunk 802.1Q transportando gestión y VLANs de WLANs)
+SW1(config)# interface GigabitEthernet0/24
+SW1(config-if)# description Trunk hacia WLC Distribution Port
+SW1(config-if)# switchport trunk encapsulation dot1q
+SW1(config-if)# switchport mode trunk
+SW1(config-if)# switchport trunk allowed vlan 10,20,99
+
+! Verificación rápida en consola CLI del Cisco WLC
+(Cisco Controller) > show ap summary
+(Cisco Controller) > show wlan summary
+(Cisco Controller) > show client summary
+```
+
+## Errores comunes
+
+- **Configurar como Trunk el puerto de un AP Lightweight en modo Local**: En modo Local, todo el tráfico del cliente viaja encapsulado por CAPWAP (`UDP 5247`) hasta el WLC, por lo que el puerto del switch solo necesita modo `access` en la VLAN de gestión de APs (únicamente un AP autónomo o un AP FlexConnect con *Local Switching* requiere `trunk`).
+- **Elegir canales intermedios como 3, 4 u 8 en 2.4 GHz**: Causan interferencia de canal adyacente, degradando el SNR mucho más que compartir ordenadamente los canales `1`, `6` y `11`.
+- **Olvidar asociar la WLAN a su interfaz dinámica correcta**: La WLAN aparece visible en el aire, pero los clientes fallan en DHCP porque quedan mapeados a la interfaz Management.
+- **Usar PSK compartida en entornos corporativos grandes**: Impide revocar el acceso a un empleado específico sin cambiar la contraseña en toda la empresa; en producción debe usarse 802.1X/RADIUS.
+
+## Checklist antes de avanzar
+
+- [ ] Diferencio las tareas en tiempo real del AP frente a las funciones centralizadas del WLC.
+- [ ] Recuerdo los puertos UDP de CAPWAP (`5246` control DTLS y `5247` datos).
+- [ ] Planifico celdas RF en 2.4 GHz exclusivamente con canales `1`, `6` y `11`.
+- [ ] Comparo WPA2-PSK, WPA2-Enterprise (802.1X/RADIUS), WPA3-SAE y PMF (`802.11w`).
+- [ ] Configuro correctamente puertos `access` (AP Local) frente a puertos `trunk` (WLC / FlexConnect).

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Jerarquía de Modos CLI y Arquitectura de Memoria en Cisco IOS">
+  <defs>
+    <pattern id="noc-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#0d1628" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="hdr-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0d1b34"/>
+      <stop offset="100%" stop-color="#091121"/>
+    </linearGradient>
+    <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38f0c8"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+    </marker>
+    <marker id="arr-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="520" fill="#060b16"/>
+  <rect width="960" height="520" fill="url(#noc-grid)"/>
+
+  <!-- Header -->
+  <rect x="20" y="14" width="920" height="58" rx="12" fill="url(#hdr-grad)" stroke="#263653" stroke-width="1.2"/>
+  <circle cx="42" cy="43" r="6" fill="#38f0c8"/>
+  <text x="58" y="38" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">Jerarquía de Modos CLI y Arquitectura de Memoria en Cisco IOS</text>
+  <text x="58" y="57" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="11">Transición de privilegios IOS · Ciclo de arranque NVRAM/Flash/RAM y rollback seguro</text>
+
+  
+  <text x="28" y="96" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="0.6">1. MODOS CLI Y CONTEXTOS DE CONFIGURACIÓN</text>
+  <rect x="26" y="110" width="186" height="52" rx="8" fill="#111c33" stroke="#94a3b8" stroke-width="1.3"/><text x="119" y="130" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">User EXEC</text><text x="119" y="147" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="10">Router&gt;</text>
+  <line x1="212" y1="136" x2="260" y2="136" stroke="#38f0c8" stroke-width="1.8" marker-end="url(#arr-cyan)"/><rect x="209.8" y="116" width="52.400000000000006" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#38f0c8" stroke-opacity="0.25" stroke-width="0.7"/><text x="236" y="127" text-anchor="middle" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10">enable</text>
+  <rect x="262" y="110" width="200" height="52" rx="8" fill="#111c33" stroke="#60a5fa" stroke-width="1.3"/><text x="362" y="130" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Privileged EXEC</text><text x="362" y="147" text-anchor="middle" fill="#60a5fa" font-family="ui-monospace, Consolas, monospace" font-size="10">Router# (show/debug)</text>
+  <line x1="462" y1="136" x2="522" y2="136" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr-emerald)"/><rect x="465.8" y="116" width="52.400000000000006" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#34d399" stroke-opacity="0.25" stroke-width="0.7"/><text x="492" y="127" text-anchor="middle" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10">conf t</text>
+  <rect x="524" y="110" width="212" height="52" rx="8" fill="#111c33" stroke="#34d399" stroke-width="1.3"/><text x="630" y="130" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Global Config</text><text x="630" y="147" text-anchor="middle" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10">Router(config)#</text>
+  <line x1="736" y1="136" x2="770" y2="136" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arr-amber)"/>
+  <rect x="772" y="110" width="164" height="52" rx="8" fill="#111c33" stroke="#fbbf24" stroke-width="1.3"/><text x="854" y="130" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Rollback Seguro</text><text x="854" y="147" text-anchor="middle" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="10">reload in / replace</text>
+
+  <line x1="580" y1="162" x2="500" y2="206" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr-emerald)"/><rect x="480.2" y="171" width="71.6" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#34d399" stroke-opacity="0.25" stroke-width="0.7"/><text x="516" y="182" text-anchor="middle" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10">int Gi0/0</text>
+  <line x1="630" y1="162" x2="675" y2="206" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr-emerald)"/><rect x="644.3" y="171" width="84.4" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#34d399" stroke-opacity="0.25" stroke-width="0.7"/><text x="686.5" y="182" text-anchor="middle" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10">router ospf</text>
+  <line x1="690" y1="162" x2="850" y2="206" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr-emerald)"/><rect x="767.4" y="171" width="65.2" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#34d399" stroke-opacity="0.25" stroke-width="0.7"/><text x="800" y="182" text-anchor="middle" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10">line vty</text>
+
+  <rect x="418" y="208" width="168" height="86" rx="10" fill="#0b1324" stroke="#38f0c8" stroke-width="1.4"/><rect x="418" y="208" width="168" height="28" rx="10" fill="#38f0c8" fill-opacity="0.14"/><line x1="418" y1="236" x2="586" y2="236" stroke="#38f0c8" stroke-opacity="0.35" stroke-width="1"/><text x="430" y="226" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Interface Mode</text><text x="430" y="256" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">Router(config-if)#</text><text x="430" y="274" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">IP, MTU, VLAN, ACL</text>
+  <rect x="596" y="208" width="174" height="86" rx="10" fill="#0b1324" stroke="#a78bfa" stroke-width="1.4"/><rect x="596" y="208" width="174" height="28" rx="10" fill="#a78bfa" fill-opacity="0.14"/><line x1="596" y1="236" x2="770" y2="236" stroke="#a78bfa" stroke-opacity="0.35" stroke-width="1"/><text x="608" y="226" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Routing Mode</text><text x="608" y="256" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">Router(config-router)#</text><text x="608" y="274" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">OSPF, EIGRP, BGP</text>
+  <rect x="780" y="208" width="156" height="86" rx="10" fill="#0b1324" stroke="#fbbf24" stroke-width="1.4"/><rect x="780" y="208" width="156" height="28" rx="10" fill="#fbbf24" fill-opacity="0.14"/><line x1="780" y1="236" x2="936" y2="236" stroke="#fbbf24" stroke-opacity="0.35" stroke-width="1"/><text x="792" y="226" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Line / VTY Mode</text><text x="792" y="256" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">Router(config-line)#</text><text x="792" y="274" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">SSHv2, AAA, Timeout</text>
+
+  <rect x="26" y="182" width="376" height="112" rx="10" fill="#0b1324" stroke="#60a5fa" stroke-width="1.4"/><rect x="26" y="182" width="376" height="28" rx="10" fill="#60a5fa" fill-opacity="0.14"/><line x1="26" y1="210" x2="402" y2="210" stroke="#60a5fa" stroke-opacity="0.35" stroke-width="1"/><text x="38" y="200" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Filtros de Productividad NOC (Pipe |)</text><text x="392" y="200" text-anchor="end" fill="#60a5fa" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">Operación</text><text x="38" y="230" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">show run | section router ospf</text><text x="38" y="248" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">show ip int brief | exclude unassigned</text><text x="38" y="266" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">show log | include %LINK|%LINEPROTO</text><text x="38" y="284" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">do show &lt;comando&gt;  (desde config)</text>
+
+  <text x="28" y="318" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="0.6">2. ARQUITECTURA DE MEMORIA Y SECUENCIA DE ARRANQUE CISCO IOS</text>
+  <rect x="26" y="332" width="185" height="58" rx="8" fill="#111c33" stroke="#fb7185" stroke-width="1.3"/><text x="118.5" y="352" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">ROM (Bootstrap)</text><text x="118.5" y="369" text-anchor="middle" fill="#fb7185" font-family="ui-monospace, Consolas, monospace" font-size="10">POST + Reg 0x2102</text>
+  <line x1="211" y1="361" x2="247" y2="361" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arr-amber)"/>
+  <rect x="249" y="332" width="200" height="58" rx="8" fill="#111c33" stroke="#fbbf24" stroke-width="1.3"/><text x="349" y="352" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Flash (No Volátil)</text><text x="349" y="369" text-anchor="middle" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="10">Imagen IOS .bin</text>
+  <line x1="449" y1="361" x2="485" y2="361" stroke="#38f0c8" stroke-width="1.8" marker-end="url(#arr-cyan)"/>
+  <rect x="487" y="332" width="205" height="58" rx="8" fill="#111c33" stroke="#34d399" stroke-width="1.3"/><text x="589.5" y="352" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">NVRAM (No Volátil)</text><text x="589.5" y="369" text-anchor="middle" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10">startup-config</text>
+  <line x1="692" y1="361" x2="738" y2="361" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr-emerald)"/><rect x="695.2" y="341" width="39.6" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#34d399" stroke-opacity="0.25" stroke-width="0.7"/><text x="715" y="352" text-anchor="middle" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10">boot</text>
+  <rect x="740" y="332" width="196" height="58" rx="8" fill="#111c33" stroke="#38f0c8" stroke-width="1.3"/><text x="838" y="352" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">RAM (Volátil)</text><text x="838" y="369" text-anchor="middle" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10">running + RIB/ARP</text>
+
+  <line x1="838" y1="390" x2="590" y2="412" stroke="#60a5fa" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arr-blue)"/><rect x="582.2" y="402" width="263.6" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#60a5fa" stroke-opacity="0.25" stroke-width="0.7"/><text x="714" y="413" text-anchor="middle" fill="#60a5fa" font-family="ui-monospace, Consolas, monospace" font-size="10">copy running-config startup-config (wr)</text>
+  <rect x="26" y="416" width="910" height="58" rx="10" fill="#111c33" stroke="#263653" stroke-width="1.2"/><text x="42" y="438" fill="#263653" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="700">Tip Producción (Ventana de Cambio):</text><text x="42" y="458" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">Ejecuta 'reload in 5' antes de aplicar ACLs/Routing remotos; si pierdes SSH, el equipo revierte al startup-config.</text>
+
+
+  <!-- Footer -->
+  <line x1="24" y1="488" x2="936" y2="488" stroke="#263653" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="28" y="507" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NetworkStudio · Manual Técnico de Referencia</text>
+  <text x="932" y="507" text-anchor="end" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NOC Architecture Diagram</text>
+</svg>

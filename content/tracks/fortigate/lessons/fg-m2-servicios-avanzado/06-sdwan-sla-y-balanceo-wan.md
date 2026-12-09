@@ -44,30 +44,116 @@ quiz:
 ---
 ## Para qué sirve este tema
 
-Un failover clásico solo reacciona cuando un cable desconecta físicamente, pero falla si el enlace WAN pierde el 20% de los paquetes o tiene 400 ms de latencia. **FortiGate SD-WAN** monitoriza calidad en tiempo real y conmuta enlaces automáticamente sin coste adicional de licencia.
+Un failover WAN clásico basado únicamente en el estado físico del puerto (*link up/down*) o en un simple ping hacia el gateway local del ISP falla ante escenarios reales de degradación (*brownouts*): el cable Ethernet sigue activo, pero la red del proveedor presenta 350 ms de latencia, alto jitter o un 15 % de pérdida de paquetes que destruye llamadas VoIP y sesiones SaaS. **FortiGate SD-WAN** —integrado de forma nativa en FortiOS 7.x sin licencias adicionales— agrupa múltiples enlaces físicos y túneles VPN IPsec en zonas lógicas, mide continuamente la calidad real extremo a extremo mediante **Performance SLAs** y dirige cada aplicación por el mejor camino disponible.
 
-## 1. Flujo de Configuración SD-WAN
+## 1. Arquitectura SD-WAN: Zonas, Miembros y Rutas
 
-1. **Liberar interfaces:** quitar referencias previas a `port1`/`port2` en rutas y políticas.
-2. **Definir Miembros & Zona:** agregar `port1` y `port2` en `virtual-wan-link` con sus gateways.
-3. **Ruta y Política única:** apuntar `0.0.0.0/0` y políticas salientes hacia la zona SD-WAN.
-4. **Performance SLA:** sondas ICMP/HTTP midiendo `latency`, `jitter` y `packetloss`.
-5. **SD-WAN Rules:** reglas por app/destino usando **Best Quality** o **Lowest Cost (SLA)**.
+En FortiOS 7.x la configuración reside bajo `config system sdwan`. La arquitectura separa la capa física de la capa lógica de políticas y rutas:
 
-```fortios
+1. **Liberación de interfaces:** FortiOS no permite añadir `port1` o `port2` como miembros SD-WAN si esas interfaces siguen referenciadas en rutas estáticas previas, políticas de firewall o servidores DHCP conflictivos. Primero se eliminan esas referencias directas.
+2. **SD-WAN Zones y Members:** Se crean miembros apuntando a `port1`, `port2` o túneles `VPN_*`, indicando su `gateway` (si es IP estática) y agrupándolos dentro de una zona como `virtual-wan-link` o una zona personalizada (por ejemplo `WAN_ZONE` y `OVERLAY_ZONE`).
+3. **Ruta por defecto y Política unificada:** En `config router static`, una única ruta `0.0.0.0/0` apunta al dispositivo lógico de la zona SD-WAN (`set device "virtual-wan-link"`). De igual modo, las `Firewall Policies` apuntan `dstintf "virtual-wan-link"`, simplificando drásticamente la base de reglas sin importar cuántos enlaces WAN se agreguen después.
+
+| Modo de Regla SD-WAN (`mode`) | Criterio de selección de enlace | Cuándo utilizarlo en producción |
+| :--- | :--- | :--- |
+| **Manual** | Usa el primer miembro disponible según orden fijo en la regla | Enlaces Activo/Pasivo estrictos sin necesidad de medición |
+| **Best Quality (`quality`)** | Selecciona dinámicamente el miembro con mejor métrica (latencia, jitter o packet loss) | Aplicaciones sensibles como voz, videollamadas o escritorios virtuales |
+| **Lowest Cost (SLA)** | Prefiere el miembro de menor `cost` que cumpla los umbrales SLA; conmuta si los viola | Priorizar fibra óptica principal y desbordar a LTE/5G solo ante degradación |
+| **Maximize Bandwidth (SLA)** | Balancea sesiones entre todos los miembros que cumplan el SLA | Tráfico web general para aprovechar el ancho de banda agregado de dos ISPs |
+
+## 2. Performance SLAs y Reglas de Tráfico L7
+
+El motor de **Performance SLA** (`config health-check`) envía sondas periódicas (`ping`, `http`, `dns` o `twamp`) hacia uno o dos servidores externos confiables (por ejemplo `1.1.1.1` y `8.8.8.8`) a través de cada miembro SD-WAN. Además de calcular `latency`, `jitter` y `packetloss`, un SLA puede opcionalmente habilitar `set update-static-route enable`: si **todos** los sondeos fallan en un miembro, FortiOS marca ese enlace como caído y retira sus rutas asociadas para forzar conmutación inmediata.
+
+```text
+config system sdwan
+    set status enable
+    config zone
+        edit "virtual-wan-link"
+        next
+    end
+    config members
+        edit 1
+            set interface "port1"
+            set gateway 203.0.113.1
+            set cost 10
+        next
+        edit 2
+            set interface "port2"
+            set gateway 198.51.100.1
+            set cost 20
+        next
+    end
+    config health-check
+        edit "SLA_INTERNET"
+            set server "1.1.1.1" "8.8.8.8"
+            set protocol ping
+            set interval 500
+            set failtime 5
+            set recoverytime 5
+            set members 1 2
+            config sla
+                edit 1
+                    set latency-threshold 80
+                    set jitter-threshold 20
+                    set packetloss-threshold 2
+                next
+            end
+        next
+    end
+    config service
+        edit 1
+            set name "VOIP_BEST_QUALITY"
+            set mode priority
+            set dst "all"
+            set protocol 17
+            set start-port 5060
+            set end-port 5061
+            set health-check "SLA_INTERNET"
+            set priority-members 1 2
+        next
+        edit 2
+            set name "CORP_LOWEST_COST"
+            set mode sla
+            set dst "all"
+            set health-check "SLA_INTERNET"
+            set sla-compare-method number
+            config sla
+                edit "SLA_INTERNET"
+                    set id 1
+                next
+            end
+            set priority-members 1 2
+        next
+    end
+end
+```
+
+## 3. Verificación de Estado SLA y Conmutación de Sesiones
+
+Un detalle clave de arquitectura stateful es qué sucede con las sesiones activas cuando ocurre un failover SD-WAN: si `port1` incumple el SLA (sin caer físicamente), las **nuevas** sesiones usarán `port2`, mientras que las sesiones existentes permanecen en `port1` salvo que el enlace caiga por completo (`update-static-route`) o que las políticas habiliten `snat-route-change` y evaluación continua (`preserve-session-route disable`).
+
+Los comandos de diagnóstico SD-WAN más importantes en FortiOS 7.x permiten auditar salud en tiempo real y comprobar qué miembro seleccionó cada regla:
+
+```text
 diagnose sys sdwan health-check
 diagnose sys sdwan member
 diagnose sys sdwan service
+get router info routing-table all
 ```
+
+En la salida de `diagnose sys sdwan health-check`, confirma que `state(alive)` figure en ambos miembros y observa los contadores exactos de `latency`, `jitter` y `packet loss`. Si un enlace aparece `dead`, verifica primero la conectividad del propio FortiGate hacia el servidor sonda (`execute ping-options source IP_WAN`).
 
 ## Errores comunes
 
-- Intentar añadir `port1` a SD-WAN manteniendo una ruta por defecto anterior sobre `port1`.
-- Olvidar definir `gateway` en cada miembro con IP estática.
-- Crear reglas sin SLA esperando conmutación por alta latencia.
+- Intentar agregar `port1` o `port2` en `config members` sin haber eliminado antes sus políticas de firewall y rutas estáticas directas previas.
+- Olvidar configurar el parámetro `set gateway` en un miembro SD-WAN con IP estática, provocando que el tráfico nunca salga hacia el router del ISP aunque la interfaz esté UP.
+- Usar como servidor de sonda (`health-check`) únicamente la IP del gateway del ISP inmediato en lugar de un destino real de Internet; si el proveedor pierde salida troncal, la sonda seguirá respondiendo y nunca se disparará el failover.
+- Configurar reglas SD-WAN sin asociar un `health-check` ni umbrales SLA, quedando reducidas a un simple balanceo estático sin reacción ante latencia o pérdida de paquetes.
 
 ## Checklist antes de avanzar
 
-- [ ] Consultar salud de enlaces con `diagnose sys sdwan health-check`.
-- [ ] Diferenciar *Lowest Cost (SLA)* de *Best Quality*.
-- [ ] Probar failover degradando o desconectando un enlace WAN en GNS3.
+- [ ] Liberar interfaces físicas de políticas/rutas previas e integrarlas en una SD-WAN Zone con ruta `0.0.0.0/0`.
+- [ ] Configurar un `health-check` con umbrales de latencia, jitter y packet loss y asociarlo a reglas `sla` o `priority`.
+- [ ] Interpretar el estado de cada enlace y los valores medidos con `diagnose sys sdwan health-check` y `diagnose sys sdwan service`.
+- [ ] Validar el failover degradando o desconectando el enlace primario mientras se mantiene tráfico continuo desde LAN.

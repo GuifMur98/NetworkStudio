@@ -44,36 +44,81 @@ quiz:
 ---
 ## Para qué sirve este tema
 
-Cuando un servicio web o base de datos no arranca tras un reinicio o un proceso desbocado consume el 100% de CPU, dominar **`systemd`** y **`journalctl`** distingue a un administrador senior capaz de recuperar producción en minutos.
+Cuando un servicio crítico como Nginx, PostgreSQL o `sshd` no arranca tras un reinicio programado, o cuando un proceso desbocado consume toda la CPU del servidor, dominar **`systemd`**, **`journald`** y la gestión de procesos marca la diferencia entre una caída prolongada y una recuperación limpia en minutos. En **RHCSA EX200**, `systemd` actúa como proceso `PID 1` encargado de inicializar el espacio de usuario en paralelo, supervisar dependencias y centralizar los registros binarios del sistema desde el primer segundo de arranque.
 
-## 1. Ciclo de Vida de Unidades `systemd`
+## 1. Arquitectura de Unidades `systemd` y Ciclo de Vida
+
+En Linux moderno, cada recurso gestionado por `systemd` se describe mediante un archivo de **unidad** (`.service`, `.socket`, `.target`, `.timer`, `.mount`). Las definiciones originales instaladas por paquetes RPM/DEB residen en `/usr/lib/systemd/system/` y **no deben editarse directamente** porque una actualización del paquete las sobrescribiría; cualquier personalización persistente se ubica en `/etc/systemd/system/` (o mediante drop-ins con `systemctl edit <unidad>`).
+
+Es fundamental distinguir entre desactivar, detener y enmascarar un servicio:
+
+| Acción (`systemctl`) | Efecto en sesión actual | Efecto en el próximo arranque | ¿Puede ser iniciado por otra unidad o socket? |
+| :--- | :--- | :--- | :--- |
+| **`stop`** | Detiene el proceso inmediatamente | Sin cambios (si estaba `enabled`, arrancará) | Sí, manualmente o por dependencia |
+| **`disable`** | No detiene el proceso en ejecución | Elimina el enlace simbólico del target de arranque | Sí, manualmente o por activación de socket |
+| **`enable --now`** | Inicia el servicio de inmediato | Crea el enlace simbólico para arranque automático | Activo de forma permanente |
+| **`mask`** | No detiene por sí solo (usar junto a `stop`) | Enlaza la unidad hacia `/dev/null` | **No**, bloqueado totalmente salvo `unmask` |
 
 ```bash
+# Habilitar e iniciar un servicio web en una sola instrucción
 sudo systemctl enable --now nginx
-sudo systemctl status nginx
-sudo systemctl is-enabled nginx
+
+# Comprobar estado detallado, dependencias y últimas líneas del log
+systemctl status nginx --no-pager
+systemctl is-enabled nginx
+
+# Bloquear completamente un servicio conflictivo (ej. postfix o firewalld en lab)
+sudo systemctl stop postfix
 sudo systemctl mask postfix
-sudo systemctl get-default
-sudo systemctl set-default multi-user.target
 ```
 
-## 2. Investigación Rápida con `journalctl` y Prioridades
+## 2. Targets de Arranque y Prioridades de CPU (`nice` / `renice`)
+
+Los **targets** reemplazan a los antiguos *runlevels* de SysVinit agrupando conjuntos de unidades. En servidores sin entorno gráfico se utiliza **`multi-user.target`** (equivalente al runlevel 3), mientras que estaciones de trabajo usan **`graphical.target`** (runlevel 5). Para cambiar de modo únicamente en la sesión actual usa `systemctl isolate multi-user.target`; para hacerlo permanente tras reiniciar, emplea `systemctl set-default multi-user.target` (lo cual actualiza el enlace `/etc/systemd/system/default.target`).
+
+Cuando necesitas ejecutar respaldos pesados o compresiones sin degradar aplicaciones interactivas, el planificador **CFS (Completely Fair Scheduler)** permite ajustar la prioridad **nice** en un rango de **`-20`** (máxima prioridad de CPU) hasta **`+19`** (mínima prioridad; valor por defecto `0`). Cualquier usuario sin privilegios puede bajar su propia prioridad (`+1` a `+19`), pero solo `root` puede asignar valores negativos o mejorar la prioridad de procesos existentes:
 
 ```bash
-journalctl -u sshd -u firewalld --since "1 hour ago" -p warning
-nice -n 10 tar -czf /backup/logs.tar.gz /var/log
-renice -n -5 -p 1420
+# Consultar y fijar el target predeterminado de servidor CLI
+systemctl get-default
+sudo systemctl set-default multi-user.target
+
+# Lanzar un empaquetado de respaldo con baja prioridad CPU (nice +15)
+nice -n 15 tar -czf /backup/logs.tar.gz /var/log
+
+# Ajustar en caliente la prioridad de un proceso ya en ejecución (PID 1420)
+sudo renice -n -5 -p 1420
+ps -eo pid,ni,comm --sort=ni | head -n 10
 ```
 
-Para hacer **persistentes** los logs de `journald` entre reinicios: crea el directorio `/var/log/journal` (o configura `Storage=persistent` en `/etc/systemd/journald.conf` + `systemctl restart systemd-journald`).
+## 3. Registro Centralizado con `journald` Persistente
+
+Por defecto en algunas instalaciones mínimas, `systemd-journald` almacena los eventos binarios únicamente en memoria volátil (`/run/log/journal/`), perdiendo todo historial tras un reinicio. Para habilitar almacenamiento **persistente** en disco basta con crear el directorio `/var/log/journal` con los permisos adecuados o declarar `Storage=persistent` en `/etc/systemd/journald.conf` y reiniciar el demonio:
+
+```bash
+# Activar persistencia de logs journald entre reinicios
+sudo mkdir -p /var/log/journal
+sudo systemd-tmpfiles --create --prefix /var/log/journal
+sudo systemctl restart systemd-journald
+
+# Filtrar errores críticos del arranque actual para sshd o de la última hora
+journalctl -u sshd -b -p err
+journalctl -u nginx --since "1 hour ago" -p warning --no-pager
+journalctl --disk-usage
+```
+
+Los filtros más útiles para diagnóstico rápido combinan `-u` (unidad), `-b` (arranque actual, o `-b -1` para el arranque previo tras un fallo), `-p` (`emerg`, `alert`, `crit`, `err`, `warning`, `info`) y `--since` / `--until` con fechas explícitas o relativas.
 
 ## Errores comunes
 
-- Usar `systemctl enable` sin `--now` creyendo que el servicio ya arrancó en la sesión actual.
-- Olvidar crear `/var/log/journal` en distribuciones que almacenan logs solo en `/run/log/journal` (RAM volátil).
+- Ejecutar `systemctl enable nginx` sin `--now` pensando que el servicio ya está corriendo y escuchando en el puerto.
+- Confundir `systemctl disable` con `systemctl mask`: un servicio deshabilitado aún puede arrancar si otro servicio lo requiere o recibe tráfico en un `.socket`.
+- Buscar registros de un reinicio fallido sin haber habilitado previamente `/var/log/journal`, encontrando el historial vacío.
+- Creer que un valor `nice` positivo (`+15`) otorga mayor prioridad cuando en realidad cede CPU frente a procesos con `nice` menor o negativo.
 
 ## Checklist antes de avanzar
 
-- [ ] Distinguir `stop`, `disable` y `mask` en `systemd`.
-- [ ] Filtrar logs por unidad, tiempo (`--since`), boot (`-b`) y prioridad (`-p err`).
-- [ ] Ajustar prioridades CPU con `nice` / `renice` dentro del rango `-20..+19`.
+- [ ] Distingo con claridad `stop`, `disable`, `enable --now` y `mask`/`unmask` en `systemd`.
+- [ ] Cambio el objetivo predeterminado del sistema con `systemctl set-default multi-user.target` y verifico con `get-default`.
+- [ ] Configuro `/var/log/journal` persistente y filtro incidencias con `journalctl -u`, `-b`, `-p` y `--since`.
+- [ ] Ajusto prioridades de CPU con `nice` y `renice` respetando el rango `-20` a `+19`.

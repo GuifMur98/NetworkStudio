@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Negociación IPsec Site-to-Site: IKEv1/IKEv2 Fase 1, Fase 2 y Route-Based VTI">
+  <defs>
+    <pattern id="noc-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#0d1628" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="hdr-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0d1b34"/>
+      <stop offset="100%" stop-color="#091121"/>
+    </linearGradient>
+    <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38f0c8"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+    </marker>
+    <marker id="arr-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="520" fill="#060b16"/>
+  <rect width="960" height="520" fill="url(#noc-grid)"/>
+
+  <!-- Header -->
+  <rect x="20" y="14" width="920" height="58" rx="12" fill="url(#hdr-grad)" stroke="#263653" stroke-width="1.2"/>
+  <circle cx="42" cy="43" r="6" fill="#38f0c8"/>
+  <text x="58" y="38" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">Negociación IPsec Site-to-Site: IKEv1/IKEv2 Fase 1, Fase 2 y Route-Based VTI</text>
+  <text x="58" y="57" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="11">Intercambio de claves Diffie-Hellman, encapsulación ESP (Proto 50) / NAT-T (UDP 4500) y DPD</text>
+
+  
+  <text x="28" y="96" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="0.6">1. SECUENCIA DE ESTABLECIMIENTO DEL TÚNEL IPSEC (IKEV2 / IKEV1)</text>
+  <rect x="26" y="108" width="200" height="164" rx="10" fill="#0b1324" stroke="#60a5fa" stroke-width="1.4"/><rect x="26" y="108" width="200" height="28" rx="10" fill="#60a5fa" fill-opacity="0.14"/><line x1="26" y1="136" x2="226" y2="136" stroke="#60a5fa" stroke-opacity="0.35" stroke-width="1"/><text x="38" y="126" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">FortiGate HQ</text><text x="216" y="126" text-anchor="end" fill="#60a5fa" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">Initiator</text><text x="38" y="156" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">WAN: 198.51.100.2</text><text x="38" y="174" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">LAN: 10.10.0.0/16</text><text x="38" y="192" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">VTI: vpn_to_branch</text><text x="38" y="220" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">PSK / Cert X.509</text>
+
+  <line x1="226" y1="134" x2="730" y2="134" stroke="#38f0c8" stroke-width="1.8" marker-end="url(#arr-cyan)"/><rect x="295" y="114" width="366" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#38f0c8" stroke-opacity="0.25" stroke-width="0.7"/><text x="478" y="125" text-anchor="middle" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10">1. IKE Fase 1 (UDP 500): AES256-SHA256 + DH Group 14/21</text>
+  <line x1="730" y1="174" x2="226" y2="174" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr-emerald)"/><rect x="311" y="154" width="334" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#34d399" stroke-opacity="0.25" stroke-width="0.7"/><text x="478" y="165" text-anchor="middle" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10">2. IKE Auth + DH (Si detecta NAT → UDP 4500 NAT-T)</text>
+  <line x1="226" y1="214" x2="730" y2="214" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arr-amber)"/><rect x="295" y="194" width="366" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#fbbf24" stroke-opacity="0.25" stroke-width="0.7"/><text x="478" y="205" text-anchor="middle" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="10">3. IKE Fase 2 (Child SA): Selector Tráfico + Claves ESP</text>
+  <line x1="730" y1="254" x2="226" y2="254" stroke="#a78bfa" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arr-violet)"/><rect x="295" y="234" width="366" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#a78bfa" stroke-opacity="0.25" stroke-width="0.7"/><text x="478" y="245" text-anchor="middle" fill="#a78bfa" font-family="ui-monospace, Consolas, monospace" font-size="10">4. Datos Cifrados: IPsec ESP (Proto 50) + DPD Keepalive</text>
+
+  <rect x="734" y="108" width="200" height="164" rx="10" fill="#0b1324" stroke="#34d399" stroke-width="1.4"/><rect x="734" y="108" width="200" height="28" rx="10" fill="#34d399" fill-opacity="0.14"/><line x1="734" y1="136" x2="934" y2="136" stroke="#34d399" stroke-opacity="0.35" stroke-width="1"/><text x="746" y="126" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Sucursal (FGT)</text><text x="924" y="126" text-anchor="end" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">Responder</text><text x="746" y="156" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">WAN: 203.0.113.5</text><text x="746" y="174" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">LAN: 10.20.0.0/16</text><text x="746" y="192" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">VTI: vpn_to_hq</text><text x="746" y="220" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">PSK / Cert X.509</text>
+
+  <rect x="26" y="294" width="444" height="176" rx="10" fill="#0b1324" stroke="#38f0c8" stroke-width="1.4"/><rect x="26" y="294" width="444" height="28" rx="10" fill="#38f0c8" fill-opacity="0.14"/><line x1="26" y1="322" x2="470" y2="322" stroke="#38f0c8" stroke-opacity="0.35" stroke-width="1"/><text x="38" y="312" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Route-Based VPN (Recomendado) vs Policy-Based</text><text x="460" y="312" text-anchor="end" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">VTI Routing</text><text x="38" y="342" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Route-Based crea interfaz virtual (tunnel interface / VTI).</text><text x="38" y="360" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Permite rutas estáticas, OSPF, BGP y reglas SD-WAN.</text><text x="38" y="378" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Simplifica políticas firewall (1 regla LAN ↔ VTI).</text><text x="38" y="396" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Phase 2 Selectors 0.0.0.0/0 ↔ 0.0.0.0/0 con routing</text><text x="38" y="414" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">  evitan múltiples SAs y permiten sumarización limpia.</text>
+
+  <rect x="488" y="294" width="446" height="176" rx="10" fill="#0b1324" stroke="#fb7185" stroke-width="1.4"/><rect x="488" y="294" width="446" height="28" rx="10" fill="#fb7185" fill-opacity="0.14"/><line x1="488" y1="322" x2="934" y2="322" stroke="#fb7185" stroke-opacity="0.35" stroke-width="1"/><text x="500" y="312" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Causas #1 de Fallo IPsec y Debug</text><text x="924" y="312" text-anchor="end" fill="#fb7185" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">Troubleshooting</text><text x="500" y="342" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Mismatch Fase 1: PSK, versión IKE, cifrado o DH Group.</text><text x="500" y="360" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Mismatch Fase 2: Proxy-ID / subredes distintas.</text><text x="500" y="378" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• MTU/Fragmentación ESP: fijar tcp-mss 1360 en VTI.</text><text x="500" y="396" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">diagnose vpn ike gateway list</text><text x="500" y="414" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">diagnose debug application ike -1</text>
+
+
+  <!-- Footer -->
+  <line x1="24" y1="488" x2="936" y2="488" stroke="#263653" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="28" y="507" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NetworkStudio · Manual Técnico de Referencia</text>
+  <text x="932" y="507" text-anchor="end" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NOC Architecture Diagram</text>
+</svg>

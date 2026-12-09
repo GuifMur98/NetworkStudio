@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Arquitectura Linux FHS, Permisos POSIX y Flujos de Red en CLI">
+  <defs>
+    <pattern id="noc-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#0d1628" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="hdr-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0d1b34"/>
+      <stop offset="100%" stop-color="#091121"/>
+    </linearGradient>
+    <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38f0c8"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+    </marker>
+    <marker id="arr-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="520" fill="#060b16"/>
+  <rect width="960" height="520" fill="url(#noc-grid)"/>
+
+  <!-- Header -->
+  <rect x="20" y="14" width="920" height="58" rx="12" fill="url(#hdr-grad)" stroke="#263653" stroke-width="1.2"/>
+  <circle cx="42" cy="43" r="6" fill="#38f0c8"/>
+  <text x="58" y="38" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">Arquitectura Linux FHS, Permisos POSIX y Flujos de Red en CLI</text>
+  <text x="58" y="57" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="11">Jerarquía de directorios críticos, cálculo octal de permisos y tuberías de diagnóstico NOC</text>
+
+  
+  <text x="28" y="96" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="0.6">1. ESTRUCTURA DE PERMISOS POSIX (BITMASK OCTAL: 4=R · 2=W · 1=X)</text>
+  <rect x="26" y="108" width="465" height="134" rx="10" fill="#0b1324" stroke="#263653"/>
+  <rect x="38" y="120" width="76" height="50" rx="8" fill="#111c33" stroke="#94a3b8" stroke-width="1.3"/><text x="76" y="140" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Tipo</text><text x="76" y="157" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="10">- d l s</text>
+  <rect x="122" y="120" width="110" height="50" rx="8" fill="#111c33" stroke="#34d399" stroke-width="1.3"/><text x="177" y="140" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">User (u)</text><text x="177" y="157" text-anchor="middle" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10">rwx = 7</text>
+  <rect x="240" y="120" width="112" height="50" rx="8" fill="#111c33" stroke="#60a5fa" stroke-width="1.3"/><text x="296" y="140" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Group (g)</text><text x="296" y="157" text-anchor="middle" fill="#60a5fa" font-family="ui-monospace, Consolas, monospace" font-size="10">r-x = 5</text>
+  <rect x="360" y="120" width="118" height="50" rx="8" fill="#111c33" stroke="#fbbf24" stroke-width="1.3"/><text x="419" y="140" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Others (o)</text><text x="419" y="157" text-anchor="middle" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="10">r-- = 4</text>
+  <text x="258" y="196" text-anchor="middle" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="11">chmod 0754 script.sh  |  Especiales: 4=SUID · 2=SGID · 1=Sticky</text>
+  <text x="258" y="218" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">ACLs extendidas: getfacl / setfacl -m u:noc:rx /var/log/audit</text>
+
+  <text x="512" y="96" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="0.6">2. TUBERÍAS POSIX (FD 0/1/2) &amp; TROUBLESHOOTING</text>
+  <rect x="510" y="108" width="116" height="54" rx="8" fill="#111c33" stroke="#94a3b8" stroke-width="1.3"/><text x="568" y="128" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">STDIN (FD 0)</text><text x="568" y="145" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="10">Entrada</text>
+  <line x1="626" y1="135" x2="656" y2="135" stroke="#38f0c8" stroke-width="1.8" marker-end="url(#arr-cyan)"/>
+  <rect x="658" y="108" width="134" height="54" rx="8" fill="#111c33" stroke="#38f0c8" stroke-width="1.3"/><text x="725" y="128" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Pipe | Filtros</text><text x="725" y="145" text-anchor="middle" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10">grep · awk · jq</text>
+  <line x1="792" y1="124" x2="822" y2="116" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr-emerald)"/>
+  <line x1="792" y1="146" x2="822" y2="154" stroke="#fb7185" stroke-width="1.8" marker-end="url(#arr-rose)"/>
+  <rect x="824" y="100" width="112" height="34" rx="8" fill="#111c33" stroke="#34d399" stroke-width="1.3"/><text x="880" y="121" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">STDOUT (1)</text>
+  <rect x="824" y="140" width="112" height="34" rx="8" fill="#111c33" stroke="#fb7185" stroke-width="1.3"/><text x="880" y="161" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">STDERR (2)</text>
+  <rect x="510" y="186" width="426" height="56" rx="10" fill="#111c33" stroke="#263653" stroke-width="1.2"/><text x="526" y="208" fill="#263653" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="700">Pipeline Red &amp; Sockets:</text><text x="526" y="228" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">ss -tulnp | grep :443 &amp;&amp; tcpdump -i eth0 -nn port 53</text>
+
+  <text x="28" y="268" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="0.6">3. MAPA DE DIRECTORIOS CRÍTICOS FHS (FILESYSTEM HIERARCHY STANDARD)</text>
+  <rect x="26" y="282" width="215" height="184" rx="10" fill="#0b1324" stroke="#38f0c8" stroke-width="1.4"/><rect x="26" y="282" width="215" height="28" rx="10" fill="#38f0c8" fill-opacity="0.14"/><line x1="26" y1="310" x2="241" y2="310" stroke="#38f0c8" stroke-opacity="0.35" stroke-width="1"/><text x="38" y="300" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">/etc (Configuración)</text><text x="38" y="330" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• /etc/ssh/sshd_config</text><text x="38" y="348" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• /etc/NetworkManager/</text><text x="38" y="366" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• /etc/fstab · /etc/hosts</text><text x="38" y="384" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• /etc/sysctl.d/99-net</text><text x="38" y="412" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">Texto plano del sistema</text>
+  <rect x="257" y="282" width="215" height="184" rx="10" fill="#0b1324" stroke="#fbbf24" stroke-width="1.4"/><rect x="257" y="282" width="215" height="28" rx="10" fill="#fbbf24" fill-opacity="0.14"/><line x1="257" y1="310" x2="472" y2="310" stroke="#fbbf24" stroke-opacity="0.35" stroke-width="1"/><text x="269" y="300" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">/var (Datos Variables)</text><text x="269" y="330" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• /var/log/messages</text><text x="269" y="348" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• /var/log/secure (SSH)</text><text x="269" y="366" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• /var/log/journal/</text><text x="269" y="384" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• /var/lib/containers</text><text x="269" y="412" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">Logs crecientes y colas</text>
+  <rect x="488" y="282" width="215" height="184" rx="10" fill="#0b1324" stroke="#a78bfa" stroke-width="1.4"/><rect x="488" y="282" width="215" height="28" rx="10" fill="#a78bfa" fill-opacity="0.14"/><line x1="488" y1="310" x2="703" y2="310" stroke="#a78bfa" stroke-opacity="0.35" stroke-width="1"/><text x="500" y="300" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">/proc &amp; /sys (Kernel)</text><text x="500" y="330" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• /proc/sys/net/ipv4/</text><text x="500" y="348" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• ip_forward = 1</text><text x="500" y="366" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• /proc/net/tcp &amp; arp</text><text x="500" y="384" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Virtual FS en memoria</text><text x="500" y="412" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">No ocupa disco físico</text>
+  <rect x="719" y="282" width="215" height="184" rx="10" fill="#0b1324" stroke="#34d399" stroke-width="1.4"/><rect x="719" y="282" width="215" height="28" rx="10" fill="#34d399" fill-opacity="0.14"/><line x1="719" y1="310" x2="934" y2="310" stroke="#34d399" stroke-opacity="0.35" stroke-width="1"/><text x="731" y="300" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">/usr · /opt · /srv</text><text x="731" y="330" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• /usr/bin · /usr/sbin</text><text x="731" y="348" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• /usr/lib/systemd/</text><text x="731" y="366" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• /opt (apps terceros)</text><text x="731" y="384" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• /tmp (Sticky bit 1777)</text><text x="731" y="412" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">Binarios y servicios</text>
+
+
+  <!-- Footer -->
+  <line x1="24" y1="488" x2="936" y2="488" stroke="#263653" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="28" y="507" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NetworkStudio · Manual Técnico de Referencia</text>
+  <text x="932" y="507" text-anchor="end" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NOC Architecture Diagram</text>
+</svg>

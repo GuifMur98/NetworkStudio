@@ -28,3 +28,14 @@
 - `show ip dhcp binding` en `R1-EDGE` confirma la IP entregada a `PC-USER`.
 - `show ip nat translations` muestra la traducción PAT a `203.0.113.2`.
 - `show port-security` en `SW1` confirma la seguridad activa en `Gi0/1`.
+
+## Preguntas de repaso
+
+1. **¿Por qué en Router-on-a-Stick es obligatorio configurar `encapsulation dot1Q <vlan>` en cada subinterfaz?**
+   *Porque el enlace físico `Gi0/0` entre `SW1` y `R1-EDGE` opera como trunk 802.1Q y el router necesita identificar la etiqueta VLAN de cada trama entrante para asociarla a su subinterfaz y puerta de enlace correspondiente.*
+2. **¿Qué función cumple la palabra clave `overload` en la regla NAT sobre `Gi0/1`?**
+   *Habilita PAT (Port Address Translation), permitiendo que múltiples hosts de `192.168.10.0/24` compartan simultáneamente la única dirección IP pública `203.0.113.2` diferenciándose por puerto origen TCP/UDP.*
+3. **¿Por qué la ACL extendida que bloquea Telnet se aplica en sentido `in` en `Gi0/0.10` en lugar de `out` en `Gi0/1`?**
+   *Las ACL extendidas deben ubicarse lo más cerca posible del origen del tráfico para descartar paquetes no deseados (como Telnet desde `192.168.10.0/24`) antes de que consuman enrutamiento y traducción NAT.*
+4. **¿Qué verifica la combinación de `PortFast` y `Port Security` en el puerto `Gi0/1` de `SW1`?**
+   *PortFast acelera la transición a Forwarding para que `PC-USER` obtenga su IP por DHCP sin retardos de STP, mientras Port Security limita la cantidad de MAC permitidas en ese puerto de acceso.*

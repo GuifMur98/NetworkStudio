@@ -44,48 +44,97 @@ quiz:
 ---
 ## Para qué sirve este tema
 
-Un NOC profesional no solo mueve paquetes: **mide, alerta y registra con integridad criptográfica**. SNMPv2c con cadenas `public`/`private` expone la topología en claro y NTP sin autenticación permite adulterar líneas de tiempo en auditorías.
+Un NOC profesional no solo mueve paquetes: **mide, alerta y registra con integridad criptográfica**. Depender de **SNMPv2c** con cadenas `public`/`private` expone la configuración y topología en texto claro, mientras que ejecutar **NTP** sin autenticación permite que un atacante manipule la hora del sistema para falsificar registros de auditoría o invalidar certificados TLS/PKI. Integrar **SNMPv3 AuthPriv**, **NTP autenticado**, **Syslog estructurado** y **Flexible NetFlow** proporciona observabilidad completa y trazabilidad forense fiable.
 
-## 1. SNMPv3 AuthPriv vs Versiones Anteriores
+## 1. SNMPv3 AuthPriv frente a Versiones Anteriores
 
-| Versión | Mecanismo | Confidencialidad | Recomendación |
+La arquitectura **SNMP (Simple Network Management Protocol)** se compone de un **NMS / Manager** que consulta al **Agente** del dispositivo (puerto **UDP 161**) mediante operaciones `Get`, `GetNext`, `GetBulk` y `Set`, mientras el agente envía alertas asíncronas (`Trap` sin confirmación o `Inform` con ACK) hacia el puerto **UDP 162** del servidor. Cada variable monitoreada (uso de CPU, estado de interfaz, octetos) se identifica en una base **MIB** mediante un **OID (Object Identifier)**.
+
+| Versión | Mecanismo | Integridad / Cifrado | Recomendación |
 | :--- | :--- | :--- | :--- |
-| SNMPv1 / v2c | Community String | Texto plano | Evitar en producción |
-| SNMPv3 `noAuthNoPriv` | Usuario | Ninguna | Solo pruebas cerradas |
-| SNMPv3 `authNoPriv` | HMAC-MD5/SHA | Solo auth (sin cifrado) | Aceptable en red OOB |
-| SNMPv3 `authPriv` | SHA + AES-128 | **Completa (payload cifrado)** | **Estándar recomendado** |
+| SNMPv1 / v2c | Community String | Texto plano (ninguno) | Evitar en producción |
+| SNMPv3 `noAuthNoPriv` | Usuario USM | Sin hash ni cifrado | Solo pruebas aisladas |
+| SNMPv3 `authNoPriv` | HMAC-MD5 / SHA | Autenticación sin cifrado | Aceptable en red OOB |
+| SNMPv3 `authPriv` | SHA + AES-128 | **Completa (hash + payload cifrado)** | **Estándar recomendado** |
 
 ```cisco
-R1(config)# snmp-server group NOC_GROUP v3 priv
+! Restringir qué servidor NMS puede consultar por SNMPv3
+R1(config)# ip access-list standard ACL_NMS_ONLY
+R1(config-std-nacl)# permit 10.10.99.5
+R1(config-std-nacl)# exit
+
+! Crear grupo con modelo de seguridad v3 priv (USM) y asociar usuario SHA + AES
+R1(config)# snmp-server group NOC_GROUP v3 priv access ACL_NMS_ONLY
 R1(config)# snmp-server user NOC_ADMIN NOC_GROUP v3 auth sha AuthPass2026 priv aes 128 PrivPass2026
 R1(config)# snmp-server location DataCenter-Rack-A1
 R1(config)# snmp-server contact noc@empresa.local
+R1(config)# snmp-server host 10.10.99.5 version 3 priv NOC_ADMIN
 ```
 
 ## 2. NTP Autenticado y Marcas de Tiempo Syslog
+
+**NTP (Network Time Protocol, UDP 123)** sincroniza relojes mediante una jerarquía de niveles llamada **Stratum** (`0` para relojes atómicos/GPS de referencia, `1` para servidores conectados directamente a ellos, hasta `15` saltos válidos; `Stratum 16` significa reloj no sincronizado). Al activar `ntp authenticate`, el router solo acepta la hora si el servidor conoce la clave simétrica confiable (`trusted-key`).
 
 ```cisco
 R1(config)# ntp authenticate
 R1(config)# ntp authentication-key 10 md5 NtpSecreta2026
 R1(config)# ntp trusted-key 10
 R1(config)# ntp server 10.10.99.5 key 10
+R1(config)# ntp source Loopback0
+
+! Syslog con fecha real, milisegundos, zona horaria y nivel informational (6)
 R1(config)# service timestamps log datetime msec localtime show-timezone
+R1(config)# logging source-interface Loopback0
 R1(config)# logging host 10.10.99.5
 R1(config)# logging trap informational
+R1(config)# logging buffered 32768
 ```
 
-## 3. Monitoreo Ligero con NetFlow
+Recuerda que **Syslog (UDP 514)** clasifica los eventos en 8 niveles de severidad del `0` (**Emergency**) al `7` (**Debugging**). Configurar `logging trap informational` (`6`) envía todos los niveles del `0` al `6`, excluyendo únicamente los mensajes de depuración (`7`) que saturarían el servidor central.
 
-Mientras Wireshark/PCAP captura cada byte del paquete, **NetFlow** exporta metadatos estadísticos UDP hacia un colector (ej. UDP `2055`), revelando qué host consume el enlace WAN, qué puertos usa o si la marcación DSCP funciona.
+## 3. Telemetría de Flujos con Flexible NetFlow
+
+Mientras una captura **PCAP / SPAN** guarda cada byte del paquete incluyendo el payload de aplicación (consumiendo gran almacenamiento y CPU), **NetFlow** contabiliza metadatos estadísticos de cada flujo unidireccional identificado por la tupla de 7 campos: IP origen, IP destino, puerto origen, puerto destino, protocolo L3, campo ToS/DSCP e interfaz de entrada.
+
+```cisco
+R1(config)# flow exporter EXPORTER_NOC
+R1(config-flow-exporter)# destination 10.10.99.5
+R1(config-flow-exporter)# source Loopback0
+R1(config-flow-exporter)# transport udp 2055
+R1(config-flow-exporter)# exit
+
+R1(config)# flow monitor MONITOR_WAN
+R1(config-flow-monitor)# record netflow ipv4 original-input
+R1(config-flow-monitor)# exporter EXPORTER_NOC
+R1(config-flow-monitor)# exit
+
+R1(config)# interface GigabitEthernet0/0
+R1(config-if)# ip flow monitor MONITOR_WAN input
+```
+
+## 4. Verificación de Telemetría y Reloj
+
+```cisco
+! Asterisco (*) indica el servidor NTP sincronizado activo
+R1# show ntp associations
+R1# show ntp status
+
+! Auditar usuarios USM, grupos VACM y caché activa de flujos NetFlow
+R1# show snmp user
+R1# show snmp group
+R1# show flow monitor MONITOR_WAN cache
+```
 
 ## Errores comunes
 
-- Configurar `ntp server` olvidando `ntp trusted-key <ID>`.
-- Omitir `priv` en `snmp-server group NOC_GROUP v3 priv`.
-- Dejar Syslog con `uptime` en lugar de `datetime msec`.
+- **Configurar `ntp server` olvidando `ntp trusted-key <ID>`**: Aunque la clave exista, el cliente no confiará en ella y permanecerá en estado no sincronizado (`Stratum 16`).
+- **Omitir `priv` en `snmp-server group NOC_GROUP v3 priv`**: El grupo queda en `noAuthNoPriv` o `authNoPriv` y rechaza o degrada el cifrado AES del usuario.
+- **Dejar Syslog con `uptime` en lugar de `datetime msec`**: Impide correlacionar cronológicamente un incidente entre routers, switches y firewalls en un SIEM.
+- **Olvidar `source-interface Loopback0` en NTP/Syslog/NetFlow**: Hace que el router envíe registros con distintas IPs de salida según cambie el enrutamiento, fragmentando la identidad del equipo en el NOC.
 
 ## Checklist antes de avanzar
 
-- [ ] Verificar asociación NTP sincronizada (`*`) con `show ntp associations` y `show ntp status`.
-- [ ] Auditar grupo/usuario SNMPv3 con `show snmp user` y `show snmp group`.
-- [ ] Diferenciar PCAP completo frente a estadísticas de flujo NetFlow.
+- [ ] Verifico asociación NTP sincronizada (`*`) y `Stratum` válido con `show ntp associations` y `show ntp status`.
+- [ ] Audito grupo/usuario SNMPv3 (`auth` + `priv`) con `show snmp user` y `show snmp group`.
+- [ ] Configuro `service timestamps log datetime msec` y comprendo la escala de severidad Syslog `0–7`.
+- [ ] Diferencio una captura PCAP completa frente a estadísticas de flujo NetFlow por UDP `2055`.

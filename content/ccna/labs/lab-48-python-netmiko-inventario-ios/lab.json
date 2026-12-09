@@ -1,0 +1,101 @@
+{
+  "slug": "lab-48-python-netmiko-inventario-ios",
+  "order": 48,
+  "module": "m06-automatizacion",
+  "title": "Automatización con Python y Netmiko: Inventario SSHv2 e Interfaces en IOS",
+  "level": "Intermedio",
+  "duration": 45,
+  "summary": "Prepara el plano de gestión SSHv2 en router R1 y switch SW1, y ejecuta un script Python con Netmiko desde AUTO-HOST para recopilar estado de interfaces, versión IOS y exportar un inventario JSON.",
+  "examTopics": [
+    "6.1",
+    "6.4",
+    "6.6",
+    "4.7"
+  ],
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -130
+    },
+    {
+      "name": "SW1",
+      "template": "vios-l2",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "AUTO-HOST",
+      "template": "noble-linux",
+      "x": 0,
+      "y": 140
+    }
+  ],
+  "links": [
+    {
+      "a": "SW1",
+      "aPort": 0,
+      "b": "R1",
+      "bPort": 0
+    },
+    {
+      "a": "SW1",
+      "aPort": 1,
+      "b": "AUTO-HOST",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "10.60.10.1/24",
+      "gateway": "—"
+    },
+    {
+      "device": "SW1",
+      "interface": "Vlan10 (MGMT)",
+      "ip": "10.60.10.2/24",
+      "gateway": "10.60.10.1"
+    },
+    {
+      "device": "AUTO-HOST",
+      "interface": "eth0",
+      "ip": "10.60.10.10/24",
+      "gateway": "10.60.10.1"
+    }
+  ],
+  "tasks": [
+    "Crear en SW1 la VLAN 10 (MGMT), asignar Gi0/0 y Gi0/1 en modo access VLAN 10, configurar SVI Vlan10 con 10.60.10.2/24, gateway 10.60.10.1, usuario privilege 15 y SSHv2.",
+    "Configurar en R1 la interfaz Gi0/0 con 10.60.10.1/24, dominio netops.lab, llaves RSA 2048, usuario local privilege 15 y líneas VTY restringidas a SSHv2.",
+    "Desde AUTO-HOST (10.60.10.10/24), ejecutar un script Python con Netmiko que consulte 'show ip int brief' y 'show version' en R1 y SW1 y exporte el inventario estructurado a 'inventario_red.json'."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show ip ssh",
+      "contains": [
+        "SSH Enabled"
+      ],
+      "points": 35
+    },
+    {
+      "device": "R1",
+      "command": "show ip interface brief",
+      "contains": [
+        "10.60.10.1",
+        "up"
+      ],
+      "points": 35
+    },
+    {
+      "device": "SW1",
+      "command": "show vlan brief",
+      "contains": [
+        "MGMT"
+      ],
+      "points": 30
+    }
+  ]
+}

@@ -116,14 +116,16 @@ Una interfaz pasiva incluye la subred de dicha interfaz en las publicaciones LSA
 
 ## Ajuste del Ancho de Banda de Referencia (Reference Bandwidth)
 
-La fórmula de métrica de Cisco es $	ext{Costo} = rac{	ext{Reference-BW}}{	ext{Interface-BW}}$.
-El valor por defecto de Reference-BW es 100 Mbps ($10^8$ bps).
-- Enlace 10 Mbps = Costo 10
-- Enlace 100 Mbps (FastEthernet) = Costo 1
-- Enlace 1000 Mbps (GigabitEthernet) = Costo 1 (¡Tratado igual que FastEthernet!)
-- Enlace 10 Gbps (TenGigabit) = Costo 1
+La fórmula de métrica de Cisco es `Costo = Reference-BW / Interface-BW`. El valor por defecto de `Reference-BW` es **100 Mbps** ($10^8$ bps), lo que provoca que todos los enlaces de 100 Mbps o superiores reciban el mismo costo mínimo de `1`.
 
-Para corregir esto en redes Gigabit y 10G modernas:
+| Tipo de enlace | Ancho de banda real | Costo con Ref-BW 100M (defecto) | Costo con Ref-BW 10000M (10G) |
+| :--- | :--- | :--- | :--- |
+| Serial T1 | 1.544 Mbps | 64 | 6476 |
+| Ethernet / FastEthernet | 100 Mbps | **1** | 100 |
+| GigabitEthernet | 1000 Mbps (1 Gbps) | **1** (indistinguible de 100M) | **10** |
+| TenGigabitEthernet | 10000 Mbps (10 Gbps) | **1** (indistinguible de 100M) | **1** |
+
+Para corregir esta limitación en redes Gigabit y 10G modernas, se ajusta el ancho de banda de referencia de manera uniforme en todos los routers del dominio OSPF:
 ```cisco
 Router(config-router)# auto-cost reference-bandwidth 10000
 % NOTE: This command should be used on all routers in the OSPF domain!
@@ -133,6 +135,11 @@ Router(config-router)# auto-cost reference-bandwidth 10000
 
 ```cisco
 Router# show ip ospf neighbor
+
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+2.2.2.2           1   FULL/DR         00:00:34    10.0.12.2       GigabitEthernet0/0/1
+3.3.3.3           0   FULL/DROTHER    00:00:31    10.0.12.3       GigabitEthernet0/0/1
+
 Router# show ip ospf interface brief
 Router# show ip ospf interface GigabitEthernet0/0/1
 Router# show ip route ospf

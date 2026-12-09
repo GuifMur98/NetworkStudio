@@ -24,3 +24,11 @@
 Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador automático verificará:
 - **EDGE-R1**: `show track brief` *(50 pts)*
 - **EDGE-R1**: `show route-map PBR-POLICY` *(50 pts)*
+
+## Preguntas de repaso
+1. **¿Qué diferencia hay entre usar `set ip next-hop` estándar y `set ip next-hop verify-availability ... track` en PBR?**  
+   El comando estándar envía el tráfico al next-hop siempre que tenga entrada ARP/conectada sin verificar conectividad real extremo a extremo; `verify-availability` con `track` consulta el estado de la sonda IP SLA y descarta automáticamente ese next-hop si el ISP remoto deja de responder.
+2. **¿Cómo funciona un objeto `track 100 list boolean or`?**  
+   Permanece en estado `Up` mientras al menos uno de los objetos hijos (`track 10` o `track 20`) esté `Up`, pasando a `Down` únicamente cuando ambos enlaces WAN fallan simultáneamente.
+3. **¿En qué dirección se aplica un `route-map` de Policy-Based Routing (PBR) en una interfaz?**  
+   Se aplica en sentido entrante (`ip policy route-map PBR-POLICY`) sobre la interfaz que recibe el tráfico de los clientes antes de que el router realice la búsqueda en la tabla de enrutamiento global.

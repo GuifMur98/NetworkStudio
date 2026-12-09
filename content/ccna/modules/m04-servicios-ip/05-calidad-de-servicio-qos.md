@@ -7,6 +7,7 @@ objectives:
   - "Diferenciar los modelos de QoS: Best Effort, IntServ (Integrated Services) y DiffServ (Differentiated Services)."
   - "Analizar el marcado de paquetes con campos CoS (802.1Q) y DSCP (IPv4/IPv6), y las técnicas de cola y conformado de tráfico."
 examTopics: ["4.7"]
+lab: "lab-34-qos-clasificacion-y-colas"
 quiz:
   - q: "¿Qué fenómeno de red se define como la variación en el tiempo de retardo entre paquetes consecutivos que llegan al receptor?"
     options:

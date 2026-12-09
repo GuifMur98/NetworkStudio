@@ -27,3 +27,14 @@ Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador aut
 - **FGT1**: `show firewall shaper traffic-shaper SHAPER-VOIP` *(30 pts)*
 - **FGT1**: `show firewall shaper per-ip-shaper PER-IP-5M` *(30 pts)*
 - **FGT1**: `show firewall DoS-policy` *(40 pts)*
+
+## Preguntas de repaso
+
+- **¿Cuál es la diferencia fundamental entre un *Shared Shaper* (`SHAPER-VOIP`) y un *Per-IP Shaper* (`PER-IP-5M`)?**
+  Un *Shared Shaper* garantiza o limita un ancho de banda agregado compartido por todas las sesiones que coinciden con la política (ideal para reservar 2048 kbps con prioridad `high` a VoIP), mientras que un *Per-IP Shaper* aplica un techo individual de 5000 kbps por cada dirección IP de cliente evitando que un único host sature el enlace.
+- **¿Qué ventaja tiene usar `config firewall shaping-policy` frente a aplicar shapers directamente en `config firewall policy` en FortiOS 7.x?**
+  Las *traffic-shaping policies* desacoplan el control de QoS de las reglas de seguridad, permitiendo clasificar y priorizar tráfico según dirección, aplicación o servicio después de que la política de firewall ha aceptado la sesión.
+- **¿Por qué las políticas `DoS-policy` se aplican sobre la interfaz de entrada (`port1`) antes del procesamiento completo de sesión?**
+  Porque el objetivo de una `DoS-policy` es mitigar inundaciones volumétricas o de estado (como `tcp_syn_flood` > 200 sesiones) en el plano de entrada antes de que agoten la tabla de sesiones y CPU del firewall.
+- **¿Qué precaución debe tomarse al fijar el umbral (`threshold 200`) y la acción `block` en una `DoS-policy`?**
+  Conviene ejecutar primero la anomalía en modo `monitor` para observar las tasas legítimas de tráfico pico en producción y evitar falsos positivos que bloqueen clientes o servidores legítimos.

@@ -150,6 +150,33 @@ C    192.168.10.0/26 is directly connected, GigabitEthernet0/0
 C    192.168.10.64/26 is directly connected, GigabitEthernet0/1
 ```
 
+## Sumarización de Rutas (CIDR) y Máscaras Wildcard
+
+Además de dividir redes grandes en subredes pequeñas, un diseño escalable de enrutamiento agrupa múltiples subredes contiguas en una única ruta resumen (**Route Summarization / Supernetting**), reduciendo el tamaño de la tabla RIB y aislando cambios de topología:
+
+```text
+Subredes de sucursal a sumarizar en el router de borde:
+172.16.16.0/24  -> 172.16.000100|00.0
+172.16.17.0/24  -> 172.16.000100|01.0
+172.16.18.0/24  -> 172.16.000100|10.0
+172.16.19.0/24  -> 172.16.000100|11.0
+------------------------------------
+Bits idénticos comunes: 8 + 8 + 6 = 22 bits -> Ruta Resumen: 172.16.16.0/22 (255.255.252.0)
+```
+
+### Cálculo Rápido de Máscaras Wildcard (ACLs, OSPF y EIGRP)
+Mientras una máscara de subred usa bits `1` para fijar la porción de red, una **Wildcard Mask** usa bits **`0` ("debe coincidir exactamente")** y bits **`1` ("ignorar")**. Se obtiene restando la máscara decimal a `255.255.255.255`:
+
+| Prefijo / Máscara | Wildcard Mask | Uso Común en Cisco IOS |
+| :--- | :--- | :--- |
+| `/24` (`255.255.255.0`) | `0.0.0.255` | `network 192.168.10.0 0.0.0.255 area 0` |
+| `/26` (`255.255.255.192`) | `0.0.0.63` | `access-list 10 permit 192.168.10.128 0.0.0.63` |
+| `/30` (`255.255.255.252`) | `0.0.0.3` | Enlaces WAN P2P en OSPF / EIGRP |
+| `/32` (`255.255.255.255`) | `0.0.0.0` | Coincidencia exacta con un único host (`host`) |
+
+### Verificación de IP y Máscara en Hosts Linux y Windows
+En laboratorios GNS3 con nodos Linux (`ip -br -4 addr`, `ip route`) o estaciones Windows (`ipconfig /all`, `route print`), confirma siempre que la puerta de enlace predeterminada pertenece exactamente a la **misma subred IPv4** que la IP asignada al host; si la máscara del host difiere de la del router (por ejemplo `/24` frente a `/25`), las tramas ARP hacia destinos fuera del rango mal calculado jamás alcanzarán el gateway.
+
 ## Errores comunes
 
 - Restar 2 al número total de direcciones cuando la pregunta pide “direcciones” y no “hosts útiles”.

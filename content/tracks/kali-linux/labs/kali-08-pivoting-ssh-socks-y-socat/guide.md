@@ -25,3 +25,12 @@
 Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador automático verificará:
 - **R-BASTION**: `show ip interface brief` *(50 pts)*
 - **INT-SRV**: `ip addr show ens3` *(50 pts)*
+
+## Preguntas de repaso
+
+1. **¿Qué diferencia práctica hay entre un reenvío local (`ssh -L`) y un proxy dinámico SOCKS5 (`ssh -D`)?**
+   *`ssh -L` redirige un único puerto local hacia un destino y puerto específicos (`172.16.50.10:8080`), mientras que `ssh -D 1080` levanta un proxy SOCKS5 que permite tunelizar múltiples herramientas (vía `proxychains4`) hacia cualquier IP y puerto de la red interna.*
+2. **¿Por qué `KALI-AUD` necesita pivotar a través de `R-BASTION` para alcanzar `INT-SRV` (`172.16.50.10`)?**
+   *Porque `KALI-AUD` solo tiene conectividad directa hacia la subred externa (`10.88.3.0/24`) y no posee una ruta ni acceso directo a la red interna aislada `172.16.50.0/24`.*
+3. **¿En qué escenario resulta útil `socat` durante un ejercicio de pivoting?**
+   *Cuando el entorno no permite túneles SSH dinámicos o se requiere un reenvío TCP transparente punto a punto en un puerto específico entre dos interfaces.*

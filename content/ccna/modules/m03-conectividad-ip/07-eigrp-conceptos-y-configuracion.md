@@ -162,3 +162,17 @@ R1(config)# interface GigabitEthernet0/1
 | `show ip eigrp topology all-links` | Muestra **todos** los caminos reportados por los vecinos, incluyendo los que no cumplen la Condición de Factibilidad. |
 | `show ip route eigrp` | Filtra la tabla de enrutamiento para mostrar solo rutas aprendidas por EIGRP (código `D` o `D EX` para externas). |
 | `debug eigrp packets` | Inspección en tiempo real de paquetes Hello, Update, Query, Reply y ACK. |
+
+## Errores comunes
+
+- **Valores K o AS discordantes**: Distinto AS o diferentes `metric weights` impiden la adyacencia (`K-value mismatch`).
+- **Confundir `RD <= FD` con la Condición de Factibilidad**: La condición exige estrictamente `RD < FD`; una igualdad (`RD = FD`) descarta al vecino como Sucesor Factible.
+- **Dejar `auto-summary` activo en IOS pre-15.x**: Provoca sumarización automática classful y agujeros negros en redes discontiguas si falta `no auto-summary`.
+- **Rutas en estado Stuck-in-Active (SIA)**: Si un vecino no responde un `Query` en 3 minutos, el router reinicia la adyacencia.
+
+## Checklist antes de avanzar
+
+- [ ] Diferencio Sucesor, Sucesor Factible (FS), FD y RD.
+- [ ] Aplico `RD < FD` para identificar respaldos sin bucles.
+- [ ] Comprendo `variance` para balanceo desigual sobre Sucesores Factibles.
+- [ ] Verifico adyacencias y rutas con `show ip eigrp topology` y `show ip route eigrp`.

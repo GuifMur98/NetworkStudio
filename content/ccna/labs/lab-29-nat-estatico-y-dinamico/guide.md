@@ -30,3 +30,14 @@
 ## Verificación
 - Desde `ISP`, ejecuta `ping 203.0.113.5` para comprobar la accesibilidad al servidor DMZ.
 - En `R1-NAT`, ejecuta `show ip nat translations` y `show ip nat statistics`.
+
+## Preguntas de repaso
+
+1. **¿Qué diferencia hay entre *Inside Local* e *Inside Global* en la tabla NAT?**
+   *Inside Local es la dirección IP privada real del host interno (`172.16.50.10`), mientras que Inside Global es la dirección pública que lo representa hacia Internet (`203.0.113.5`).*
+2. **¿Por qué se utiliza NAT estático 1:1 para `SRV-DMZ` en lugar de NAT dinámico?**
+   *Porque permite que clientes externos inicien conexiones entrantes hacia una IP pública fija (`203.0.113.5`) que siempre traduce hacia el servidor interno.*
+3. **¿Qué ocurre en NAT dinámico sin `overload` cuando todos los IPs del pool están asignados simultáneamente?**
+   *Los paquetes de nuevos clientes internos no pueden traducirse y son descartados hasta que expire alguna entrada de traducción existente.*
+4. **¿Qué papel cumple la ACL en `ip nat inside source list 1 pool POOL-CORP`?**
+   *Define qué direcciones origen internas (`192.168.10.0/24`) son elegibles para recibir traducción utilizando el pool configurado.*

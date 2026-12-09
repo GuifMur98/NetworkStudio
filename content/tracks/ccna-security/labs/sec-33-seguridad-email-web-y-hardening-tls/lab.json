@@ -1,0 +1,127 @@
+{
+  "slug": "sec-33-seguridad-email-web-y-hardening-tls",
+  "order": 33,
+  "module": "sec-m4-firewalls",
+  "title": "Seguridad de Email (SPF/DKIM/DMARC), Proxy Web y Hardening TLS",
+  "level": "avanzado",
+  "duration": 50,
+  "summary": "Publica registros DNS SPF, DKIM y DMARC, implementa filtrado proxy HTTP/HTTPS con ACL de borde en R-EDGE y endurece Nginx a TLS 1.2/1.3 validando desde CLIENT con openssl s_client.",
+  "examTopics": [
+    "SCOR 4.1",
+    "SCOR 4.2",
+    "SPF/DMARC",
+    "TLS 1.3"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "cisco",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "SEC-GATEWAY",
+      "template": "noble-linux",
+      "x": 170,
+      "y": -40
+    },
+    {
+      "name": "R-EDGE",
+      "template": "vios-l3",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "CLIENT",
+      "template": "noble-linux",
+      "x": -170,
+      "y": 40
+    }
+  ],
+  "links": [
+    {
+      "a": "SEC-GATEWAY",
+      "aPort": 0,
+      "b": "R-EDGE",
+      "bPort": 0
+    },
+    {
+      "a": "CLIENT",
+      "aPort": 0,
+      "b": "R-EDGE",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SEC-GATEWAY",
+      "interface": "ens3",
+      "ip": "10.40.10.10/24",
+      "gateway": "10.40.10.1"
+    },
+    {
+      "device": "R-EDGE",
+      "interface": "Gi0/0",
+      "ip": "10.40.10.1/24"
+    },
+    {
+      "device": "R-EDGE",
+      "interface": "Gi0/1",
+      "ip": "10.40.20.1/24"
+    },
+    {
+      "device": "CLIENT",
+      "interface": "ens3",
+      "ip": "10.40.20.20/24",
+      "gateway": "10.40.20.1"
+    }
+  ],
+  "tasks": [
+    "Configura las interfaces Gi0/0 (10.40.10.1/24) y Gi0/1 (10.40.20.1/24) en R-EDGE junto con la ACL extendida WEB-PROXY-FILTER en Gi0/1 in obligando a los clientes (10.40.20.0/24) a usar SEC-GATEWAY (10.40.10.10) para DNS (53), Proxy (3128) y HTTPS (443), bloqueando HTTP directo (80).",
+    "Crea la zona DNS de ejemplo corp.local en SEC-GATEWAY (/etc/bind/db.corp.local) publicando registros TXT para SPF (v=spf1), selector DKIM y DMARC (v=DMARC1; p=reject).",
+    "Configura las reglas de filtrado de dominios en el proxy web (/etc/squid/conf.d/corp-filter.conf) denegando sitios maliciosos en ACL blocked_domains y habilitando el puerto 3128 para 10.40.20.0/24.",
+    "Endurece el servicio HTTPS en SEC-GATEWAY (/etc/nginx/conf.d/tls-hardening.conf) exigiendo únicamente TLSv1.2 y TLSv1.3 con cifrados AEAD, y verifica desde CLIENT con openssl s_client y dig."
+  ],
+  "checks": [
+    {
+      "device": "R-EDGE",
+      "command": "show ip interface brief",
+      "contains": [
+        "10.40.10.1",
+        "10.40.20.1",
+        "up"
+      ],
+      "points": 25
+    },
+    {
+      "device": "R-EDGE",
+      "command": "show access-lists WEB-PROXY-FILTER",
+      "contains": [
+        "10.40.20.0",
+        "10.40.10.10",
+        "3128"
+      ],
+      "points": 25
+    },
+    {
+      "device": "SEC-GATEWAY",
+      "command": "cat /etc/bind/db.corp.local",
+      "contains": [
+        "v=spf1",
+        "_dmarc",
+        "v=DMARC1",
+        "p=reject"
+      ],
+      "points": 25
+    },
+    {
+      "device": "SEC-GATEWAY",
+      "command": "grep -E \"TLSv1\\.2|TLSv1\\.3|blocked_domains\" /etc/nginx/conf.d/tls-hardening.conf /etc/squid/conf.d/corp-filter.conf",
+      "contains": [
+        "TLSv1.2",
+        "TLSv1.3",
+        "blocked_domains"
+      ],
+      "points": 25
+    }
+  ]
+}

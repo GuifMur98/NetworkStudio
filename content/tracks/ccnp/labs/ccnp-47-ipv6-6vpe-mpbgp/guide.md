@@ -24,3 +24,11 @@
 Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador automático verificará:
 - **PE1**: `show bgp vpnv6 unicast all summary` *(50 pts)*
 - **PE1**: `show mpls ldp neighbor` *(50 pts)*
+
+## Preguntas de repaso
+1. **¿Qué diferencia fundamental existe entre `6PE` y `6VPE`?**  
+   `6PE` transporta prefijos IPv6 globales sobre un núcleo MPLS IPv4 sin usar VRFs, mientras que `6VPE` aísla múltiples clientes IPv6 en VRFs independientes usando MP-BGP `vpnv6 unicast` con Route Distinguishers y Route Targets.
+2. **¿Cómo representa MP-BGP el Next-Hop IPv4 del núcleo dentro de una actualización `VPNv6`?**  
+   Utiliza una dirección IPv6 mapeada en IPv4 (`::FFFF:<IPv4-Loopback-PE>`), permitiendo que los routers PE resuelvan la etiqueta de transporte LDP IPv4 hacia el PE remoto sin ejecutar IPv6 en los routers `P`.
+3. **¿Es necesario habilitar `ipv6 unicast-routing` en los routers `P` del núcleo para operar 6VPE?**  
+   No; los routers `P` únicamente conmutan etiquetas MPLS basadas en el transporte IPv4 LDP. Solo los routers `PE` necesitan soporte IPv6 y `ipv6 unicast-routing`.

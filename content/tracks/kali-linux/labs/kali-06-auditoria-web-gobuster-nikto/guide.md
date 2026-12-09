@@ -23,3 +23,12 @@
 Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador automático verificará:
 - **WEB-SRV**: `grep -rn 'server_tokens off' /etc/nginx/` *(50 pts)*
 - **KALI-AUD**: `curl -sI http://10.88.1.20` *(50 pts)*
+
+## Preguntas de repaso
+
+1. **¿Qué logra la directiva `server_tokens off;` en la configuración de Nginx?**
+   *Oculta el número exacto de versión de Nginx en la cabecera `Server` de las respuestas HTTP y en las páginas de error predeterminadas, dificultando la correlación automática con CVEs específicos.*
+2. **¿Para qué sirve la cabecera de respuesta HTTP `X-Frame-Options: DENY`?**
+   *Indica al navegador que no permita cargar el sitio dentro de elementos `<frame>`, `<iframe>` o `<object>`, mitigando ataques de *Clickjacking*.*
+3. **¿Cómo funciona la enumeración con `gobuster dir` y qué riesgo detecta?**
+   *Realiza peticiones HTTP paralelas probando rutas a partir de un diccionario y analiza los códigos de estado (`200`, `301`, `403`) para localizar respaldos, paneles administrativos o archivos olvidados como `backup-debug.txt`.*

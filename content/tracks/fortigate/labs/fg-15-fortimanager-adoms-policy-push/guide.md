@@ -28,3 +28,14 @@ Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador aut
 - **FGT1**: `show system central-management` *(40 pts)*
 - **FGT1**: `show system interface port1` *(30 pts)*
 - **FMG1**: `show system interface port1` *(30 pts)*
+
+## Preguntas de repaso
+
+- **¿Qué puerto y protocolo utiliza el túnel de gestión FGFM entre FortiGate y FortiManager?**
+  FGFM (*FortiGate-FortiManager Protocol*) opera sobre TCP/541 encapsulado en TLS; por ello es imprescindible incluir `fgfm` en el parámetro `allowaccess` de las interfaces de gestión involucradas.
+- **¿Qué sucede en FortiManager cuando `FGT1` solicita registro mediante `config system central-management`, antes de ser autorizado?**
+  El dispositivo aparece en la lista de *Unregistered Devices* dentro de Device Manager; hasta que el administrador lo autoriza y asigna a un ADOM, FortiManager no sincroniza su base de datos ni permite ejecutar *Policy Push*.
+- **¿Qué diferencia hay entre *Device Database* y *Policy Package* dentro de un ADOM en FortiManager?**
+  La *Device Database* almacena la configuración específica de red e interfaces del dispositivo (rutas, puertos, VPN de sistema), mientras que el *Policy Package* contiene objetos y reglas de firewall compartibles que se compilan e instalan sobre uno o varios FortiGate.
+- **¿Para qué sirve el comando `diagnose fdsm central-mgmt-status` en FortiGate?**
+  Muestra el estado de conexión del túnel FGFM, la IP del FortiManager registrado, si el equipo está autorizado y el estado de sincronización de configuración y paquetes de políticas.

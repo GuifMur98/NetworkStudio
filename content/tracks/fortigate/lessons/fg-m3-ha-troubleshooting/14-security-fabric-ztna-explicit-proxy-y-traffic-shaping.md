@@ -42,35 +42,103 @@ quiz:
     answer: 0
     explain: "FortiAnalyzer centraliza los logs/telemetría entre el Root FGT y los Downstream FGT/FortiSwitch/FortiAP del Fabric."
 ---
-## Explicit Web Proxy & Transición hacia ZTNA
-Aunque el modo transparente domina el perímetro, muchas organizaciones reguladas aún exigen **Explicit Web Proxy** (puerto típico **TCP 8080** o **3128**) mediante archivo **PAC/WPAD** para exigir encabezados `Proxy-Authorization` y auditar exactamente qué usuario solicita cada recurso web.
+## Para qué sirve este tema
+
+Los firewalls perimetrales modernos en entornos NSE7 no se limitan a filtrar paquetes en un único nodo: coordinan telemetría entre múltiples equipos mediante **Fortinet Security Fabric (CSF)**, controlan la calidad de servicio de aplicaciones críticas con **Traffic Shaping**, protegen sus propias tablas de sesiones frente a ataques volumétricos con **DoS Policies** y responden a requisitos de cumplimiento o acceso granular mediante **Explicit Web Proxy** y **ZTNA (Zero Trust Network Access)**. Dominar estas capacidades avanzadas te permite diseñar perímetros resilientes frente a abuso de ancho de banda, denegación de servicio y acceso remoto sin confianza implícita.
+
+## 1. Explicit Web Proxy y Transición hacia ZTNA
+
+Aunque el firewall transparente en línea domina el mercado, sectores financieros, gubernamentales y educativos siguen exigiendo **Explicit Web Proxy** (normalmente escuchando en **TCP 8080** o **3128**) distribuido mediante archivos **PAC/WPAD**. A diferencia del tráfico estándar evaluado en `config firewall policy`, las peticiones dirigidas directamente al socket del proxy explícito se procesan en una tabla independiente: **`config firewall proxy-policy`**. Esto permite exigir encabezados `Proxy-Authorization` (autenticación Kerberos/NTLM/Basic sin portal cautivo intrusivo) y aplicar inspección proxy completa sobre HTTP/HTTPS.
+
+Como evolución natural del Explicit Proxy y la VPN tradicional, **ZTNA (Access Proxy)** en FortiOS 7.x publica aplicaciones internas específicas sobre HTTPS (`config firewall access-proxy`) verificando en cada petición HTTP el certificado de dispositivo emitido por FortiClient EMS y las etiquetas de postura de seguridad (*Security Posture Tags*, por ejemplo `OS-Actualizado` o `AV-Activo`), eliminando el acceso L3 amplio a toda la subred LAN.
+
 ```text
 config web-proxy explicit
     set status enable
     set http-incoming-port 8080
+    set https-incoming-port 8080
 end
+
 config system interface
     edit "port2"
         set explicit-web-proxy enable
     next
 end
+
 config firewall proxy-policy
     edit 1
+        set name "EXPLICIT_PROXY_CORP"
         set proxy explicit-web
         set dstintf "port1"
-        set srcaddr "all"
+        set srcaddr "NET_LAN"
         set dstaddr "all"
         set service "webproxy"
         set action accept
+        set schedule "always"
         set utm-status enable
+        set ssl-ssh-profile "certificate-inspection"
         set webfilter-profile "default"
+        set logtraffic all
     next
 end
 ```
 
-## Traffic Shaping y DoS Protection
-- **Traffic Shapers (`config firewall shaper`):** Limitan `maximum-bandwidth` y priorizan (`guaranteed-bandwidth`, prioridad `high/medium/low`) para proteger VoIP/SIP frente a descargas masivas mediante `traffic-shaping-policy`.
-- **DoS Policies (`config firewall DoS-policy`):** Detectan ráfagas `tcp_syn_flood`, `udp_flood`, `ip_src_session` o `tcp_port_scan` descartando tráfico malicioso antes de agotar las sesiones del firewall.
+## 2. Traffic Shaping (QoS) y DoS Policies en el Borde
 
-## Fortinet Security Fabric (CSF)
-Mediante `config system csf`, el firewall raíz (`group-name`) descubre downstream FortiGates, switches y APs, comparte indicadores de compromiso (IoC) en tiempo real y dispara **Automation Stitches** (por ejemplo, poner en cuarentena automática una IP infectada).
+Cuando un usuario inicia una descarga masiva o sincronización en la nube, puede consumir el 100 % del enlace WAN y degradar llamadas VoIP/SIP o sesiones críticas ERP. FortiOS controla el ancho de banda mediante **`config firewall shaper`** combinado con **`config firewall traffic-shaping-policy`** (desacoplado de las políticas de seguridad principales desde FortiOS 6.x/7.x):
+
+| Mecanismo de protección / QoS | Contexto CLI en FortiOS | Cómo actúa sobre el tráfico |
+| :--- | :--- | :--- |
+| **Shared Shaper** | `config firewall shaper traffic-shaper` | Aplica un límite máximo y ancho garantizado agregado compartido entre todas las sesiones que coinciden con la regla |
+| **Per-IP Shaper** | `config firewall shaper per-ip-shaper` | Impone un límite individual equitativo por cada IP origen/destino (ej. máximo 5 Mbps por usuario) |
+| **DoS Policy (IPv4/IPv6)** | `config firewall DoS-policy` | Evalúa umbrales de paquetes/sesiones por segundo (`tcp_syn_flood`, `udp_flood`, `ip_src_session`, `tcp_port_scan`) **antes** de crear sesiones normales |
+
+Una **DoS Policy** protege los recursos de CPU y memoria del propio FortiGate y de los servidores DMZ tras él. Por ejemplo, al configurar `tcp_syn_flood` con `threshold 2000` y `action block` (o `set syn-cookie` en modelos compatibles), el firewall descarta ráfagas anómalas antes de agotar la tabla de sesiones estatal.
+
+```text
+config firewall shaper per-ip-shaper
+    edit "LIMIT_5MBPS_USER"
+        set max-bandwidth 5120
+        set bandwidth-unit kbps
+    next
+end
+
+config firewall traffic-shaping-policy
+    edit 1
+        set name "LIMITAR_STREAMING_POR_IP"
+        set status enable
+        set srcintf "port2"
+        set dstintf "port1"
+        set srcaddr "NET_LAN"
+        set dstaddr "all"
+        set service "ALL"
+        set application 37918
+        set per-ip-shaper "LIMIT_5MBPS_USER"
+    next
+end
+```
+
+## 3. Fortinet Security Fabric (CSF) y Automation Stitches
+
+**Fortinet Security Fabric (CSF)** interconecta un **Root FortiGate** con múltiples FortiGates *Downstream*, FortiSwitch, FortiAP, FortiClient EMS y un **FortiAnalyzer obligatorio** para telemetría compartida. Al activar `config system csf`, los dispositivos sincronizan la vista topológica, comparten objetos de dirección e indicadores de compromiso (IoC) y ejecutan respuestas automatizadas (**Automation Stitches**) cuando ocurre un incidente: por ejemplo, si FortiAnalyzer o el IPS detectan un ataque crítico desde `10.10.20.77`, el Root FortiGate puede enviar un correo al SOC, ejecutar un webhook hacia Jira/Slack y aplicar cuarentena automática al puerto del FortiSwitch donde está conectado el host comprometido.
+
+```text
+diagnose sys csf upstream
+diagnose sys csf downstream
+diagnose firewall dos-policy list
+diagnose test application wad 2200
+```
+
+## Errores comunes
+
+- Configurar un **Explicit Web Proxy** activando `web-proxy explicit` pero olvidar habilitar `set explicit-web-proxy enable` en la interfaz LAN (`port2`) o crear la regla en `firewall policy` en lugar de `firewall proxy-policy`.
+- Usar un **Shared Shaper** de 10 Mbps pensando que cada usuario tendrá 10 Mbps: en realidad todos los usuarios compartirán esos 10 Mbps en conjunto; cuando necesitas equidad por estación debes emplear `per-ip-shaper`.
+- Activar **DoS Policies** en modo `block` directamente en producción sin haber pasado primero por una etapa de línea base en modo `monitor`, provocando falsos positivos ante picos legítimos de tráfico (como servidores proxy salientes o escáneres de vulnerabilidades autorizados).
+- Intentar levantar el **Security Fabric (CSF)** sin conectar y autorizar primero un **FortiAnalyzer** en el Root FortiGate, dejando incompletas la telemetría y correlación multi-dispositivo.
+
+## Checklist antes de avanzar
+
+- [ ] Diferenciar dónde se evalúan políticas estándar (`firewall policy`) frente a proxy explícito (`firewall proxy-policy`).
+- [ ] Elegir correctamente entre **Shared Shaper** (agregado) y **Per-IP Shaper** (por dirección individual).
+- [ ] Ajustar umbrales de **DoS Policy** en `monitor` antes de pasar a `block` para evitar cortes legítimos.
+- [ ] Verificar la jerarquía del Security Fabric y estado del proxy WAD con `diagnose sys csf` y `wad`.

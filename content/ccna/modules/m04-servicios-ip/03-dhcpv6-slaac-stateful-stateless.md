@@ -69,35 +69,42 @@ Sin embargo, para redes corporativas donde se requiere control estricto de audit
 | **Stateless DHCPv6** | 0 | **1** | El propio host vía prefijo RA | **Servidor DHCPv6** |
 | **Stateful DHCPv6** | **1** | 0 (o 1) | **Servidor DHCPv6** | **Servidor DHCPv6** |
 
-## Mensajes ICMPv6 de Descubrimiento de Router
+## Mensajes ICMPv6, Generación de Interface ID y DAD
 
-- **RS (Router Solicitation - Tipo 133)**: Emitido por el host hacia la dirección multicast `FF02::2` (All-Routers) al encenderse para pedir información de red de inmediato.
-- **RA (Router Advertisement - Tipo 134)**: Emitido periódicamente por el router hacia `FF02::1` (All-Nodes) cada 200 segundos o en respuesta a un RS. Contiene el prefijo `/64`, MTU, tiempo de vida y las banderas **M** y **O**.
+El funcionamiento de SLAAC y DHCPv6 depende del protocolo **NDP (Neighbor Discovery Protocol)** sobre ICMPv6:
 
-## Configuración de Stateful DHCPv6 en Cisco IOS
+- **RS (Router Solicitation - Tipo 133)**: Emitido por el host hacia la dirección multicast `FF02::2` (All-Routers) al conectarse para solicitar parámetros de red de inmediato.
+- **RA (Router Advertisement - Tipo 134)**: Emitido periódicamente por el router hacia `FF02::1` (All-Nodes) cada ~200 segundos o en respuesta a un RS. Contiene el prefijo `/64`, el Default Gateway (la dirección **Link-Local** del router), el MTU y los flags **A** (*Autonomous*), **M** y **O**.
 
-En modo Stateful, el router actúa como servidor DHCPv6 asignando direcciones IP completas y registrando la asignación en una base de datos de concesiones (*leases*):
+Cuando un cliente utiliza **SLAAC** (`A = 1`), combina el prefijo `/64` recibido en el RA con un **Interface ID de 64 bits** generado localmente mediante uno de dos mecanismos:
+1. **EUI-64**: Toma la dirección MAC de 48 bits, inserta `FFFE` en el centro e invierte el 7.º bit (bit U/L) del primer byte.
+2. **Generación Aleatoria / Privacy Extensions (RFC 8981)**: Sistemas operativos modernos (Windows, Linux, macOS) generan un Interface ID pseudoaleatorio para evitar el rastreo de dispositivos basado en la MAC física.
+
+Antes de usar la nueva dirección en estado *Preferred*, todo host ejecuta **DAD (Duplicate Address Detection)** enviando un **Neighbor Solicitation (NS - Tipo 135)** hacia la propia dirección candidata; si nadie responde con un **Neighbor Advertisement (NA - Tipo 136)**, confirma su unicidad en el enlace.
+
+Por su parte, **Stateful DHCPv6** emplea el ciclo de 4 mensajes **SARR** (`Solicit` -> `Advertise` -> `Request` -> `Reply`) hacia la dirección multicast `FF02::1:2` (**All_DHCP_Relay_Agents_and_Servers**) usando los puertos **UDP 546 (cliente)** y **UDP 547 (servidor)**, identificando a los clientes mediante un **DUID (DHCP Unique Identifier)** en lugar de depender únicamente de la MAC.
+
+## Configuración de Stateful, Stateless y Relay DHCPv6 en Cisco IOS
+
+En modo **Stateful**, el router actúa como servidor DHCPv6 asignando direcciones IP completas y registrando cada concesión:
 
 ```cisco
 Router(config)# ipv6 unicast-routing
 
-! Paso 1: Crear el pool DHCPv6
+! Paso 1: Crear el pool DHCPv6 Stateful
 Router(config)# ipv6 dhcp pool POOL_IPV6_CORP
 Router(config-dhcpv6)# address prefix 2001:db8:acad:10::/64
 Router(config-dhcpv6)# dns-server 2001:4860:4860::8888
 Router(config-dhcpv6)# domain-name empresa.com
 
-! Paso 2: Asociar el pool y cambiar las banderas en la interfaz LAN
+! Paso 2: Asociar el pool y activar Flag M (Managed) en la interfaz LAN
 Router(config)# interface GigabitEthernet0/0/1
 Router(config-if)# ipv6 address 2001:db8:acad:10::1/64
 Router(config-if)# ipv6 dhcp server POOL_IPV6_CORP
-! Activar Flag M (Managed) para forzar DHCPv6 Stateful
 Router(config-if)# ipv6 nd managed-config-flag
 ```
 
-## Configuración de Stateless DHCPv6 en Cisco IOS
-
-En modo Stateless, el cliente usa SLAAC para crear su propia dirección IP con el prefijo anunciado por el router, pero contacta al servidor DHCPv6 solo para obtener DNS y dominio:
+En modo **Stateless**, el cliente crea su IP mediante SLAAC y consulta al servidor DHCPv6 únicamente por DNS y dominio:
 
 ```cisco
 Router(config)# ipv6 dhcp pool POOL_SOLO_DNS
@@ -108,6 +115,12 @@ Router(config)# interface GigabitEthernet0/0/1
 Router(config-if)# ipv6 dhcp server POOL_SOLO_DNS
 ! Activar Flag O (Other) manteniendo M=0
 Router(config-if)# ipv6 nd other-config-flag
+```
+
+Si el servidor DHCPv6 central reside en otra subred (por ejemplo, `2001:db8:acad:99::10`), se configura un **DHCPv6 Relay Agent** en la interfaz LAN del router local:
+```cisco
+Router(config)# interface GigabitEthernet0/0/1
+Router(config-if)# ipv6 dhcp relay destination 2001:db8:acad:99::10
 ```
 
 ## Verificación de DHCPv6

@@ -3,9 +3,9 @@
   "order": 2,
   "title": "Fortinet FortiGate, FortiManager & FortiAnalyzer",
   "subtitle": "Seguridad Perimetral NGFW, FortiManager, FortiAnalyzer, VPN & SD-WAN",
-  "badge": "22 Laboratorios · 14 Lecciones · FortiOS 7.x + FMG/FAZ",
+  "badge": "24 Laboratorios · 15 Lecciones · FortiOS 7.x + VDOM/FMG/FAZ",
   "color": "#34d399",
-  "description": "Lecciones interactivas y 22 laboratorios prácticos en GNS3 cubriendo FortiGate-VM64-KVM, FortiManager (FMG) y FortiAnalyzer (FAZ): NAT/VIP, OSPF/eBGP, UTM/SSL/IPS, SSL-VPN, FSSO/LDAP, ADVPN, Explicit Proxy/ZTNA, SD-WAN, cluster HA, Traffic Shaping, Security Fabric y troubleshooting CLI.",
+  "description": "Lecciones interactivas y 24 laboratorios prácticos en GNS3 cubriendo FortiGate-VM64-KVM, FortiManager (FMG) y FortiAnalyzer (FAZ): NAT/VIP, OSPF/eBGP, VDOMs Multi-Tenancy, Virtual Wire Pair, Local-In Policies, UTM/SSL/IPS, SSL-VPN, FSSO/LDAP, ADVPN, Explicit Proxy/ZTNA, SD-WAN, cluster HA, Traffic Shaping, Security Fabric y troubleshooting CLI.",
   "osNotes": "FortiGate KVM evaluación: usuario por defecto 'admin' (sin contraseña inicial; al entrar por primera vez define tu clave). Nota: en licencia de evaluación FortiOS no hay firmas actualizadas y VPN IPsec opera en modos compatibles.",
   "modules": [
     {

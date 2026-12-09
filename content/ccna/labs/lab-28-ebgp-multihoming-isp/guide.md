@@ -102,5 +102,14 @@
 - `show ip bgp` en R1-EDGE validando la presencia de las rutas 8.8.8.8 y 1.1.1.1 y del prefijo propio 198.18.1.0/24.
 - `show ip bgp` en ISP-A e ISP-B confirmando que han aprendido la red corporativa 198.18.1.0/24 a través del AS 65001.
 - `show ip route bgp` en R1-EDGE comprobando que las mejores rutas BGP han sido promovidas a la tabla de enrutamiento IP.
-   R1-EDGE# ping 1.1.1.1 source loopback0
-   ```
+
+## Preguntas de repaso
+
+1. **¿Qué diferencia principal existe entre eBGP y iBGP respecto al TTL y la distancia administrativa?**
+   *eBGP establece vecindad entre distintos Sistemas Autónomos con TTL=1 por defecto y Distancia Administrativa 20, mientras que iBGP opera dentro del mismo AS con AD 200.*
+2. **¿Por qué BGP exige que el prefijo anunciado con `network ... mask ...` exista previamente en la tabla de enrutamiento IP con esa máscara exacta?**
+   *Porque BGP no descubre redes directamente por interfaz como OSPF o EIGRP; la sentencia `network` solo origina en BGP prefijos que ya figuran exactamente en la RIB local.*
+3. **¿Cómo previene eBGP los bucles de enrutamiento entre Sistemas Autónomos?**
+   *Cada router BGP inspecciona el atributo `AS-Path` de las actualizaciones entrantes y descarta cualquier prefijo que ya contenga su propio número de AS.*
+4. **En `show ip bgp`, ¿qué indica un número entero en la columna `State/PfxRcd`?**
+   *Significa que la sesión TCP/BGP alcanzó el estado `Established` y muestra la cantidad de prefijos recibidos de ese vecino.*

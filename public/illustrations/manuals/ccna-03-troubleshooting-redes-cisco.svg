@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Metodología de Troubleshooting NOC Estructurado (OSI L1 → L7)">
+  <defs>
+    <pattern id="noc-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#0d1628" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="hdr-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0d1b34"/>
+      <stop offset="100%" stop-color="#091121"/>
+    </linearGradient>
+    <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38f0c8"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+    </marker>
+    <marker id="arr-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="520" fill="#060b16"/>
+  <rect width="960" height="520" fill="url(#noc-grid)"/>
+
+  <!-- Header -->
+  <rect x="20" y="14" width="920" height="58" rx="12" fill="url(#hdr-grad)" stroke="#263653" stroke-width="1.2"/>
+  <circle cx="42" cy="43" r="6" fill="#38f0c8"/>
+  <text x="58" y="38" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">Metodología de Troubleshooting NOC Estructurado (OSI L1 → L7)</text>
+  <text x="58" y="57" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="11">Árbol de aislamiento de fallas por capas y comandos clave en Cisco IOS</text>
+
+  
+  <rect x="24" y="96" width="210" height="152" rx="10" fill="#0b1324" stroke="#fb7185" stroke-width="1.4"/><rect x="24" y="96" width="210" height="28" rx="10" fill="#fb7185" fill-opacity="0.14"/><line x1="24" y1="124" x2="234" y2="124" stroke="#fb7185" stroke-opacity="0.35" stroke-width="1"/><text x="36" y="114" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">L1 Física &amp; Óptica</text><text x="224" y="114" text-anchor="end" fill="#fb7185" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">Capa 1</text><text x="36" y="144" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Cable, SFP, Rx dBm</text><text x="36" y="162" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• CRC / Giants / Duplex</text><text x="36" y="180" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• err-disabled / shut</text><text x="36" y="198" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">sh int Gi0/1</text><text x="36" y="216" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">sh int transceiver</text>
+  <line x1="234" y1="172" x2="258" y2="172" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arr-amber)"/>
+
+  <rect x="260" y="96" width="210" height="152" rx="10" fill="#0b1324" stroke="#fbbf24" stroke-width="1.4"/><rect x="260" y="96" width="210" height="28" rx="10" fill="#fbbf24" fill-opacity="0.14"/><line x1="260" y1="124" x2="470" y2="124" stroke="#fbbf24" stroke-opacity="0.35" stroke-width="1"/><text x="272" y="114" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">L2 Switching &amp; STP</text><text x="460" y="114" text-anchor="end" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">L2</text><text x="272" y="144" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Allowed/Native VLAN</text><text x="272" y="162" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• STP Loop / TCN</text><text x="272" y="180" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• MAC flap / LACP down</text><text x="272" y="198" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">sh int trunk / mac</text><text x="272" y="216" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">sh spanning-tree det</text>
+  <line x1="470" y1="172" x2="494" y2="172" stroke="#38f0c8" stroke-width="1.8" marker-end="url(#arr-cyan)"/>
+
+  <rect x="496" y="96" width="210" height="152" rx="10" fill="#0b1324" stroke="#38f0c8" stroke-width="1.4"/><rect x="496" y="96" width="210" height="28" rx="10" fill="#38f0c8" fill-opacity="0.14"/><line x1="496" y1="124" x2="706" y2="124" stroke="#38f0c8" stroke-opacity="0.35" stroke-width="1"/><text x="508" y="114" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">L3 IP, ARP &amp; Routing</text><text x="696" y="114" text-anchor="end" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">L3</text><text x="508" y="144" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Máscara / GW / ARP</text><text x="508" y="162" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Adyacencia OSPF/BGP</text><text x="508" y="180" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Asimetría / MTU DF</text><text x="508" y="198" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">sh ip route / sh arp</text><text x="508" y="216" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">ping X size 1500 df</text>
+  <line x1="706" y1="172" x2="730" y2="172" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr-emerald)"/>
+
+  <rect x="732" y="96" width="204" height="152" rx="10" fill="#0b1324" stroke="#34d399" stroke-width="1.4"/><rect x="732" y="96" width="204" height="28" rx="10" fill="#34d399" fill-opacity="0.14"/><line x1="732" y1="124" x2="936" y2="124" stroke="#34d399" stroke-opacity="0.35" stroke-width="1"/><text x="744" y="114" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">L4–L7 Servicios</text><text x="926" y="114" text-anchor="end" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">L4-L7</text><text x="744" y="144" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• ACL / ZPF / NAT Drop</text><text x="744" y="162" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• DHCP / DNS / NTP</text><text x="744" y="180" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Sockets TCP/UDP</text><text x="744" y="198" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">sh access-lists</text><text x="744" y="216" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">sh ip nat trans</text>
+
+  <text x="28" y="276" fill="#60a5fa" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="0.6">ESTRATEGIAS DE AISLAMIENTO DE FALLA SEGÚN ALCANCE</text>
+  <rect x="24" y="290" width="290" height="180" rx="10" fill="#0b1324" stroke="#fb7185" stroke-width="1.4"/><rect x="24" y="290" width="290" height="28" rx="10" fill="#fb7185" fill-opacity="0.14"/><line x1="24" y1="318" x2="314" y2="318" stroke="#fb7185" stroke-opacity="0.35" stroke-width="1"/><text x="36" y="308" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">1. Bottom-Up (L1 → L7)</text><text x="304" y="308" text-anchor="end" fill="#fb7185" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">1 Host</text><text x="36" y="338" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">Ideal cuando un enlace o host está</text><text x="36" y="356" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">totalmente caído (down/down).</text><text x="36" y="374" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">Valida señal óptica y física antes</text><text x="36" y="392" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">de revisar BGP o firewall.</text><text x="36" y="420" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">up/down = L2 keepalive/framing</text>
+  <rect x="335" y="290" width="290" height="180" rx="10" fill="#0b1324" stroke="#38f0c8" stroke-width="1.4"/><rect x="335" y="290" width="290" height="28" rx="10" fill="#38f0c8" fill-opacity="0.14"/><line x1="335" y1="318" x2="625" y2="318" stroke="#38f0c8" stroke-opacity="0.35" stroke-width="1"/><text x="347" y="308" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">2. Divide-and-Conquer (L3)</text><text x="615" y="308" text-anchor="end" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">Multihop</text><text x="347" y="338" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">Empieza en Capa 3 (ping al gateway,</text><text x="347" y="356" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">luego traceroute salto a salto).</text><text x="347" y="374" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">Si responde L3, sube a L4-L7;</text><text x="347" y="392" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">si falla L3, desciende a L2/L1.</text><text x="347" y="420" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">Aísla el dominio en la mitad</text>
+  <rect x="646" y="290" width="290" height="180" rx="10" fill="#0b1324" stroke="#fbbf24" stroke-width="1.4"/><rect x="646" y="290" width="290" height="28" rx="10" fill="#fbbf24" fill-opacity="0.14"/><line x1="646" y1="318" x2="936" y2="318" stroke="#fbbf24" stroke-opacity="0.35" stroke-width="1"/><text x="658" y="308" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">3. Debug Seguro en CPU</text><text x="926" y="308" text-anchor="end" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">Seguridad CLI</text><text x="658" y="338" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">NUNCA ejecutar 'debug all' en prod.</text><text x="658" y="356" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">Delimitar SIEMPRE con ACL + logs:</text><text x="658" y="374" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">access-list 199 permit ip host X</text><text x="658" y="392" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">debug ip packet 199 detail</text><text x="658" y="420" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">u all (undebug all inmediato)</text>
+
+
+  <!-- Footer -->
+  <line x1="24" y1="488" x2="936" y2="488" stroke="#263653" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="28" y="507" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NetworkStudio · Manual Técnico de Referencia</text>
+  <text x="932" y="507" text-anchor="end" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NOC Architecture Diagram</text>
+</svg>

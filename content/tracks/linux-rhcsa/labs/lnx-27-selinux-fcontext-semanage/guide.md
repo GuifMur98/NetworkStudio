@@ -23,3 +23,11 @@
 Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador automático verificará:
 - **LNX-SEC**: `curl -s http://localhost:8282` *(50 pts)*
 - **LNX-SEC**: `ss -tulpn | grep 8282` *(50 pts)*
+
+## Preguntas de repaso
+1. **¿Por qué `semanage fcontext` por sí solo no cambia las etiquetas actuales de `/srv/webapp`?**
+   - `semanage fcontext` solo registra la regla en la política persistente; es necesario ejecutar `restorecon -Rv /srv/webapp` para re-etiquetar los archivos y subdirectorios existentes en disco.
+2. **¿Qué diferencia hay entre `chcon` y `semanage fcontext` + `restorecon`?**
+   - `chcon` aplica un cambio temporal que se pierde si se ejecuta un relabel completo del sistema (`/.autorelabel`), mientras que `semanage fcontext` persiste la política.
+3. **¿Por qué Nginx falla al arrancar en TCP `8282` en RHEL/Rocky con SELinux en modo `enforcing`?**
+   - Porque el puerto `8282` no está autorizado bajo el tipo `http_port_t`; debe añadirse con `semanage port -a -t http_port_t -p tcp 8282`.
