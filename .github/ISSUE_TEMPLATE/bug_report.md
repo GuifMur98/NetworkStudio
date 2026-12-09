@@ -10,7 +10,7 @@ Explica claramente qué ocurrió y qué esperabas que ocurriera.
 
 ## Entorno
 - Modo: [ ] Instalador Windows (.exe) / [ ] Desarrollo (`npm run dev`)
-- Versión NetworkStudio: `v1.0.0`
+- Versión NetworkStudio: `v1.1.0`
 - Versión GNS3 Server: `2.2.x`
 
 ## Pasos para reproducir
