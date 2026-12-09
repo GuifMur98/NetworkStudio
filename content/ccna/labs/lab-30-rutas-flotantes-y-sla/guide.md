@@ -33,3 +33,12 @@
 ## Verificación
 - `show track 1` debe mostrar estado `Reachability is Up`.
 - `show ip route static` muestra únicamente la ruta por `10.1.0.1` en estado normal; al ejecutar `shutdown` en `Lo0` de `ISP-PRIMARIO`, conmuta automáticamente hacia `10.2.0.1`.
+
+## Preguntas de repaso
+
+1. **¿Por qué se asigna una Distancia Administrativa de 250 a la ruta de respaldo?**
+   *Una ruta estática estándar tiene AD 1; al asignar AD 250 a la ruta hacia `ISP-BACKUP`, el router solo la instala en la RIB cuando la ruta primaria (AD 1) es retirada.*
+2. **¿Qué limitación de una ruta estática flotante simple resuelve IP SLA junto con `track`?**
+   *Sin IP SLA, una ruta estática solo desaparece si cae la interfaz física local; con IP SLA y `track`, el router detecta fallos remotos aguas arriba aunque el enlace físico siga `up/up`.*
+3. **¿Para qué sirve el comando `ip sla schedule 1 life forever start-time now`?**
+   *Sin la programación explícita con `schedule`, la sonda IP SLA queda definida pero inactiva y el objeto `track` nunca pasa a estado `Up`.*

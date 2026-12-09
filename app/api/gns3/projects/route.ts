@@ -229,6 +229,13 @@ export async function POST(req: Request) {
       if (!(file instanceof File)) {
         return NextResponse.json({ error: "Archivo .gns3project requerido" }, { status: 400 });
       }
+      const MAX_PROJECT_IMPORT_BYTES = 256 * 1024 * 1024;
+      if (file.size > MAX_PROJECT_IMPORT_BYTES) {
+        return NextResponse.json(
+          { error: "El archivo .gns3project excede el límite permitido de 256 MB." },
+          { status: 413 }
+        );
+      }
       const buf = Buffer.from(await file.arrayBuffer());
       const projectUuid = crypto.randomUUID();
       const baseName = rawName || file.name.replace(/\.gns3project$/i, "").trim() || `imported-${Date.now()}`;

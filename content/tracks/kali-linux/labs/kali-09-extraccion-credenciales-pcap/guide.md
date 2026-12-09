@@ -24,3 +24,12 @@
 Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador automático verificará:
 - **R-LEGACY**: `show running-config | section line vty` *(50 pts)*
 - **KALI-AUD**: `which tshark` *(50 pts)*
+
+## Preguntas de repaso
+
+1. **¿Por qué el comando `tshark -r /tmp/audit.pcap -q -z follow,tcp,ascii,0` permite leer las credenciales de una sesión Telnet?**
+   *Telnet no cifra los datos de aplicación; el módulo `follow,tcp,ascii,0` reconstruye en orden el flujo TCP completo de la conversación 0, mostrando los caracteres tecleados de usuario, contraseña y comandos.*
+2. **¿Qué diferencia hay entre `transport input all` y `transport input ssh` en las líneas VTY de Cisco IOS?**
+   *`transport input all` permite conexiones por protocolos inseguros como Telnet además de SSH, mientras que `transport input ssh` restringe el acceso administrativo remoto exclusivamente a sesiones cifradas SSH.*
+3. **¿Por qué en una auditoría forense es recomendable capturar primero con `-w /tmp/audit.pcap` y analizar después con `-r`?**
+   *Escribir los paquetes directamente a disco reduce la pérdida de tramas durante ráfagas de tráfico y permite aplicar múltiples filtros de visualización y reconstrucción de flujos sin repetir el incidente.*

@@ -130,7 +130,6 @@ export function calculateSubnet(ip: string, cidr: number): SubnetResult {
   }
 
   // Número mágico (tamaño de bloque del octeto de interés)
-  const interestingOctetIndex = Math.floor(cidr / 8);
   const remainderBits = cidr % 8;
   const magicNumber = remainderBits === 0 ? 256 : Math.pow(2, 8 - remainderBits);
 
@@ -256,23 +255,74 @@ export function formatIPv6(ip: string): {
   isLinkLocal: boolean;
   isGlobalUnicast: boolean;
 } {
-  const clean = ip.trim().toLowerCase().split("/")[0];
-  // Expansión simple
+  const clean = ip.trim().toLowerCase().split("/")[0].split("%")[0];
   let parts: string[] = [];
-  if (clean.includes("::")) {
-    const [left, right] = clean.split("::");
-    const leftParts = left ? left.split(":") : [];
-    const rightParts = right ? right.split(":") : [];
-    const missing = 8 - (leftParts.length + rightParts.length);
-    const middle = new Array(missing).fill("0000");
-    parts = [...leftParts, ...middle, ...rightParts];
+  let valid = true;
+
+  if (!clean) {
+    valid = false;
+  } else if (clean.includes("::")) {
+    const segments = clean.split("::");
+    if (segments.length > 2) {
+      valid = false;
+    } else {
+      const [left, right] = segments;
+      const leftParts = left ? left.split(":") : [];
+      const rightParts = right ? right.split(":") : [];
+      const missing = 8 - (leftParts.length + rightParts.length);
+      if (missing < 1) {
+        valid = false;
+      } else {
+        parts = [...leftParts, ...new Array(missing).fill("0000"), ...rightParts];
+      }
+    }
   } else {
     parts = clean.split(":");
+    if (parts.length !== 8) valid = false;
   }
-  const expanded = parts.map((p) => p.padStart(4, "0")).join(":");
 
-  // Compresión simplificada
-  let compressed = clean;
+  if (!valid || parts.some((p) => !/^[0-9a-f]{1,4}$/.test(p))) {
+    return {
+      compressed: "Dirección IPv6 inválida",
+      expanded: "Dirección IPv6 inválida",
+      type: "Inválida",
+      isMulticast: false,
+      isLinkLocal: false,
+      isGlobalUnicast: false,
+    };
+  }
+
+  const padded = parts.map((p) => p.padStart(4, "0"));
+  const expanded = padded.join(":");
+
+  // Compresión RFC 5952: eliminar ceros a la izquierda y comprimir el bloque más largo de >= 2 "0"
+  const shortGroups = padded.map((p) => p.replace(/^0+/, "") || "0");
+  let bestStart = -1;
+  let bestLen = 0;
+  let currStart = -1;
+  let currLen = 0;
+  for (let i = 0; i < shortGroups.length; i++) {
+    if (shortGroups[i] === "0") {
+      if (currStart === -1) currStart = i;
+      currLen++;
+      if (currLen > bestLen) {
+        bestStart = currStart;
+        bestLen = currLen;
+      }
+    } else {
+      currStart = -1;
+      currLen = 0;
+    }
+  }
+
+  let compressed: string;
+  if (bestLen >= 2) {
+    const before = shortGroups.slice(0, bestStart).join(":");
+    const after = shortGroups.slice(bestStart + bestLen).join(":");
+    compressed = `${before}::${after}`;
+  } else {
+    compressed = shortGroups.join(":");
+  }
 
   const isLinkLocal = expanded.startsWith("fe80");
   const isMulticast = expanded.startsWith("ff");
@@ -355,7 +405,6 @@ export function generateSubnetQuestion(): SubnetQuestion {
   let correctAnswer = "";
   let explanation = "";
 
-  const octetIndex = Math.floor(cidr / 8);
   const remainder = cidr % 8;
   const magic = remainder === 0 ? 256 : Math.pow(2, 8 - remainder);
 

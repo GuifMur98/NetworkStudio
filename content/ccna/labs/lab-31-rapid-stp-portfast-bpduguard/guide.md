@@ -33,3 +33,14 @@
 ## Verificación
 - `show spanning-tree summary` confirma `Switch is in rapid-pvst mode`.
 - `show spanning-tree interface GigabitEthernet0/2 detail` en `SW-ACC1` muestra PortFast y BPDU Guard activos.
+
+## Preguntas de repaso
+
+1. **¿Qué ventaja ofrece Rapid PVST+ (802.1w) frente al 802.1D tradicional?**
+   *Reduce los tiempos de convergencia de 30–50 segundos a menos de 1–2 segundos mediante estados simplificados (Discarding, Learning, Forwarding) y negociación activa Proposal/Agreement.*
+2. **¿Por qué se combinan `portfast` y `bpduguard` en puertos de acceso hacia PCs?**
+   *PortFast pasa el puerto directamente a Forwarding sin esperar temporizadores STP, mientras que BPDU Guard lo coloca en `err-disabled` si recibe un BPDU inesperado, evitando bucles si alguien conecta un switch.*
+3. **¿Qué ocurre cuando un puerto con `spanning-tree guard root` recibe una BPDU superior?**
+   *El puerto pasa a estado `root-inconsistent` (bloqueado para tráfico de datos) y evita que el equipo externo asuma el rol de Root Bridge en la topología.*
+4. **¿Qué valor de prioridad asigna típicamente `spanning-tree vlan 1,10 root primary`?**
+   *Configura la prioridad del switch por debajo de la del Root actual (normalmente 24576 más el System ID extendido de la VLAN) para garantizar que sea elegido Root Bridge.*

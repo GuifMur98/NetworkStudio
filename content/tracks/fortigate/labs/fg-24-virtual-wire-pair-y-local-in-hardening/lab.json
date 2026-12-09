@@ -1,0 +1,150 @@
+{
+  "slug": "fg-24-virtual-wire-pair-y-local-in-hardening",
+  "order": 24,
+  "module": "fg-m1-fundamentos",
+  "title": "Virtual Wire Pair Inline L2 y Hardening con Local-In Policies",
+  "level": "intermedio",
+  "duration": 40,
+  "summary": "Inserta FGT1 de forma transparente en Capa 2 mediante virtual-wire-pair entre port2 y port3 con inspección IPS inline y restringe HTTPS/SSH en port1 con local-in-policy.",
+  "examTopics": [
+    "FCP 7.4 Transparent/VWP",
+    "FCP 7.4 Hardening",
+    "Local-In Policy"
+  ],
+  "free": false,
+  "credentials": {
+    "enable": "class",
+    "user": "admin",
+    "pass": ""
+  },
+  "devices": [
+    {
+      "name": "FGT1",
+      "template": "fortigate",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "R-WAN",
+      "template": "vios-l3",
+      "x": -200,
+      "y": -40
+    },
+    {
+      "name": "SW-LAN",
+      "template": "vios-l2",
+      "x": 200,
+      "y": -40
+    },
+    {
+      "name": "PC1",
+      "template": "vpcs",
+      "x": 200,
+      "y": 120
+    }
+  ],
+  "links": [
+    {
+      "a": "FGT1",
+      "aPort": 0,
+      "b": "R-WAN",
+      "bPort": 1
+    },
+    {
+      "a": "FGT1",
+      "aPort": 1,
+      "b": "R-WAN",
+      "bPort": 0
+    },
+    {
+      "a": "FGT1",
+      "aPort": 2,
+      "b": "SW-LAN",
+      "bPort": 0
+    },
+    {
+      "a": "SW-LAN",
+      "aPort": 1,
+      "b": "PC1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FGT1",
+      "interface": "port1",
+      "ip": "10.99.24.2/24"
+    },
+    {
+      "device": "FGT1",
+      "interface": "port2 (VWP-INLINE)",
+      "ip": "Sin IP (Puente L2)"
+    },
+    {
+      "device": "FGT1",
+      "interface": "port3 (VWP-INLINE)",
+      "ip": "Sin IP (Puente L2)"
+    },
+    {
+      "device": "R-WAN",
+      "interface": "Gi0/0",
+      "ip": "192.168.24.1/24"
+    },
+    {
+      "device": "R-WAN",
+      "interface": "Gi0/1",
+      "ip": "10.99.24.1/24"
+    },
+    {
+      "device": "SW-LAN",
+      "interface": "Gi0/0 - Gi0/1",
+      "ip": "Switchport Acceso L2"
+    },
+    {
+      "device": "PC1",
+      "interface": "eth0",
+      "ip": "192.168.24.10/24",
+      "gateway": "192.168.24.1"
+    }
+  ],
+  "tasks": [
+    "Configura port1 (10.99.24.2/24) en FGT1 con allowaccess ping https ssh, manteniendo port2 y port3 sin IP. Configura Gi0/0 y Gi0/1 en R-WAN, puertos L2 en SW-LAN y la IP/gateway en PC1.",
+    "Crea el virtual-wire-pair VWP-INLINE en FGT1 emparejando port2 y port3 con wildcard-vlan enable.",
+    "Crea la política de Virtual Wire Pair en config firewall policy permitiendo tráfico entre port2 y port3 con utm-status enable, ssl-ssh-profile certificate-inspection e ips-sensor default.",
+    "Crea el objeto de dirección NET-NOC (10.99.24.0/24) y configura config firewall local-in-policy en port1 para aceptar HTTPS/SSH únicamente desde NET-NOC y denegar cualquier otro origen."
+  ],
+  "checks": [
+    {
+      "device": "FGT1",
+      "command": "show system virtual-wire-pair",
+      "contains": [
+        "port2",
+        "port3"
+      ],
+      "points": 35
+    },
+    {
+      "device": "FGT1",
+      "command": "show firewall policy",
+      "contains": [
+        "port2",
+        "port3",
+        "ips-sensor"
+      ],
+      "points": 30
+    },
+    {
+      "device": "FGT1",
+      "command": "show firewall local-in-policy",
+      "contains": [
+        "port1",
+        "NET-NOC",
+        "accept",
+        "deny"
+      ],
+      "points": 35
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

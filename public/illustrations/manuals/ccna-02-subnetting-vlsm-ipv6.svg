@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Diseño VLSM Jerárquico IPv4 y Estructura Global Unicast IPv6">
+  <defs>
+    <pattern id="noc-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#0d1628" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="hdr-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0d1b34"/>
+      <stop offset="100%" stop-color="#091121"/>
+    </linearGradient>
+    <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38f0c8"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+    </marker>
+    <marker id="arr-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="520" fill="#060b16"/>
+  <rect width="960" height="520" fill="url(#noc-grid)"/>
+
+  <!-- Header -->
+  <rect x="20" y="14" width="920" height="58" rx="12" fill="url(#hdr-grad)" stroke="#263653" stroke-width="1.2"/>
+  <circle cx="42" cy="43" r="6" fill="#38f0c8"/>
+  <text x="58" y="38" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">Diseño VLSM Jerárquico IPv4 y Estructura Global Unicast IPv6</text>
+  <text x="58" y="57" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="11">División eficiente de un bloque 192.168.10.0/24 sin solapamiento + Anatomía de 128 bits IPv6</text>
+
+  
+  <text x="28" y="96" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="0.6">1. MAPA VISUAL VLSM SOBRE 192.168.10.0/24 (256 DIRECCIONES)</text>
+  <rect x="26" y="108" width="908" height="122" rx="10" fill="#0b1324" stroke="#263653"/>
+  <rect x="38" y="122" width="396" height="60" rx="8" fill="#111c33" stroke="#60a5fa" stroke-width="1.3"/><text x="236" y="142" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">192.168.10.0/25 (LAN Usuarios)</text><text x="236" y="159" text-anchor="middle" fill="#60a5fa" font-family="ui-monospace, Consolas, monospace" font-size="10">.0 Red · .1-.126 Hosts (126) · .127 Bcast</text>
+  <rect x="442" y="122" width="206" height="60" rx="8" fill="#111c33" stroke="#34d399" stroke-width="1.3"/><text x="545" y="142" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">.128/26 (Servidores)</text><text x="545" y="159" text-anchor="middle" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10">.129-.190 (62 hosts)</text>
+  <rect x="656" y="122" width="134" height="60" rx="8" fill="#111c33" stroke="#fbbf24" stroke-width="1.3"/><text x="723" y="142" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">.192/27 (Voz)</text><text x="723" y="159" text-anchor="middle" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="10">30 hosts (.193+)</text>
+  <rect x="798" y="122" width="124" height="60" rx="8" fill="#111c33" stroke="#fb7185" stroke-width="1.3"/><text x="860" y="142" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">.224/30 × N</text><text x="860" y="159" text-anchor="middle" fill="#fb7185" font-family="ui-monospace, Consolas, monospace" font-size="10">2 hosts / enlace</text>
+  <text x="480" y="210" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="10.8">Regla VLSM: Ordenar subredes de MAYOR a MENOR demanda de hosts para alinear en límites binarios exactos (2^n).</text>
+
+  <text x="28" y="254" fill="#a78bfa" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="0.6">2. ANATOMÍA DIRECCIÓN IPV6 GLOBAL UNICAST (128 BITS = 8 HEXTETOS)</text>
+  <rect x="26" y="268" width="326" height="62" rx="8" fill="#111c33" stroke="#38f0c8" stroke-width="1.3"/><text x="189" y="288" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Global Routing Prefix (48 bits)</text><text x="189" y="305" text-anchor="middle" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10">2001:0DB8:ACAD::/48 (ISP/RIR)</text>
+  <rect x="364" y="268" width="204" height="62" rx="8" fill="#111c33" stroke="#fbbf24" stroke-width="1.3"/><text x="466" y="288" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Subnet ID (16 bits)</text><text x="466" y="305" text-anchor="middle" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="10">0010 (65,536 VLANs)</text>
+  <rect x="580" y="268" width="354" height="62" rx="8" fill="#111c33" stroke="#34d399" stroke-width="1.3"/><text x="757" y="288" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Interface ID (64 bits · EUI-64 / SLAAC)</text><text x="757" y="305" text-anchor="middle" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10">0000:0000:0000:0001 (7o bit U/L)</text>
+
+  <rect x="26" y="348" width="444" height="122" rx="10" fill="#0b1324" stroke="#34d399" stroke-width="1.4"/><rect x="26" y="348" width="444" height="28" rx="10" fill="#34d399" fill-opacity="0.14"/><line x1="26" y1="376" x2="470" y2="376" stroke="#34d399" stroke-opacity="0.35" stroke-width="1"/><text x="38" y="366" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">EUI-64: Conversión MAC 48b → IID 64b</text><text x="460" y="366" text-anchor="end" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">RFC 4291</text><text x="38" y="396" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">1. Dividir MAC AA:BB:CC:DD:EE:FF e insertar FFFE en medio.</text><text x="38" y="414" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">2. Invertir el 7º bit del primer byte (bit U/L: 0x02 XOR).</text><text x="38" y="432" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">AA (10101010) -&gt; A8 (10101000) =&gt; a8bb:ccff:fedd:eeff</text>
+
+  <rect x="488" y="348" width="446" height="122" rx="10" fill="#0b1324" stroke="#a78bfa" stroke-width="1.4"/><rect x="488" y="348" width="446" height="28" rx="10" fill="#a78bfa" fill-opacity="0.14"/><line x1="488" y1="376" x2="934" y2="376" stroke="#a78bfa" stroke-opacity="0.35" stroke-width="1"/><text x="500" y="366" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Prefijos Reservados IPv6 Esenciales</text><text x="924" y="366" text-anchor="end" fill="#a78bfa" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">RFC 5952</text><text x="500" y="396" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">FE80::/10  Link-Local (NDP, Next-Hop IGP, no enrutable)</text><text x="500" y="414" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">FC00::/7   ULA (fd00::/8 privado) · ::1/128 Loopback</text><text x="500" y="432" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">FF02::1    All-Nodes · FF02::2 Routers · FF02::5/6 OSPF</text>
+
+
+  <!-- Footer -->
+  <line x1="24" y1="488" x2="936" y2="488" stroke="#263653" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="28" y="507" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NetworkStudio · Manual Técnico de Referencia</text>
+  <text x="932" y="507" text-anchor="end" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NOC Architecture Diagram</text>
+</svg>

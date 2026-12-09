@@ -44,25 +44,43 @@ quiz:
 ---
 ## Para qué sirve este tema
 
-Publicar servicios web internos de forma segura y dar salida a Internet sin exponer subredes RFC1918 requiere dominar **Source NAT (SNAT)** y **Destination NAT (VIP)** en FortiGate.
+Ocultar subredes privadas RFC 1918 al salir hacia Internet mediante **Source NAT (SNAT)** y publicar servidores en DMZ usando **Destination NAT (DNAT / Virtual IP)** son tareas esenciales en cualquier perímetro FortiGate. FortiOS 7.x permite configurar NAT dentro de cada política (*Policy-based NAT*) o desacoplarlo en tablas independientes con **Central NAT**. Entender el orden exacto entre DNAT, lookup de rutas y SNAT previene fallos asimétricos y preserva la visibilidad de las IPs reales de clientes en servidores internos.
 
-## 1. Comparativa de Tipos de NAT en FortiOS
+## 1. Flujo de Paquetes NAT y Comparativa de Modos
 
-| Tipo | Dirección | Objeto FortiOS | Uso Típico |
+En el primer paquete de una sesión, FortiOS ejecuta un orden estricto entre traducción y enrutamiento:
+
+1. **DNAT (VIP) antes del Routing:** Al entrar un paquete dirigido a una IP pública mapeada en `firewall vip`, FortiGate traduce primero la IP destino hacia la dirección privada del servidor DMZ y después consulta la tabla de rutas para elegir la interfaz de salida.
+2. **Evaluación de Política:** En modo *Policy-based NAT*, la regla entrante `WAN -> DMZ` referencia el objeto VIP en `dstaddr`, mientras la regla saliente `LAN -> WAN` habilita `set nat enable`.
+3. **SNAT tras Política y Routing:** Elegida la interfaz de salida y aprobada la política, FortiGate aplica SNAT usando la IP de la interfaz saliente (PAT) o un `firewall ippool`.
+
+| Mecanismo NAT | Dirección | Objeto FortiOS CLI | Uso principal |
 | :--- | :--- | :--- | :--- |
-| Outgoing Interface NAT | Saliente (LAN -> WAN) | Ninguno (`set nat enable`) | PAT usando IP de `port1` |
-| IP Pool (Overload / 1:1) | Saliente | `config firewall ippool` | Salir con otra IP pública dedicada |
-| Virtual IP (VIP) | Entrante (WAN -> DMZ) | `config firewall vip` | Publicar servidor HTTP/SSH/SMTP DMZ |
-| Central NAT | Tabla separada | `set central-nat enable` | Separar tabla NAT de Firewall Policies |
+| Outgoing Interface NAT | Saliente (`LAN -> WAN`) | `set nat enable` | PAT usando la IP primaria de la interfaz saliente |
+| IP Pool (`overload` / `one-to-one`) | Saliente (`LAN -> WAN`) | `config firewall ippool` | Salir con otra IP pública dedicada o mapeo 1:1 |
+| Virtual IP (`firewall vip`) | Entrante (`WAN -> DMZ`) | `config firewall vip` | DNAT 1:1 o Port Forwarding TCP/UDP hacia servidores DMZ |
+| Central SNAT / DNAT | Tablas separadas | `set central-nat enable` | Desacoplar traducciones NAT de las políticas de firewall |
 
-## 2. Ejemplo de Publicación DMZ con VIP (Port Forwarding)
+## 2. SNAT con IP Pool, DNAT con VIP y Central NAT
 
-```fortios
+Con `config firewall ippool` puedes asignar una IP pública distinta a `port1` (por ejemplo `203.0.113.12`) para separar tráfico corporativo. Si `203.0.113.12` pertenece a la subred WAN del ISP, `set arp-reply enable` hace que FortiGate responda ARP por esa IP adicional. Para publicar un servidor web interno (`172.16.50.10`) se crea un `firewall vip` con `portforward enable` si deseas exponer solo un puerto específico.
+
+```text
+config firewall ippool
+    edit "POOL_CORP_OUT"
+        set type overload
+        set startip 203.0.113.12
+        set endip 203.0.113.12
+        set arp-reply enable
+    next
+end
+
 config firewall vip
     edit "VIP_WEB_DMZ"
         set extip 203.0.113.10
         set mappedip "172.16.50.10"
         set extintf "port1"
+        set arp-reply enable
         set portforward enable
         set protocol tcp
         set extport 8080
@@ -75,22 +93,54 @@ config firewall policy
         set name "WAN_TO_DMZ_WEB"
         set srcintf "port1"
         set dstintf "port3"
+        set action accept
         set srcaddr "all"
         set dstaddr "VIP_WEB_DMZ"
-        set action accept
         set schedule "always"
         set service "HTTP"
+        set logtraffic all
     next
 end
 ```
 
+En la política `WAN_TO_DMZ_WEB` **no se habilita `set nat enable`**, ya que traducir el origen ocultaría la IP real del cliente externo en los logs del servidor web.
+
+Si la arquitectura requiere separar reglas de seguridad de reglas NAT, puedes activar **Central NAT** (`config system settings` -> `set central-nat enable`, solo cuando no existen políticas previas con NAT/VIP). En ese modo, las políticas de firewall usan las IPs privadas reales en `dstaddr`, mientras las traducciones salientes se gestionan en `config firewall central-snat-map`. Para auditar traducciones en vivo se usa `diagnose sys session list` observando `hook=pre` (DNAT) y `hook=post` (SNAT).
+
+## 3. Central SNAT, Hairpin NAT (Loopback) y Debugging de Sesiones
+
+En escenarios con servidores publicados vía VIP que también deben ser accedidos por usuarios internos usando la **misma IP pública o dominio DNS externo** (**Hairpin NAT / U-Turn**), es obligatorio crear una política adicional `LAN -> LAN/DMZ` donde el objeto `dstaddr` sea el **VIP** (o usar *Split-DNS* interno resolviendo directo a la IP privada) y activar `set nat enable` para evitar respuestas asimétricas directas desde la DMZ hacia el cliente LAN.
+
+### Configuración de Central SNAT Map y Verificación en Sesión
+```text
+config firewall central-snat-map
+    edit 1
+        set orig-addr "LAN_CORP"
+        set dst-addr "all"
+        set srcintf "port2"
+        set dstintf "port1"
+        set nat enable
+        set nat-ippool "POOL_CORP_OUT"
+    next
+end
+
+# Verificar en CLI el mapeo DNAT/SNAT activo para un servidor DMZ
+diagnose sys session filter clear
+diagnose sys session filter dst 172.16.50.10
+diagnose sys session list
+```
+En la salida de `diagnose sys session list`, `hook=pre` confirma la traducción destino DNAT (`203.0.113.10:8080 -> 172.16.50.10:80`) y `hook=post` indica la traducción origen SNAT si está habilitada.
+
 ## Errores comunes
 
-- Activar `set nat enable` dentro de la política entrante `WAN -> DMZ` sin necesidad: oculta la IP real del cliente externo en los logs del servidor web.
-- Colocar `all` en `dstaddr` esperando que aplique un VIP en modo Policy-NAT sin habilitar `match-vip`.
+- Activar `set nat enable` en políticas entrantes `WAN -> DMZ`, enmascarando la IP origen real del visitante en el servidor interno.
+- Usar `dstaddr "all"` en modo Policy-NAT esperando que aplique un VIP; en Policy-NAT el VIP debe ir explícitamente en `dstaddr`.
+- Definir `extip` igual a la IP de `port1` en un VIP **sin** `portforward enable`, secuestrando el acceso administrativo HTTPS/SSH del FortiGate.
+- Desactivar `arp-reply` en un VIP o IP Pool dentro de la subred conectada del ISP sin tener una ruta estática `/32` apuntando al firewall.
 
 ## Checklist antes de avanzar
 
-- [ ] Distinguir `ippool` (SNAT) frente a `vip` (DNAT).
-- [ ] Mantener NAT deshabilitado en políticas entrantes hacia servidores DMZ.
-- [ ] Verificar sesiones traducidas con `diagnose sys session list`.
+- [ ] Explicar por qué DNAT ocurre antes del lookup de rutas y SNAT después de la política.
+- [ ] Configurar un `ippool` saliente y un `vip` con `portforward` hacia DMZ sin SNAT entrante.
+- [ ] Diferenciar Policy-based NAT frente a Central NAT en FortiOS 7.x.
+- [ ] Verificar traducciones activas mediante `diagnose sys session list`.

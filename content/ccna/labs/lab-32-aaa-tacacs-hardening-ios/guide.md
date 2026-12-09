@@ -25,3 +25,14 @@
 ## Verificación
 - `show ip ssh` confirma `SSH Enabled - version 2.0`.
 - `show login` muestra el estado de protección contra fuerza bruta (`Quiet-Mode`).
+
+## Preguntas de repaso
+
+1. **¿Por qué se incluye `local` al final de `aaa authentication login VTY_LOGIN group tacacs+ local`?**
+   *Actúa como método de respaldo (*fallback*): si el servidor TACACS+ (`10.99.0.50`) no responde, el router consulta la base local de usuarios; si respondiera rechazando credenciales, no recurre a `local`.*
+2. **¿Qué diferencia de seguridad existe entre TACACS+ y RADIUS respecto al cifrado del tráfico?**
+   *TACACS+ opera sobre TCP/49 y cifra todo el cuerpo del paquete (incluido usuario, contraseña y autorización), mientras que RADIUS usa UDP y solo cifra la contraseña.*
+3. **¿Qué efecto produce `login block-for 120 attempts 3 within 60` en el plano de control?**
+   *Si detecta 3 intentos fallidos de acceso en 60 segundos, activa `Quiet-Mode` durante 120 segundos y bloquea nuevas solicitudes SSH/Telnet desde orígenes no exentos.*
+4. **¿Por qué conviene deshabilitar `ip http server` y `cdp run` en dispositivos expuestos?**
+   *Reduce la superficie de ataque al cerrar interfaces web sin cifrado y evitar la fuga de información de topología, versión de IOS e IPs de gestión mediante CDP.*

@@ -24,3 +24,11 @@
 Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador automático verificará:
 - **VEDGE1**: `show running-config system` *(60 pts)*
 - **WAN-ISP**: `ping 172.30.2.10 repeat 3` *(40 pts)*
+
+## Preguntas de repaso
+1. **¿Qué función cumplen `system-ip`, `site-id` y `organization-name` en Cisco SD-WAN?**  
+   `system-ip` identifica de forma única e inmutable al router dentro del plano de control OMP (análogo al Router-ID); `site-id` agrupa dispositivos de una misma sede para evitar bucles OMP y controlar túneles IPsec entre sitios; y `organization-name` debe coincidir exactamente con el certificado del orquestador vBond.
+2. **¿Qué diferencia hay entre `vpn 0` y `vpn 512` en dispositivos Viptela/cEdge?**  
+   `vpn 0` es la VPN de transporte WAN que aloja las interfaces hacia el underlay (`tunnel-interface`) donde se levantan sesiones DTLS/TLS e IPsec; `vpn 512` es la VPN de gestión fuera de banda (`eth0`/`mgmt`).
+3. **¿Cuál es el rol del orquestador `vBond` durante el bring-up de un `vEdge`?**  
+   Es el único controlador con IP pública conocida que autentica inicialmente al `vEdge`, valida su lista blanca/certificado y le entrega las direcciones IP de los controladores `vSmart` y `vManage`.

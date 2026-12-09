@@ -69,13 +69,11 @@ export async function discoverGemini(apiKeyOverride?: string): Promise<{
   }
 
   try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`,
-      {
-        signal: AbortSignal.timeout(5000),
-        cache: "no-store",
-      }
-    );
+    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
+      headers: { "x-goog-api-key": key },
+      signal: AbortSignal.timeout(5000),
+      cache: "no-store",
+    });
 
     if (!res.ok) {
       return {

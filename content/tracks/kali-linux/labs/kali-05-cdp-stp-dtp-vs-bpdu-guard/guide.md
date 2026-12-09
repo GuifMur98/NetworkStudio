@@ -22,3 +22,12 @@
 ## Verificación
 Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador automático verificará:
 - **SW-ACC**: `show running-config interface GigabitEthernet0/1` *(100 pts)*
+
+## Preguntas de repaso
+
+1. **¿Qué información sensible expone CDP si permanece habilitado en puertos de usuario?**
+   *Anuncia periódicamente el identificador del switch, modelo de hardware, versión exacta de Cisco IOS, VLAN nativa, direcciones IP de gestión e interfaz conectada, facilitando el reconocimiento pasivo sin enviar un solo paquete.*
+2. **¿Por qué es necesario combinar `switchport mode access` con `switchport nonegotiate`?**
+   *`switchport mode access` fuerza el puerto en modo acceso, pero desactivar explícitamente DTP con `nonegotiate` impide la emisión de tramas de negociación y evita ataques de *VLAN Hopping* o *Switch Spoofing*.*
+3. **¿Cómo protege `spanning-tree bpduguard enable` frente a intentos de secuestro del Root Bridge?**
+   *Si un atacante inyecta tramas BPDU desde `KALI-AUD` por el puerto `Gi0/1`, BPDU Guard coloca inmediatamente la interfaz en estado `err-disabled`, bloqueando cualquier cambio en la topología STP.*

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Arquitectura FortiGate SD-WAN: Underlay, Performance SLA y App Steering">
+  <defs>
+    <pattern id="noc-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#0d1628" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="hdr-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0d1b34"/>
+      <stop offset="100%" stop-color="#091121"/>
+    </linearGradient>
+    <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38f0c8"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+    </marker>
+    <marker id="arr-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="520" fill="#060b16"/>
+  <rect width="960" height="520" fill="url(#noc-grid)"/>
+
+  <!-- Header -->
+  <rect x="20" y="14" width="920" height="58" rx="12" fill="url(#hdr-grad)" stroke="#263653" stroke-width="1.2"/>
+  <circle cx="42" cy="43" r="6" fill="#38f0c8"/>
+  <text x="58" y="38" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">Arquitectura FortiGate SD-WAN: Underlay, Performance SLA y App Steering</text>
+  <text x="58" y="57" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="11">Medición activa de Latencia/Jitter/Loss sobre múltiples enlaces y balanceo inteligente por aplicación</text>
+
+  
+  <rect x="26" y="102" width="238" height="212" rx="10" fill="#0b1324" stroke="#38f0c8" stroke-width="1.4"/><rect x="26" y="102" width="238" height="28" rx="10" fill="#38f0c8" fill-opacity="0.14"/><line x1="26" y1="130" x2="264" y2="130" stroke="#38f0c8" stroke-opacity="0.35" stroke-width="1"/><text x="38" y="120" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">SD-WAN Zone</text><text x="254" y="120" text-anchor="end" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">Control SD-WAN</text><text x="38" y="150" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Agrupa port1 + port2 +</text><text x="38" y="168" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">  túnel ipsec bajo zona única</text><text x="38" y="186" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">  'virtual-wan-link'</text><text x="38" y="204" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• 1 sola política LAN → SD-WAN</text><text x="38" y="222" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Evalúa reglas top-down</text><text x="38" y="240" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">  antes de la tabla RIB</text><text x="38" y="258" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">diag sys sdwan health-check</text>
+
+  <line x1="264" y1="134" x2="356" y2="128" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr-emerald)"/><rect x="271" y="111" width="78" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#34d399" stroke-opacity="0.25" stroke-width="0.7"/><text x="310" y="122" text-anchor="middle" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10">Probe Ping</text>
+  <line x1="264" y1="206" x2="356" y2="206" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arr-blue)"/><rect x="271" y="186" width="78" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#60a5fa" stroke-opacity="0.25" stroke-width="0.7"/><text x="310" y="197" text-anchor="middle" fill="#60a5fa" font-family="ui-monospace, Consolas, monospace" font-size="10">Probe HTTP</text>
+  <line x1="264" y1="278" x2="356" y2="284" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arr-amber)"/><rect x="287" y="261" width="46" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#fbbf24" stroke-opacity="0.25" stroke-width="0.7"/><text x="310" y="272" text-anchor="middle" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="10">ADVPN</text>
+
+  <rect x="358" y="102" width="236" height="54" rx="8" fill="#111c33" stroke="#34d399" stroke-width="1.3"/><text x="476" y="122" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Member 1: Fibra ISP-A</text><text x="476" y="139" text-anchor="middle" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10">Lat 12ms · Jit 2ms · Loss 0%</text>
+  <rect x="358" y="178" width="236" height="54" rx="8" fill="#111c33" stroke="#fbbf24" stroke-width="1.3"/><text x="476" y="198" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Member 2: Coaxial ISP-B</text><text x="476" y="215" text-anchor="middle" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="10">Lat 48ms · Jit 14ms · Loss 1%</text>
+  <rect x="358" y="254" width="236" height="54" rx="8" fill="#111c33" stroke="#a78bfa" stroke-width="1.3"/><text x="476" y="274" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Member 3: Túnel IPsec</text><text x="476" y="291" text-anchor="middle" fill="#a78bfa" font-family="ui-monospace, Consolas, monospace" font-size="10">Backup / Corporativo HQ</text>
+
+  <line x1="594" y1="128" x2="646" y2="166" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr-emerald)"/>
+  <line x1="594" y1="204" x2="646" y2="204" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arr-amber)"/>
+  <line x1="594" y1="280" x2="646" y2="242" stroke="#a78bfa" stroke-width="1.8" marker-end="url(#arr-violet)"/>
+
+  <rect x="648" y="102" width="286" height="212" rx="10" fill="#0b1324" stroke="#60a5fa" stroke-width="1.4"/><rect x="648" y="102" width="286" height="28" rx="10" fill="#60a5fa" fill-opacity="0.14"/><line x1="648" y1="130" x2="934" y2="130" stroke="#60a5fa" stroke-opacity="0.35" stroke-width="1"/><text x="660" y="120" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">SD-WAN Strategies</text><text x="924" y="120" text-anchor="end" fill="#60a5fa" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">4 Estrategias</text><text x="660" y="150" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">1. Best Quality (Voz / Teams):</text><text x="660" y="168" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">   Elige enlace menor Lat/Jitter.</text><text x="660" y="186" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">2. Lowest Cost / SLA:</text><text x="660" y="204" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">   Usa preferido si cumple SLA.</text><text x="660" y="222" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">3. Maximize Bandwidth:</text><text x="660" y="240" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">   Balanceo round-robin sesión.</text><text x="660" y="258" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">4. Manual: Pinning explícito.</text>
+
+  <rect x="26" y="336" width="908" height="134" rx="10" fill="#111c33" stroke="#34d399" stroke-width="1.2"/><text x="42" y="358" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="700">ADVPN (Auto-Discovery VPN) + SD-WAN Overlay:</text><text x="42" y="378" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">En despliegues Hub-and-Spoke, ADVPN permite que dos sucursales negocien dinámicamente un túnel IPsec</text><text x="42" y="396" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">directo (Shortcut) mediante BGP/IKE cuando existe tráfico directo entre ellas (ej. VoIP), evitando hairpin en Hub.</text><text x="42" y="414" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">Comandos clave: diagnose sys sdwan service · diagnose sys sdwan intf-sla-log port1</text>
+
+
+  <!-- Footer -->
+  <line x1="24" y1="488" x2="936" y2="488" stroke="#263653" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="28" y="507" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NetworkStudio · Manual Técnico de Referencia</text>
+  <text x="932" y="507" text-anchor="end" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NOC Architecture Diagram</text>
+</svg>

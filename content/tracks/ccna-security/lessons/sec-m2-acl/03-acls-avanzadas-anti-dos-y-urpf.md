@@ -44,39 +44,96 @@ quiz:
 ---
 ## Para qué sirve este tema
 
-Un router de borde expuesto a Internet recibe miles de escaneos y paquetes falsificados cada hora. Aplicar **BCP 38 / RFC 2827** en la frontera WAN detiene ataques de spoofing y reduce drásticamente la superficie de ataque antes siquiera de alcanzar el firewall interno.
+Un router de borde expuesto a Internet recibe continuamente escaneos automatizados, paquetes con direcciones origen falsificadas y tráfico dirigido a puertos de gestión olvidados. Aplicar filtros **BCP 38 / RFC 2827 (Anti-Spoofing)** junto con **uRPF (Unicast Reverse Path Forwarding)** en la frontera WAN bloquea paquetes ilegítimos en el primer salto, reduce la superficie expuesta y evita que una red interna comprometida participe en ataques de amplificación DDoS hacia terceros.
 
-## 1. Plantilla de ACL Perimetral Anti-Spoofing (Entrada WAN)
+## Filtrado Ingress, Egress y comparación entre ACL stateless y uRPF
 
-```cisco
+Una política perimetral robusta combina reglas de entrada (`in`) y salida (`out`) con validación dinámica contra la tabla de enrutamiento (FIB/CEF):
+
+| Mecanismo | Dirección y función | Ventaja operativa | Limitación técnica |
+| :--- | :--- | :--- | :--- |
+| **ACL Ingress (WAN in)** | Bloquea RFC 1918, bogons, IPs propias spoofed y gestión remota | Control granular por IP, protocolo y puerto TCP/UDP | Lista estática; requiere actualización si cambian los prefijos internos |
+| **ACL Egress (WAN out)** | Solo permite salir tráfico con IP origen del bloque público propio | Impide que hosts internos infectados envíen paquetes spoofed (BCP 38) | No valida rutas asimétricas ni estado de sesión completo |
+| **uRPF Strict Mode** | Exige que la IP origen sea alcanzable por la **misma interfaz** donde entra el paquete | Automático y dinámico al seguir la tabla CEF en hardware | Descarta tráfico válido si existe **enrutamiento asimétrico** multi-ISP |
+| **uRPF Loose Mode** | Exige únicamente que la IP origen exista en la tabla FIB (cualquier interfaz salvo Null0) | Compatible con rutas asimétricas y múltiples enlaces WAN | Permite spoofing entre rutas válidas mientras exista ruta por defecto `0.0.0.0/0` |
+
+Para que uRPF Strict o Loose mitigue bogons incluso existiendo una ruta por defecto, se suele combinar con rutas estáticas a `Null0` o con **RTBH (Remotely Triggered Black Hole)** sobre prefijos no asignados. En entornos con **NAT**, recuerda el orden de operaciones del router Cisco IOS: en entrada (`in`), la ACL se evalúa **antes** de traducir la IP destino (o de deshacer NAT); en salida (`out`), la ACL se evalúa **después** de que el NAT haya traducido la IP origen privada a la IP pública.
+
+## Plantilla de ACL Perimetral Anti-Spoofing, Object-Groups y uRPF
+
+El uso de **Object-Groups** evita duplicar líneas en políticas extensas y mejora la legibilidad en auditorías. Asimismo, conviene limitar las reglas con `log` para no desviar tráfico masivo de hardware (CEF) hacia la CPU (process switching).
+
+```text
+! Agrupación de bloques RFC 1918, Loopback, Link-Local y Multicast
+object-group network OG_BOGONS_SPOOF
+ 10.0.0.0 255.0.0.0
+ 172.16.0.0 255.240.0.0
+ 192.168.0.0 255.255.0.0
+ 127.0.0.0 255.0.0.0
+ 169.254.0.0 255.255.0.0
+ 224.0.0.0 240.0.0.0
+! Bloque público propio que nunca debe entrar desde Internet
+ host 203.0.113.0 255.255.255.0
+
 ip access-list extended ACL_WAN_IN
- remark Bloquear origen spoofed propio, RFC1918 y Loopback
- deny   ip 10.0.0.0 0.255.255.255 any
- deny   ip 172.16.0.0 0.15.255.255 any
- deny   ip 192.168.0.0 0.0.255.255 any
- deny   ip 127.0.0.0 0.255.255.255 any
- deny   ip 224.0.0.0 31.255.255.255 any
- remark Bloquear administracion remota desde Internet abierto
- deny   tcp any any eq telnet
- deny   udp any any eq snmp
- remark Permitir trafico autorizado hacia DMZ / VPN / Retorno
- permit tcp any host 203.0.113.10 eq www https
+ remark 1. Bloquear spoofing de entrada (RFC 2827)
+ deny   ip object-group OG_BOGONS_SPOOF any
+ remark 2. Bloquear puertos administrativos desde Internet abierto
+ deny   tcp any any eq telnet 22
+ deny   udp any any eq snmp 161 162
+ remark 3. Permitir servicios publicados en DMZ e IPsec
+ permit tcp any host 203.0.113.10 eq www 443
  permit udp any host 203.0.113.1 eq isakmp non500-isakmp
  permit esp any host 203.0.113.1
+ remark 4. Permitir retorno TCP (stateless; usar ZPF/NGFW para estado real)
  permit tcp any any established
+ permit icmp any any echo-reply
+ permit icmp any any time-exceeded
+ deny   ip any any
+
+ip access-list extended ACL_WAN_OUT
+ remark BCP 38: solo permitir origen perteneciente al prefijo publico corporativo
+ permit ip 203.0.113.0 0.0.0.255 any
+ deny   ip any any
+
+! Activación en interfaz WAN (requiere ip cef activo)
+ip cef
+interface GigabitEthernet0/0
+ description Enlace_WAN_ISP
+ ip address 203.0.113.1 255.255.255.252
+ ip access-group ACL_WAN_IN in
+ ip access-group ACL_WAN_OUT out
+ ip verify unicast source reachable-via rx
 ```
 
-## 2. Complemento de Salida (Egress Filtering)
+Al verificar la efectividad del filtro en el router de borde, se comprueban los contadores de aciertos de la ACL y los descartes de uRPF por interfaz:
 
-En la salida hacia Internet (`ACL_WAN_OUT`), permite únicamente `permit ip <TU_BLOQUE_PUBLICO> any` para evitar que un equipo comprometido en tu red participe en ataques DDoS con IP origen falsificada.
+```text
+R_EDGE# show access-lists ACL_WAN_IN
+Extended IP access list ACL_WAN_IN
+    10 deny ip object-group OG_BOGONS_SPOOF any (148 matches)
+    20 deny tcp any any eq telnet 22 (312 matches)
+    30 permit tcp any host 203.0.113.10 eq www 443 (4210 matches)
+R_EDGE# show ip interface GigabitEthernet0/0 | include verify|drops
+  IP verify source reachable-via RX
+   19 verification drops
+   0 suppressed verification drops
+```
+
+## Limitaciones de `established` y transición a inspección stateful
+
+El parámetro `established` en `ACL_WAN_IN` únicamente verifica si los bits de control TCP **ACK (0x10)** o **RST (0x04)** están activados en la cabecera. Un atacante puede enviar paquetes TCP falsificados con el flag ACK en `1` y atravesar una ACL stateless para alcanzar puertos internos detrás del router. Además, `established` no existe para **UDP** ni para protocolos sin conexión. Por este motivo, en bordes corporativos reales la ACL stateless se utiliza como primera línea anti-spoofing y anti-DoS de bajo coste en hardware, delegando la inspección de sesión completa a un **Zone-Based Firewall**, **Cisco ASA/FTD** o **FortiGate**.
 
 ## Errores comunes
 
-- Olvidar permitir `permit tcp any any eq bgp` si el peering eBGP pasa por esa misma interfaz WAN.
-- Colocar `deny` al final con `log` masivo bajo ataque DoS saturando la CPU del router.
+- **Activar `ip verify unicast source reachable-via rx` en enlaces Dual-Homed con dos ISPs:** con enrutamiento asimétrico descartará tráfico legítimo; usa Loose Mode (`reachable-via any`).
+- **Colocar `deny ip any any log` en una interfaz WAN expuesta:** bajo escaneo masivo o SYN Flood fuerza *process switching* y satura la CPU.
+- **Olvidar permitir sesiones eBGP (`tcp eq bgp`) o DNS** al aplicar `ACL_WAN_IN` sobre el enlace de peering.
+- **Filtrar IPs privadas en `ACL_WAN_OUT` cuando el router hace NAT Overload en esa interfaz:** tras el NAT, los paquetes salen con IP pública y quedarían bloqueados.
 
 ## Checklist antes de avanzar
 
-- [ ] Diferenciar reglas de entrada anti-spoofing vs reglas de salida egress.
-- [ ] Explicar por qué `established` no sustituye inspección stateful en UDP/ICMP.
-- [ ] Evitar usar `log` sin límites en reglas de alto volumen.
+- [ ] Diferenciar los bloques que deben filtrarse en ingress (RFC 1918, bogons, IP propia) frente a egress (BCP 38).
+- [ ] Elegir correctamente entre uRPF Strict (`rx`) y Loose (`any`) según exista o no enrutamiento asimétrico.
+- [ ] Explicar por qué `established` no sustituye una tabla de estados stateful ni protege tráfico UDP.
+- [ ] Verificar contadores de ACL y drops de uRPF con `show access-lists` y `show ip interface`.

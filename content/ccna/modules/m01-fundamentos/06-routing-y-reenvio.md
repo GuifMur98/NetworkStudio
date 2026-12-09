@@ -43,70 +43,58 @@ quiz:
     explain: "traceroute usa TTL creciente y mensajes ICMP para descubrir cada salto."
 ---
 
-## Dos funciones: determinar y reenviar
+## Para qué sirve este tema
 
-Un router hace dos cosas: **construir la tabla de routing** (plano de control) y **reenviar paquetes**
-(plano de datos). La tabla puede poblarse de tres formas:
+Cuando un paquete sale de su red local hacia otro segmento o Internet, depende por completo de las decisiones de los routers de Capa 3. Comprender cómo se puebla la tabla de enrutamiento, en qué orden exacto decide el router (**Longest Prefix Match** frente a **Distancia Administrativa** y **Métrica**) y cómo interactúa el routing IP con **ARP** y el **default gateway** permite diagnosticar cualquier caída de conectividad en minutos.
 
-- **Connected**: la red de una interfaz configurada y activa. AD 0.
-- **Static**: configurada manualmente. AD 1.
-- **Dynamic**: aprendida por un protocolo como OSPF (AD 110), EIGRP (90) o RIP (120).
+## Plano de control, distancia administrativa y longest prefix match
 
-Cuando hay varias fuentes para el mismo prefijo, gana la **menor distancia administrativa**. Si la
-fuente es la misma, gana la **menor métrica**. Y si hay varias rutas iguales, el router puede hacer
-**equal-cost load balancing**.
+Un router separa dos planos: el **plano de control** (construir la tabla de routing) y el **plano de datos** (reenviar cada paquete reescribiendo las cabeceras L2 y decrementando el TTL). La confiabilidad de cada fuente de rutas se mide con la **Distancia Administrativa (AD)**:
 
-## Longest prefix match
+| Origen de la ruta | Código | AD | Descripción operativa |
+| :--- | :---: | :---: | :--- |
+| Connected | `C` / `L` | `0` | Subred de interfaz `up/up` (`L` es la IP `/32` local) |
+| Static | `S` / `S*` | `1` | Ruta manual (`S*` indica ruta candidata por defecto) |
+| eBGP | `B` | `20` | Enrutamiento externo entre sistemas autónomos |
+| EIGRP (interno) | `D` | `90` | Protocolo avanzado por vector distancia |
+| OSPF | `O` / `O IA` | `110` | Protocolo de estado de enlace estándar abierto |
+| RIP | `R` | `120` | Vector distancia clásico por conteo de saltos |
 
-La decisión final no usa la AD: usa la ruta más específica que coincida con la IP destino.
+Las dos reglas de decisión en Cisco IOS son:
+
+1. **Instalación en la RIB (AD y Métrica)**: Si dos fuentes anuncian exactamente el **mismo prefijo y máscara**, el router instala la de **menor AD**. Dentro de un mismo protocolo gana la **menor métrica**; si hay empate, realiza **equal-cost load balancing**.
+2. **Reenvío de paquetes (Longest Prefix Match)**: Al reenviar tráfico, gana siempre la ruta instalada con la **máscara más específica (más larga)**, sin importar su AD.
 
 ```text
 R1# show ip route
 C    10.1.0.0/16 is directly connected, GigabitEthernet0/0
 S    10.1.2.0/24 [1/0] via 192.168.1.2
-S    0.0.0.0/0 [1/0] via 203.0.113.1
+O    10.1.2.128/25 [110/2] via 192.168.1.3, 00:08:15, GigabitEthernet0/1
+S*   0.0.0.0/0 [1/0] via 203.0.113.1
 ```
 
-Para `10.1.2.5`, las tres rutas coinciden, pero la /24 es la más específica y gana. Para `10.1.3.5`,
-gana la /16. Para `8.8.8.8`, solo coincide la default.
+Para un destino `10.1.2.130`, coinciden las cuatro rutas, pero el router elige `10.1.2.128/25` porque `/25` es más específico que `/24`, `/16` o `/0`, pese a tener AD `110`.
 
-## Anatomía de una entrada
+## Anatomía de una entrada, ARP y default gateway
+
+Cada entrada en `show ip route` expone código, prefijo, `[AD/Métrica]`, *next-hop*, antigüedad e interfaz de salida:
 
 ```text
 O    10.20.30.0/24 [110/2] via 192.168.10.2, 00:04:12, GigabitEthernet0/0
-│    │              │   │   │                  │         │
 │    │              │   │   │                  │         └─ interfaz de salida
-│    │              │   │   │                  └─ tiempo desde que se aprendió
-│    │              │   │   └─ next hop
-│    │              │   └─ métrica
+│    │              │   │   │                  └─ tiempo desde aprendizaje
+│    │              │   │   └─ next-hop
+│    │              │   └─ métrica (ej. costo OSPF)
 │    │              └─ distancia administrativa
 │    └─ prefijo destino
 └─ código de origen (O = OSPF)
 ```
 
-Códigos comunes: `C` connected, `L` local (/32 o /128 de la interfaz), `S` static, `S*` default
-static, `O` OSPF, `O IA` OSPF inter-area, `D` EIGRP, `R` RIP, `B` BGP.
+Al enviar tráfico IPv4, el host compara el destino con su máscara local:
+- **Misma subred**: Consulta su caché **ARP**; si falta la entrada, emite un **ARP Request** broadcast (`FF:FF:FF:FF:FF:FF`) y recibe un **ARP Reply** unicast con la MAC del destino.
+- **Red remota**: Resuelve por ARP la MAC de su **default gateway** y le entrega la trama Ethernet para que el router la reenvíe en Capa 3. IPv6 sustituye ARP por **Neighbor Discovery (NS/NA)**.
 
-## ARP y el default gateway
-
-IPv4 entrega un paquete a una IP, pero Ethernet necesita una MAC. **ARP** resuelve esa relación:
-
-1. El host consulta su caché ARP.
-2. Si no está, envía un ARP Request broadcast: “¿Quién tiene 192.168.10.1?”.
-3. El dueño responde con ARP Reply unicast con su MAC.
-4. La entrada queda en caché unos minutos.
-
-```text
-PC1> arp -a
-  192.168.10.1     00-50-56-aa-00-01   dynamic
-R1# show ip arp
-Protocol  Address          Age (min)  Hardware Addr   Type   Interface
-Internet  192.168.10.10          12   0050.56aa.0010  ARPA   GigabitEthernet0/0
-```
-
-IPv6 usa **Neighbor Discovery** (NS/NA) en lugar de ARP.
-
-## Configurar rutas
+## Configuración de rutas estáticas y diagnóstico
 
 ```text
 R1(config)# ip route 10.20.30.0 255.255.255.0 192.168.10.2
@@ -115,12 +103,12 @@ R1(config)# ipv6 route 2001:db8:20::/64 2001:db8:10::2
 R1(config)# ipv6 route ::/0 2001:db8:10::1
 ```
 
-La ruta estática puede usar next hop, interfaz de salida o ambos. En Ethernet se recomienda next hop
-para evitar resolución ARP repetida; en enlaces punto a punto, la interfaz de salida es suficiente.
-
-## Diagnóstico
+En Ethernet conviene indicar la IP del *next-hop* (evitando depender de *proxy ARP* en cada salto). Para verificar tablas y aislar fallas salto a salto:
 
 ```text
+R1# show ip arp
+Internet  192.168.10.10          12   0050.56aa.0010  ARPA   GigabitEthernet0/0
+
 R1# ping 10.20.30.40
 !!!!!
 Success rate is 100 percent (5/5), round-trip min/avg/max = 1/2/4 ms
@@ -128,31 +116,22 @@ Success rate is 100 percent (5/5), round-trip min/avg/max = 1/2/4 ms
 R1# traceroute 10.20.30.40
   1 192.168.10.2 1 msec 1 msec 1 msec
   2 10.20.30.40 2 msec 2 msec 2 msec
-
-R1# show ip interface brief
-R1# show ip route
-R1# show ip protocols
 ```
 
-Interpretación rápida:
-
-- `!` éxito; `.` timeout; `U` unreachable.
-- Si el ping falla en el primer salto, revisa ARP, VLAN, máscara y default gateway.
-- Si llega al primer router pero no al destino, revisa la tabla de routing del router y el retorno.
-- `traceroute` muestra dónde se corta la ruta; un `* * *` puede ser firewall o ruta asimétrica.
+En `ping`, `!` confirma éxito, `.` indica timeout (falta retorno o firewall) y `U` indica destino inalcanzable. En `traceroute`, `* * *` en un salto intermedio suele deberse a filtrado ICMP o ruta asimétrica.
 
 ## Errores comunes
 
-- Creer que la AD decide entre dos rutas con distinta máscara: primero manda longest prefix match.
-- Olvidar la ruta de retorno: el ping puede ir pero no volver.
-- Configurar una default route sin next hop alcanzable.
-- Confundir la MAC de la interfaz local con la del next hop.
-- Usar `ip route` con máscara incorrecta y crear una ruta que nunca coincide.
+- **Creer que la AD desempata prefijos de distinta longitud**: Entre `/24` (OSPF) y `/16` (estática), siempre gana `/24` por Longest Prefix Match.
+- **Olvidar la ruta de retorno**: El paquete puede alcanzar el destino pero no volver si el router remoto desconoce la red origen.
+- **Configurar un *next-hop* inalcanzable**: Si la interfaz hacia el *next-hop* está caída, la ruta estática no se instala en la tabla.
+- **Omitir el *next-hop* en interfaces Ethernet**: Usar solo la interfaz de salida falla si el vecino desactiva `ip proxy-arp`.
+- **No validar gateway o máscara en el host**: Un *default gateway* erróneo impide salir incluso con el router bien configurado.
 
 ## Checklist antes de avanzar
 
-- [ ] Explico connected, static y dynamic con sus AD.
-- [ ] Resuelvo longest prefix match con tres rutas candidatas.
-- [ ] Sé cómo ARP obtiene la MAC del gateway.
-- [ ] Configuro rutas IPv4 e IPv6, incluidas default.
-- [ ] Uso ping, traceroute y show ip route para aislar fallas.
+- [ ] Diferencio plano de control y plano de datos en un router Cisco.
+- [ ] Recuerdo las AD de Connected (`0`), Static (`1`), EIGRP (`90`), OSPF (`110`) y RIP (`120`).
+- [ ] Resuelvo Longest Prefix Match entre prefijos superpuestos.
+- [ ] Explico cómo ARP obtiene la MAC del destino local frente al default gateway.
+- [ ] Configuro rutas estáticas IPv4/IPv6 y diagnostico con `ping`, `traceroute` y `show ip route`.

@@ -171,3 +171,17 @@ R1-EDGE# show ip bgp neighbors 203.0.113.1 advertised-routes
 ! Ver únicamente las rutas aprendidas por BGP en la tabla de enrutamiento
 R1-EDGE# show ip route bgp
 ```
+
+## Errores comunes
+
+- **Declarar un prefijo con `network` que no coincide exactamente en la RIB**: Si la tabla de enrutamiento tiene `198.51.100.0/25` y `198.51.100.128/25`, el comando `network 198.51.100.0 mask 255.255.255.0` no anunciará nada hasta que exista una ruta exacta `/24` (por ejemplo, una ruta estática resumen a `Null0`).
+- **Sesión atascada en `Active`**: Suele indicar que el router intenta abrir TCP puerto `179` pero un firewall/ACL lo bloquea, la IP del `neighbor` es inalcanzable o falta `ebgp-multihop` al hacer peering entre interfaces Loopback.
+- **Olvidar `next-hop-self` en topologías con iBGP**: Como iBGP conserva intacto el atributo `Next-Hop` recibido de eBGP, los routers internos no sabrán cómo alcanzar la IP externa del ISP si no se anuncia el enlace WAN o se aplica `next-hop-self`.
+- **Anunciar ASNs privados (`64512–65534`) a Internet sin `remove-private-as`**: Los proveedores públicos filtran rutas que contengan ASNs privados en su `AS-Path`.
+
+## Checklist antes de avanzar
+
+- [ ] Distingo cuándo usar eBGP (AD 20, TTL 1) frente a iBGP (AD 200, TTL 255).
+- [ ] Trazo las 6 etapas de la máquina de estados BGP hasta llegar a `Established`.
+- [ ] Explico cómo el atributo `AS-Path` previene bucles entre Sistemas Autónomos y ordena preferencias.
+- [ ] Verifico adyacencias y prefijos anunciados con `show ip bgp summary` y `show ip bgp`.

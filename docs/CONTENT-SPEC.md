@@ -61,8 +61,8 @@ quiz:
 
 Reglas:
 
-- 700–1100 palabras de cuerpo, 4–6 secciones `##`.
-- Incluir al menos una tabla y un bloque de comandos/configuración real.
+- >= 700 palabras de cuerpo (objetivo 850–1,400 palabras para preparación oficial), 4–7 secciones `##`.
+- Incluir al menos una tabla y un bloque de comandos/configuración real (los manuales de `content/manuals/` requieren profundidad completa de `>= 1,250` palabras, `>= 2` tablas, `>= 2` bloques de código y al menos una ilustración SVG bajo `public/illustrations/manuals/`).
 - Cerrar con `## Errores comunes` y `## Checklist antes de avanzar` (bullets).
 - 4 preguntas de quiz, 4 opciones, una correcta (`answer` es índice 0-3), explicación de 1-2 frases.
 - `examTopics` usa los números oficiales (1.1, 2.3, 3.4, etc.).
@@ -116,7 +116,8 @@ Reglas:
 }
 ```
 
-Plantillas GNS3 permitidas: `vios-l3`, `vios-l2`, `asav`, `fortigate`, `noble-linux`, `vwlc`, `vpcs` (además de nodos integrados `Ethernet switch`, `NAT`, `Cloud`).
+Plantillas GNS3 permitidas: `vios-l3`, `vios-l2`, `asav`, `vwlc`, `cisco-vwlc-8-7-102`, `vpcs`, `fortigate`, `fortimanager`, `fortianalyzer`, `cisco-ftd-7-3-1-19`, `cisco-fmc-6-7-0-65`, `viptela-vbond-20-6-2`, `viptela-vedge-20-6-2`, `cisco-c8000v`, `cisco-csr1000v`, `nexus9300v64-10-4-2-f`, `pfsense-ce-2-6-0-release-amd`, `ubuntu-wireless-24-04-202604`, `noble-linux`, `linux` (además de nodos integrados `Ethernet switch`, `NAT`, `Cloud`).
+*(Nota: la narración de audio de las lecciones se sintetiza en el cliente mediante Web Speech API (`AudioPlayer.tsx`), sin requerir archivos `.mp3`/`.wav` estáticos.)*
 `aPort`/`bPort` son índices de adaptador empezando en 0 (Gi0/0 = 0). VPCS usa Ethernet0 = 0.
 Los tracks adicionales siguen el mismo formato bajo `content/tracks/<track-slug>/` y todo el conjunto se valida con `npm run validate` (`tools/validate-content.mjs`).
 

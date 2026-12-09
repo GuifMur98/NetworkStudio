@@ -44,30 +44,97 @@ quiz:
 ---
 ## Para qué sirve este tema
 
-Encontrar vulnerabilidades es solo la mitad del trabajo; la función crítica del **Blue Team** consiste en **detectar el ataque en logs/capturas, cerrar la brecha en caliente sin tirar el negocio y demostrar mediante re-test que el exploit/escaneo ya no funciona**.
+Encontrar vulnerabilidades con Nmap o Nikto es solo la primera mitad del ciclo de seguridad. La responsabilidad crítica del **Blue Team** consiste en **detectar la huella exacta del reconocimiento o ataque en registros y capturas**, aplicar **remediación coordinada sin interrumpir los servicios del negocio** en routers Cisco IOS, firewalls FortiGate y servidores Linux, y ejecutar un **re-test de verificación** que demuestre objetivamente que la brecha quedó cerrada.
 
-## 1. Indicadores de Compromiso / Reconocimiento en Red
+## Indicadores de reconocimiento y compromiso en infraestructura
 
-| Evidencia | Dónde Se Observa | Contramedida Inmediata |
-| :--- | :--- | :--- |
-| Ráfaga de `TCP SYN` a puertos varios | Wireshark / `diagnose sniffer` | Política IPS / ACL de borde + segmentación VLAN |
-| Múltiples fallos `Failed password` SSH | `journalctl -u sshd` / IOS Syslog | `login block-for` + `PubkeyAuthentication` + `access-class` |
-| Respuestas 404 masivas en rutas `/admin` | Nginx `/var/log/nginx/access.log` | WAF/Rate-limit + eliminar directorios de respaldo expuestos |
+Cada técnica ofensiva deja rastros característicos en el plano de red y en los logs del sistema. Correlacionar al menos dos fuentes (por ejemplo, PCAP/sniffer del firewall junto con Syslog o `journald`) evita perseguir falsos positivos:
 
-## 2. Cierre Coordinado Cisco IOS + FortiGate + Linux
+| Vector ofensivo | Huella técnica en red / logs | Dónde observarlo | Contramedida Blue Team inmediata |
+| :--- | :--- | :--- | :--- |
+| **Escaneo TCP SYN (Nmap)** | Ráfaga de paquetes `SYN` hacia múltiples puertos seguidos de `RST` desde una IP única | Wireshark / `tshark`, `diagnose sniffer` en FortiGate | Sensor IPS con firma de Port Scan + ACL/política de borde + segmentación |
+| **Fuerza bruta SSH (Hydra)** | Decenas de líneas `Failed password for invalid user` o `Connection closed by authenticating user` | Linux `journalctl -u sshd`, IOS `show logging` | `PasswordAuthentication no`, `Fail2ban` o IOS `login block-for` + `access-class` |
+| **Enumeración web (`gobuster`/`nikto`)** | Picos de códigos HTTP `404`/`403` hacia rutas `/admin`, `.env`, `.bak` y User-Agent de escáner | `/var/log/nginx/access.log` o log WAF/IPS | Rate-limiting (`limit_req`), WAF/IPS y eliminación de respaldos expuestos |
+| **SNMP / Telnet en claro** | Tráfico UDP 161 con community `public` o sesiones TCP 23 legibles en plano | `tshark -Y "snmp or telnet"` | Migrar a SNMPv3 `authPriv` + ACL y deshabilitar Telnet (`transport input ssh`) |
 
-1. **Cisco IOS:** pasar VTY exclusivamente a SSHv2 con `access-class` desde subred de administración y eliminar Telnet.
-2. **FortiGate:** restringir administradores con `set trusthost1 <RED_ADMIN>` y aplicar `local-in-policy` / sensor **IPS**.
-3. **Linux:** `firewall-cmd` restringido por IP origen + deshabilitar contraseñas SSH.
-4. **Re-test:** lanzar nuevamente `nmap` desde el host auditor y confirmar puertos cerrados (`filtered`) sin pérdida de acceso para la red de administración.
+## Triaje en caliente sobre Linux, Cisco IOS y FortiGate
+
+Cuando salta una alerta de comportamiento anómalo, el analista Blue Team inspecciona conexiones vivas y eventos de autenticación antes de aplicar bloqueos:
+
+```bash
+# 1. En servidor Linux: sockets activos, procesos a la escucha y fallos SSH recientes
+ss -tunap
+sudo journalctl -u sshd -n 40 --no-pager
+
+# 2. Buscar las IPs que generan más errores 404 en Nginx (fuerza bruta de rutas)
+awk '$9 == 404 {print $1}' /var/log/nginx/access.log | sort | uniq -c | sort -nr | head -n 10
+```
+
+En **FortiGate**, el equivalente de inspección inmediata en consola permite observar tráfico en vivo y validar qué política lo está procesando:
+
+```text
+# Sniffer nativo de FortiGate para ver escaneos hacia la DMZ (verbose 4 muestra interfaz)
+diagnose sniffer packet any "host 10.88.1.20 and tcp[tcpflags] & tcp-syn != 0" 4 20
+```
+
+## Cierre coordinado en tres capas y verificación post-cambio
+
+La remediación eficaz actúa de forma conjunta sobre el router/switch de red, el firewall perimetral y el servidor final:
+
+```text
+! === 1. Cisco IOS: endurecimiento de plano de gestión VTY ===
+ip access-list standard ACL_ADMIN_ONLY
+ permit 10.10.99.0 0.0.0.255
+ deny   any log
+!
+ip ssh version 2
+login block-for 180 attempts 4 within 60
+login quiet-mode access-class ACL_ADMIN_ONLY
+!
+line vty 0 4
+ access-class ACL_ADMIN_ONLY in
+ transport input ssh
+```
+
+```text
+# === 2. FortiGate: restringir acceso de gestión al firewall (trustedhost + local-in-policy) ===
+config system admin
+    edit "admin"
+        set trusthost1 10.10.99.0 255.255.255.0
+    next
+end
+
+config firewall local-in-policy
+    edit 1
+        set intf "port1"
+        set srcaddr "all"
+        set dstaddr "all"
+        set action deny
+        set service "SSH" "HTTPS"
+        set schedule "always"
+    next
+end
+```
+
+```bash
+# === 3. Servidor Linux: cerrar superficie en firewalld y validar estado ===
+sudo firewall-cmd --permanent --remove-service=http
+sudo firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="10.10.99.0/24" service name="ssh" accept'
+sudo firewall-cmd --reload
+```
+
+Tras aplicar los controles, es obligatorio ejecutar la **fase de Verification (Re-test)**: vuelve a lanzar exactamente el mismo comando `nmap -sS -sV -p 22,23,80,443 10.88.1.20` desde el host auditor en la subred no autorizada y verifica que los puertos administrativos cambiaron de `open` a `filtered` o `closed`, mientras que desde la subred de administración `10.10.99.0/24` el acceso SSH y el servicio de negocio operan con normalidad.
 
 ## Errores comunes
 
-- Bloquear tu propia IP administrativa en una `access-class` o `local-in-policy` al aplicarla en vivo.
-- Cerrar un ticket de remediación sin ejecutar un segundo escaneo de validación post-cambio.
+- **Aplicar `access-class` o `local-in-policy` sin incluir tu propia IP o subred de gestión:** perderás inmediatamente tu sesión SSH/HTTPS hacia el equipo remoto antes de guardar los cambios.
+- **Definir `trusthost` solo en un administrador dejando otro usuario admin sin restricción:** en FortiGate, mientras exista un único administrador sin `trusthost` configurado, el servicio sigue aceptando intentos de login desde cualquier origen (aunque fallen por usuario).
+- **Cerrar un ticket de mitigación sin ejecutar un re-test posterior:** reglas mal ordenadas en firewalld o listas aplicadas en dirección incorrecta (`out` en vez de `in`) dejan el puerto igual de expuesto que antes.
+- **Bloquear IPs temporalmente sin corregir la causa raíz:** expulsar una IP atacante en el firewall mientras Telnet o SNMPv2c `public` siguen habilitados solo pospone el siguiente incidente desde otra IP.
 
 ## Checklist antes de avanzar
 
-- [ ] Identificar port-scans y brute-force en PCAP y `journalctl`.
-- [ ] Aplicar defensa en tres capas (Cisco ACL + FortiGate trustedhost + Linux firewalld).
-- [ ] Ejecutar el **re-test de verificación** tras cerrar puertos.
+- [ ] Correlacionar un escaneo Nmap, un ataque de fuerza bruta SSH y una enumeración web en logs y PCAP.
+- [ ] Inspeccionar conexiones y eventos en caliente mediante `ss -tunap`, `journalctl` y `diagnose sniffer`.
+- [ ] Aplicar hardening coordinado en Cisco IOS (`access-class`, `login block-for`), FortiGate (`trusthost`, `local-in-policy`) y Linux (`firewalld`).
+- [ ] Ejecutar el **re-test de verificación** desde Kali confirmando cierre de vectores sin afectar servicios legítimos.

@@ -24,3 +24,12 @@
 Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador automático verificará:
 - **SW1**: `show ip arp inspection vlan 10` *(50 pts)*
 - **SW1**: `show running-config interface GigabitEthernet0/0` *(50 pts)*
+
+## Preguntas de repaso
+
+1. **¿Cómo logra un atacante ejecutar un ataque Man-in-the-Middle (MitM) mediante ARP Spoofing?**
+   *Envía respuestas ARP gratuitas falsificadas hacia `VICTIM-PC` asociando la IP de `R-GW` (`10.88.10.1`) con la MAC de `KALI-AUD`, y viceversa, interceptando todo el tráfico entre cliente y gateway.*
+2. **¿Por qué Dynamic ARP Inspection (DAI) depende de DHCP Snooping para validar paquetes ARP?**
+   *DAI consulta la tabla dinámica de enlaces (*DHCP Snooping Binding Table*, que relaciona MAC, IP, VLAN y puerto) para verificar si una respuesta ARP recibida por un puerto `untrusted` es legítima.*
+3. **¿Qué ocurriría si olvidaras configurar `ip dhcp snooping trust` e `ip arp inspection trust` en el uplink `Gi0/0` hacia `R-GW`?**
+   *El switch descartaría las ofertas DHCP (`DHCPOFFER`/`DHCPACK`) y las respuestas ARP provenientes del router legítimo, dejando a `VICTIM-PC` sin asignación de IP ni conectividad.*

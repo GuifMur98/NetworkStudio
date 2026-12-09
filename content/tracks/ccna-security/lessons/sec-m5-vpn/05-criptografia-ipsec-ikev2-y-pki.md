@@ -44,36 +44,100 @@ quiz:
 ---
 ## Para qué sirve este tema
 
-Toda VPN corporativa descansa en primitivas criptográficas precisas. Elegir mal (ej. `DES`, `MD5`, `DH Group 1/2`, IKEv1 Aggressive Mode) expone claves precompartidas a descifrado rápido; elegir **IKEv2 + AES-256 + SHA-256 + DH14+ + PKI/PSK robusta** garantiza confidencialidad real.
+Toda VPN corporativa Site-to-Site o de acceso remoto descansa sobre decisiones criptográficas concretas. Elegir primitivas obsoletas —como `DES`, `3DES`, `MD5`, `SHA-1` o grupos Diffie-Hellman débiles (`DH Group 1/2/5`)— expone los túneles a ataques de fuerza bruta, colisiones o precomputación Logjam. En cambio, diseñar túneles con **IKEv2 (RFC 7296)**, cifrado autenticado **AES-GCM** (o AES-CBC + SHA-256), **Perfect Forward Secrecy (DH14/ECDH 19+)** y **certificados X.509 PKI** garantiza confidencialidad, integridad y escalabilidad entre sedes heterogéneas (Cisco IOS, ASAv y FortiGate).
 
-## 1. Suite Criptográfica Recomendada vs Obsoleta
+## Suite criptográfica moderna frente a algoritmos obsoletos
 
-| Propósito | Obsoleto (Evitar) | Recomendado Moderno |
-| :--- | :--- | :--- |
-| **Cifrado Simétrico** | DES, 3DES, RC4 | **AES-128 / AES-256 (CBC o GCM)** |
-| **Integridad (HMAC)** | MD5, SHA-1 | **SHA-256 / SHA-384 / SHA-512** |
-| **Intercambio de Claves** | DH Group 1, 2, 5 | **DH Group 14 (2048b), 19/20 (ECDH)** |
-| **Autenticación Peer** | PSK corta repetida | **Certificados X.509 PKI o PSK larga (> 24 chars)** |
+| Función criptográfica | Algoritmos obsoletos (prohibidos) | Estándar recomendado actual | Propósito técnico |
+| :--- | :--- | :--- | :--- |
+| **Cifrado simétrico** | DES (56b), 3DES, RC4 | **AES-128 / AES-256 (GCM o CBC)** | Confidencialidad de los datos de usuario en tránsito (ESP) |
+| **Integridad / HMAC** | MD5, SHA-1 | **SHA-256, SHA-384, SHA-512** (o AEAD integrado en GCM) | Garantizar que el paquete no fue alterado en ruta ni suplantado |
+| **Intercambio de claves** | DH Group 1 (768b), 2 (1024b), 5 (1536b) | **DH Group 14 (2048b), 19/20 (ECDH P-256/P-384)** | Acordar claves de sesión sobre un canal inseguro sin enviarlas |
+| **Autenticación del peer** | PSK corta o compartida entre muchas sedes | **Certificados X.509 (RSA/ECDSA)** o PSK única > 24 caracteres | Verificar la identidad criptográfica de cada extremo VPN |
 
-## 2. Flujo IKEv2 (4 Mensajes vs 9 de IKEv1)
+Los algoritmos **AEAD (Authenticated Encryption with Associated Data)** como **AES-GCM** combinan confidencialidad e integridad en una sola operación matemática paralelizable en hardware (AES-NI), eliminando errores de composición Encrypt-then-MAC y reduciendo latencia respecto a `AES-CBC + HMAC-SHA256`.
 
-1. **`IKE_SA_INIT` (2 paquetes):** negocia algoritmos IKEv2 y realiza intercambio Diffie-Hellman (generando llaves compartidas).
-2. **`IKE_AUTH` (2 paquetes):** cifra identidades, autentica (PSK/Certificado) y establece la primera **Child SA (IPsec ESP)** en el mismo viaje.
+## Negociación IKEv2 frente a IKEv1 y arquitectura ESP
 
-```cisco
-crypto ikev2 proposal PROP_MOD
+**IKEv1** requería 6 paquetes en *Main Mode* (o 3 inseguros en *Aggressive Mode* que exponían el hash de la PSK sin cifrar) más otros 3 paquetes en *Quick Mode* (9 en total) para levantar un túnel. **IKEv2** reduce todo el establecimiento inicial a **4 mensajes** en dos intercambios:
+
+1. **`IKE_SA_INIT` (2 paquetes en UDP 500):** los peers negocian la propuesta IKEv2 (cifrado, integridad, PRF y grupo DH), intercambian nonces y realizan el cálculo **Diffie-Hellman**. A partir de aquí ya existe una clave compartida para proteger el canal de control.
+2. **`IKE_AUTH` (2 paquetes cifrados, UDP 500 o UDP 4500 si hay NAT):** autentican sus identidades (certificado RSA/ECDSA, PSK o EAP), intercambian los **Traffic Selectors (Proxy IDs)** y negocian directamente la primera **Child SA (IPsec ESP, protocolo IP 50)**.
+
+Además, IKEv2 integra de forma nativa **NAT-Traversal (NAT-T, UDP 4500)**, **Dead Peer Detection (DPD)**, fragmentación IKE y **autenticación asimétrica** (por ejemplo, el hub se autentica con certificado X.509 y los usuarios remotos con EAP). En la fase de datos (**Child SA**), habilitar **Perfect Forward Secrecy (PFS)** obliga a ejecutar un nuevo intercambio Diffie-Hellman independiente al negociar o renovar la Child SA, de modo que comprometer la clave maestra futura nunca permita descifrar capturas ESP del pasado.
+
+## Configuración IKEv2 en Cisco IOS (`vios-l3`) y verificación de SAs
+
+El bloque IKEv2 en Cisco IOS separa claramente los parámetros de Fase 1 (`proposal`, `policy`, `keyring`, `profile`) y de Fase 2 (`transform-set`, `crypto map` o `tunnel protection` con VTI):
+
+```text
+! 1. Propuesta y política IKEv2 (Fase 1)
+crypto ikev2 proposal PROP_IKEV2_MOD
  encryption aes-cbc-256
  integrity sha256
  group 14
+!
+crypto ikev2 policy POL_IKEV2_MOD
+ proposal PROP_IKEV2_MOD
+!
+! 2. Llavero y perfil IKEv2 (PSK robusta; ver lección PKI para certificados)
+crypto ikev2 keyring KR_SITES
+ peer ASA_HQ
+  address 203.0.113.2
+  pre-shared-key local VpnSuperClaveCompleja2026!
+  pre-shared-key remote VpnSuperClaveCompleja2026!
+!
+crypto ikev2 profile PROF_ASA_HQ
+ match identity remote address 203.0.113.2 255.255.255.255
+ authentication local pre-share
+ authentication remote pre-share
+ keyring local KR_SITES
+ dpd 10 3 periodic
+!
+! 3. Transform-Set IPsec ESP (Fase 2 / Child SA) y Crypto Map con PFS
+crypto ipsec transform-set TS_AES256_SHA256 esp-aes 256 esp-sha256-hmac
+ mode tunnel
+!
+ip access-list extended ACL_VPN_TRAFICO
+ permit ip 10.10.1.0 0.0.0.255 10.20.1.0 0.0.0.255
+!
+crypto map CMAP_WAN 10 ipsec-isakmp
+ set peer 203.0.113.2
+ set transform-set TS_AES256_SHA256
+ set ikev2-profile PROF_ASA_HQ
+ set pfs group14
+ match address ACL_VPN_TRAFICO
+!
+interface GigabitEthernet0/0
+ crypto map CMAP_WAN
 ```
+
+Para confirmar que ambas fases levantaron y que los paquetes se cifran (`#pkts encaps` / `#pkts decaps` incrementándose):
+
+```text
+R1# show crypto ikev2 sa detailed
+ IPv4 Crypto IKEv2  SA
+Tunnel-id Local                 Remote                fvrf/ivrf            Status
+1         203.0.113.1/500       203.0.113.2/500       none/none            READY
+      Encr: AES-CBC, keysize: 256, PRF: SHA256, Hash: SHA256, DH Grp:14, Auth sign: PSK
+
+R1# show crypto ipsec sa interface GigabitEthernet0/0 | include pkts encaps|pkts decaps|Status
+    #pkts encaps: 42, #pkts encrypt: 42, #pkts digest: 42
+    #pkts decaps: 42, #pkts decrypt: 42, #pkts verify: 42
+```
+
+En un despliegue con **PKI X.509**, cada dispositivo verifica la cadena de confianza hasta la CA raíz y comprueba la vigencia/revocación del certificado del peer mediante **CRL** (lista periódica de números de serie revocados) u **OCSP** (consulta en tiempo real), resolviendo el problema de rotación de claves en redes de decenas de sedes.
 
 ## Errores comunes
 
-- En interoperabilidad **Cisco ASA <-> Cisco IOS <-> FortiGate**, olvidar comprobar que el **lifetime (segundos/KB)**, **DH group (PFS)** y **proxy IDs (ACL crypto map)** coincidan.
-- En licencias de evaluación de FortiOS KVM o IOS antiguos sin módulo crypto completo, verificar algoritmos disponibles con `?` antes de asumir que `aes-gcm` está activo.
+- **Incompatibilidad de Proxy IDs (Traffic Selectors) entre Cisco IOS, ASAv y FortiGate:** si un extremo declara `10.10.1.0/24 <-> 10.20.1.0/24` y el otro usa `0.0.0.0/0` (típico en interfaces VTI frente a Crypto Map sin selector específico), `IKE_AUTH` fallará con `TS_UNACCEPTABLE`.
+- **Habilitar PFS en un extremo (`set pfs group14`) y omitirlo en el otro:** la Child SA será rechazada durante el intercambio `IKE_AUTH` o durante el rekey de Fase 2.
+- **No eximir el tráfico VPN del NAT Overload de salida:** si el router o firewall aplica PAT sobre los paquetes dirigidos a la subred remota antes de evaluarlos contra la ACL del `crypto map`, el tráfico nunca coincidirá con el selector VPN y saldrá sin cifrar hacia Internet.
+- **Olvidar abrir UDP 500, UDP 4500 y protocolo IP 50 (ESP)** en la ACL perimetral WAN del router o firewall.
 
 ## Checklist antes de avanzar
 
-- [ ] Explicar por qué IKEv2 supera a IKEv1 en robustez y latencia de arranque.
-- [ ] Distinguir PFS, AEAD (AES-GCM) y rol de CRL/OCSP en PKI.
-- [ ] Construir un túnel entre **Cisco ASAv y Cisco IOS (`vios-l3`)** en GNS3.
+- [ ] Seleccionar algoritmos vigentes (AES-GCM/AES-CBC, SHA-256+, DH14/ECDH) descartando DES, 3DES, MD5 y DH1/2/5.
+- [ ] Explicar los 4 mensajes de IKEv2 (`IKE_SA_INIT` + `IKE_AUTH`), NAT-T y el rol de PFS.
+- [ ] Diferenciar verificación de revocación por CRL frente a OCSP en despliegues PKI.
+- [ ] Diagnosticar túneles VPN verificando `show crypto ikev2 sa detailed` y los contadores `encaps/decaps` en `show crypto ipsec sa`.

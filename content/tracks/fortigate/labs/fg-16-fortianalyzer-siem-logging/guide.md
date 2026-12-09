@@ -28,3 +28,14 @@ Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador aut
 - **FGT1**: `show log fortianalyzer setting` *(45 pts)*
 - **FGT1**: `show firewall policy` *(25 pts)*
 - **FAZ1**: `show system interface port1` *(30 pts)*
+
+## Preguntas de repaso
+
+- **¿Qué protocolo y puerto emplea FortiGate para transmitir logs cifrados hacia FortiAnalyzer?**
+  Utiliza OFTP (*Optimized Fabric Transfer Protocol*) sobre TCP/514 con cifrado TLS/SSL para garantizar confidencialidad e integridad durante la ingesta de registros.
+- **¿Qué función cumple habilitar `set reliable enable` junto con el modo `realtime` en `config log fortianalyzer setting`?**
+  El modo `realtime` envía cada evento conforme se genera, mientras que `reliable enable` exige confirmación TCP/OFTP de FortiAnalyzer antes de descartar el registro del búfer local, evitando pérdida de logs ante microcortes de red.
+- **¿Por qué es necesario configurar `set logtraffic all` en las políticas de firewall si se desea visibilidad SIEM completa?**
+  Por defecto muchas políticas operan con `logtraffic utm` (solo registran incidentes de perfiles de seguridad); `logtraffic all` garantiza que todas las sesiones permitidas o denegadas se envíen a FortiAnalyzer para correlación y análisis forense.
+- **¿Qué información valida el comando `execute log fortianalyzer test-connectivity`?**
+  Comprueba el alcance IP hacia `FAZ1`, la negociación del certificado OFTP, el estado de autorización del FortiGate en el ADOM de FortiAnalyzer y los contadores de logs pendientes o enviados.

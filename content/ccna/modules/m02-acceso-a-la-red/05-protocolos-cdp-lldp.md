@@ -44,79 +44,91 @@ quiz:
 
 ## Para qué sirve este tema
 
-Cuando un ingeniero de redes llega a una empresa nueva o atiende un incidente de caída de red, rara vez cuenta con diagramas topológicos actualizados. Los **protocolos de descubrimiento de vecinos de Capa 2** son la herramienta fundamental para descubrir la infraestructura conectada equipo por equipo.
+Al heredar una red empresarial sin planos actualizados o investigar un enlace caído en un armario de cableado, el ingeniero necesita descubrir con certeza qué dispositivo está conectado al otro extremo de cada cable. Los protocolos de descubrimiento de Capa 2 (**CDP** y **LLDP**) permiten mapear la topología puerto a puerto, conocer el modelo de hardware, versión de sistema operativo, dirección IP de administración y detectar errores de VLAN nativa o cableado cruzado sin depender de Capa 3 ni de conectividad IP previa.
 
-Permiten identificar qué switch está conectado al puerto Gi0/0 de nuestro router, qué puerto remoto se utilizó, qué modelo de hardware es, qué versión de software ejecuta y cuál es su dirección IP de administración, todo sin necesidad de consultar documentación previa.
+## Comparativa técnica: CDP frente a LLDP
 
-## Comparativa: CDP vs LLDP
+Ambos protocolos envían periódicamente anuncios multicast no enrutables en Capa 2 (`01:00:0c:cc:cc:cc` en CDP y `01:80:c2:00:00:0e` en LLDP), por lo que solo descubren vecinos conectados directamente en el mismo enlace:
 
 | Característica | CDP (Cisco Discovery Protocol) | LLDP (Link Layer Discovery Protocol) |
-|---|---|---|
-| Estatus | Propietario de Cisco | Estándar abierto IEEE 802.1AB |
-| Estado por defecto | Habilitado globalmente en equipos Cisco | Generalmente deshabilitado en Cisco |
-| Temporizadores por defecto | Hello: 60 seg / Holdtime: 180 seg | Hello: 30 seg / Holdtime: 120 seg |
-| Información provista | Hostname, IPs, plataforma, capacidades, puerto remoto, VTP domain, Native VLAN | Chasis ID, Port ID, capacidades, nombre del sistema, descripción de puerto |
-| Extensiones | Integración con teléfonos IP de Cisco | LLDP-MED (Media Endpoint Discovery para VoIP/PoE) |
+| :--- | :--- | :--- |
+| **Estándar** | Propietario de Cisco | Estándar abierto IEEE 802.1AB |
+| **Estado predeterminado en IOS** | Habilitado globalmente y por interfaz | Deshabilitado por defecto |
+| **Temporizador Hello / Holdtime** | `60 s` / `180 s` | `30 s` / `120 s` (TTL) |
+| **Datos intercambiados (TLVs)** | Device ID, plataforma, versión IOS, IPs, puerto remoto, Native VLAN, dominio VTP, dúplex | Chassis ID, Port ID, System Name, capacidades, dirección de gestión, descripción |
+| **Soporte VoIP y PoE** | Negociación nativa de Voice VLAN y PoE con teléfonos Cisco | Extensión **LLDP-MED** para teléfonos IP y PD multi-fabricante |
 
-## Configuración y Control
+## Configuración granular y endurecimiento de seguridad
 
-### Configuración de CDP
+Dado que CDP y LLDP difunden en texto claro información sensible de reconocimiento (modelo exacto, versión de IOS vulnerable, IP de gestión y VLAN nativa), las guías de *hardening* recomiendan **deshabilitarlos en interfaces orientadas a usuarios finales, puertos hacia Internet (WAN) y redes no confiables**, manteniéndolos únicamente en enlaces internos entre equipos de infraestructura o puertos con teléfonos VoIP.
 
 ```text
-! Habilitar o deshabilitar globalmente
-Router(config)# cdp run
-Router(config)# no cdp run
+! Control global y por interfaz de CDP
+SW1(config)# cdp run
+SW1(config)# interface GigabitEthernet0/1
+SW1(config-if)# description Enlace WAN hacia ISP
+SW1(config-if)# no cdp enable
 
-! Deshabilitar en un puerto específico (ej. puerto hacia Internet o PC de usuario)
-Router(config)# interface GigabitEthernet0/1
-Router(config-if)# no cdp enable
+! Habilitar LLDP globalmente y controlar transmisión/recepción por puerto
+SW1(config)# lldp run
+SW1(config)# interface GigabitEthernet0/2
+SW1(config-if)# description Trunk hacia switch multi-vendor
+SW1(config-if)# lldp transmit
+SW1(config-if)# lldp receive
+
+! Desactivar ambos en puertos de acceso hacia PCs sin teléfono
+SW1(config)# interface range GigabitEthernet0/10 - 24
+SW1(config-if-range)# no cdp enable
+SW1(config-if-range)# no lldp transmit
+SW1(config-if-range)# no lldp receive
 ```
 
-### Configuración de LLDP
+Observa la granularidad de LLDP: mediante `lldp transmit` y `lldp receive` puedes permitir únicamente recibir información o únicamente enviarla, mientras que en Cisco IOS el comando global `no cdp run` desactiva el proceso por completo en todo el dispositivo.
+
+## Diagnóstico de vecinos y verificación CLI
+
+El comando resumido permite construir rápidamente el mapa físico de conexiones, mientras que la vista detallada extrae la IP de administración del vecino para conectarse por SSH:
 
 ```text
-! Habilitar LLDP globalmente
-Switch(config)# lldp run
-
-! Control granular por interfaz
-Switch(config)# interface GigabitEthernet0/0
-Switch(config-if)# lldp transmit
-Switch(config-if)# lldp receive
-```
-
-## Interpretación de Comandos de Diagnóstico
-
-### Salida de `show cdp neighbors`
-
-```text
+R1# show cdp neighbors
 Capability Codes: R - Router, T - Trans Bridge, B - Source Route Bridge
                   S - Switch, H - Host, I - IGMP, r - Repeater, P - Phone
 
 Device ID        Local Intrfce     Holdtme    Capability  Platform  Port ID
-SW1.cisco.com    Gig 0/0           142              S I   WS-C2960- Gig 0/1
-R2               Gig 0/1           165            R S I   C1100-8P  Gig 0/0
+SW1.corp.local   Gig 0/0           142              S I   WS-C2960- Gig 0/1
+R2.corp.local    Gig 0/1           165            R S I   ISR4321   Gig 0/0/0
+
+R1# show cdp neighbors detail
+-------------------------
+Device ID: SW1.corp.local
+Entry address(es):
+  IP address: 10.10.99.2
+Platform: cisco WS-C2960X-24PS-L,  Capabilities: Switch IGMP
+Interface: GigabitEthernet0/0,  Port ID (outgoing port): GigabitEthernet0/1
+Holdtime : 142 sec
+Version : Cisco IOS Software, C2960X Software (C2960X-UNIVERSALK9-M), Version 15.2(7)E
+
+R1# show lldp neighbors detail
+R1# show cdp interface GigabitEthernet0/0
 ```
 
-- **Device ID**: Nombre del equipo vecino.
-- **Local Intrfce**: El puerto de *nuestro* equipo donde está conectado el cable.
-- **Capability**: `R` (Router), `S` (Switch).
-- **Platform**: Modelo del equipo de Cisco.
-- **Port ID**: El puerto del *equipo vecino* donde se insertó el cable.
-
-Para obtener la dirección IP del vecino:
-```text
-Router# show cdp neighbors detail
-```
+Interpretación clave:
+- **Local Intrfce** indica el puerto en tu equipo local (`Gig 0/0`).
+- **Port ID** indica el puerto exacto en el equipo vecino (`Gig 0/1`).
+- **Holdtme** es la cuenta regresiva en segundos antes de expirar la entrada si dejan de llegar anuncios.
+- **Native VLAN mismatch / Duplex mismatch**: CDP emite mensajes *syslog* automáticos si los extremos de un mismo enlace tienen configurada distinta VLAN nativa o distinto modo dúplex, convirtiéndose en un detector temprano de fallas L1/L2.
 
 ## Errores comunes
 
-- **Esperar ver vecinos detrás de un switch no administrable**: CDP y LLDP no son enrutables ni cruzan bridges que descarten tramas de multicast de capa 2 (`01:00:0c:cc:cc:cc` para CDP y `01:80:c2:00:00:0e` para LLDP).
-- **Olvidar encender la interfaz**: Si la interfaz física está en `down`, no emitirá ni recibirá tramas de descubrimiento.
-- **Dejar CDP activo hacia proveedores de Internet (WAN)**: Anuncia tu infraestructura al proveedor innecesariamente.
+- **Esperar descubrir vecinos detrás de un router o hub/switch no administrable filtrado**: Ni CDP ni LLDP atraviesan saltos de Capa 3, y ciertos switches no administrables descartan tramas multicast reservadas `01:80:c2:00:00:0e`.
+- **Olvidar `lldp run` antes de buscar vecinos LLDP**: A diferencia de CDP, LLDP viene apagado de fábrica en la mayoría de plataformas IOS y debe iniciarse globalmente.
+- **Confundir `Local Intrfce` con `Port ID` al documentar**: Invertir ambas columnas genera diagramas erróneos cuando los puertos de parcheo no son simétricos.
+- **Dejar CDP activo hacia el router del proveedor WAN**: Expone gratuitamente tu versión de IOS, IPs internas y arquitectura ante redes externas.
 
 ## Checklist antes de avanzar
 
-- [ ] Sé cómo interpretar las columnas de `show cdp neighbors` y `show lldp neighbors`.
-- [ ] Conozco el comando `show cdp neighbors detail` para obtener direcciones IP de gestión.
-- [ ] Sé habilitar y deshabilitar CDP y LLDP de forma global y por interfaz.
-- [ ] Comprendo el concepto de LLDP-MED para aprovisionamiento de teléfonos VoIP y PoE.
+- [ ] Diferencio CDP (propietario, activo por defecto, 60/180s) frente a LLDP (IEEE 802.1AB, 30/120s).
+- [ ] Sé habilitar y restringir ambos protocolos de forma global y por interfaz (`no cdp enable`, `lldp transmit/receive`).
+- [ ] Interpreto todas las columnas de `show cdp neighbors` y `show lldp neighbors`.
+- [ ] Obtengo IPs de gestión y versión de software con `show cdp neighbors detail` y `show lldp neighbors detail`.
+- [ ] Comprendo el rol de CDP y LLDP-MED en la asignación automática de Voice VLAN y potencia PoE.

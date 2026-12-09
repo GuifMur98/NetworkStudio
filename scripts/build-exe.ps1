@@ -21,18 +21,26 @@ New-Item -ItemType Directory -Force -Path "$StagingDir\standalone" | Out-Null
 New-Item -ItemType Directory -Force -Path "$StagingDir\content" | Out-Null
 New-Item -ItemType Directory -Force -Path "$StagingDir\node-runtime" | Out-Null
 
+function Invoke-Robocopy {
+  param([string[]]$ArgsList)
+  & robocopy @ArgsList | Out-Null
+  if ($LASTEXITCODE -ge 8) {
+    throw "robocopy fallo con codigo $LASTEXITCODE ($($ArgsList[0]) -> $($ArgsList[1]))."
+  }
+}
+
 # Copiar standalone + static + public sin arrastrar .env*, OVA-GNS3 ni data/content duplicados
 $StandaloneSrc = Join-Path $RootDir ".next\standalone"
-robocopy $StandaloneSrc "$StagingDir\standalone" /E /XD "$StandaloneSrc\data" "$StandaloneSrc\content" "$StandaloneSrc\desktop" "$StandaloneSrc\dist" "$StandaloneSrc\tools" "$StandaloneSrc\.git" "$StandaloneSrc\.next-dev" "$StandaloneSrc\public\OVA-GNS3" /XF ".env" ".env.local" ".env.*.local" "*.ova" "*.ovf" "*.vmdk" "*.qcow2" | Out-Null
+Invoke-Robocopy @($StandaloneSrc, "$StagingDir\standalone", "/E", "/XD", "$StandaloneSrc\data", "$StandaloneSrc\content", "$StandaloneSrc\desktop", "$StandaloneSrc\dist", "$StandaloneSrc\tools", "$StandaloneSrc\.git", "$StandaloneSrc\.next-dev", "$StandaloneSrc\public\OVA-GNS3", "/XF", ".env", ".env.local", ".env.*.local", "*.ova", "*.ovf", "*.vmdk", "*.qcow2")
 Remove-Item -Path "$StagingDir\standalone\.env*" -Force -ErrorAction SilentlyContinue
 Remove-Item -Recurse -Force "$StagingDir\standalone\public\OVA-GNS3" -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path "$StagingDir\standalone\.next\static" | Out-Null
-robocopy "$RootDir\.next\static" "$StagingDir\standalone\.next\static" /E | Out-Null
+Invoke-Robocopy @("$RootDir\.next\static", "$StagingDir\standalone\.next\static", "/E")
 if (Test-Path "$RootDir\public") {
   New-Item -ItemType Directory -Force -Path "$StagingDir\standalone\public" | Out-Null
-  robocopy "$RootDir\public" "$StagingDir\standalone\public" /E /XD "$RootDir\public\OVA-GNS3" /XF "*.ova" "*.ovf" "*.vmdk" "*.qcow2" | Out-Null
+  Invoke-Robocopy @("$RootDir\public", "$StagingDir\standalone\public", "/E", "/XD", "$RootDir\public\OVA-GNS3", "/XF", "*.ova", "*.ovf", "*.vmdk", "*.qcow2")
 }
-robocopy "$RootDir\content" "$StagingDir\content" /E | Out-Null
+Invoke-Robocopy @("$RootDir\content", "$StagingDir\content", "/E")
 
 $NodeExe = (Get-Command node).Source
 Copy-Item -Force $NodeExe "$StagingDir\node-runtime\node.exe"

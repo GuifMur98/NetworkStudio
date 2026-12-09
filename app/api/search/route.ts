@@ -16,7 +16,7 @@ export async function GET() {
     { title: "Asistente de Instalación (/setup) y Descarga GNS3 VM (.ova)", href: "/setup", kind: "tool", badge: "Setup" },
     { title: "Configuración en UI (/settings) y Actualizaciones", href: "/settings", kind: "tool", badge: "Sistema" },
     { title: "Sandbox Visual Libre en GNS3", href: "/sandbox", kind: "tool", badge: "GNS3" },
-    { title: "Simuladores de Examen (210 Preguntas: CCNA, CCNP, FortiGate, Security, Linux)", href: "/exam/ccna", kind: "tool", badge: "Examen" },
+    { title: "Simuladores de Examen (370 Preguntas: CCNA, CCNP, FortiGate, Security, Linux, Kali)", href: "/exam/ccna", kind: "tool", badge: "Examen" },
     { title: "8 Calculadoras IPv4/IPv6/VLSM/Wildcard", href: "/calculators", kind: "tool", badge: "IP" },
     { title: "Entrenador Infinito de Subneteo IPv4", href: "/practice/subnetting", kind: "tool", badge: "Práctica" },
     { title: "Tutor Técnico IA (Ollama / Gemini / Local)", href: "/assistant", kind: "tool", badge: "IA" },
@@ -34,7 +34,7 @@ export async function GET() {
     }
   }
 
-  for (const lab of getAllLabs()) {
+  for (const lab of getAllLabs(false)) {
     items.push({
       title: lab.title,
       href: `/ccna/labs/${lab.slug}`,
@@ -43,7 +43,7 @@ export async function GET() {
     });
   }
 
-  for (const track of getAllTracks()) {
+  for (const track of getAllTracks(false)) {
     for (const mod of track.modules) {
       for (const l of mod.lessons || []) {
         items.push({

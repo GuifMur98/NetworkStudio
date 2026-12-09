@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import net from "node:net";
 import { getGNS3Client, GNS3Node, GNS3Template } from "@/lib/gns3-client";
 import { getLab, Lab, LabDevice, LabLink } from "@/lib/content";
 import { getDb } from "@/lib/db";
 import { getGns3HostMeta } from "@/lib/settings";
 import { mapNodePortsWithLinks } from "@/lib/gns3-catalog";
+import { cidrToMask } from "@/lib/subnet-utils";
+import { sendTelnetCliLines } from "@/lib/gns3-telnet";
 
 export const dynamic = "force-dynamic";
 
@@ -140,11 +141,6 @@ function mapLinksOutput(links: any[], nodes: GNS3Node[]) {
     .filter(Boolean);
 }
 
-function cidrToMask(prefixLen: number): string {
-  const mask = prefixLen === 0 ? 0 : (~0 << (32 - prefixLen)) >>> 0;
-  return [(mask >>> 24) & 255, (mask >>> 16) & 255, (mask >>> 8) & 255, mask & 255].join(".");
-}
-
 function parseIpAndMask(rawIp: string): { ip: string; mask: string; isV6: boolean } | null {
   const cleaned = rawIp.trim().split(" ")[0];
   if (!cleaned) return null;
@@ -158,78 +154,6 @@ function parseIpAndMask(rawIp: string): { ip: string; mask: string; isV6: boolea
     return { ip, mask: cidrToMask(prefix), isV6: false };
   }
   return { ip: cleaned, mask: "255.255.255.0", isV6: false };
-}
-
-function stripTelnetIac(data: Buffer): string {
-  const out: number[] = [];
-  let i = 0;
-  while (i < data.length) {
-    if (data[i] === 0xff && i + 1 < data.length) {
-      const cmd = data[i + 1];
-      if (cmd >= 251 && cmd <= 254) i += 3;
-      else if (cmd === 250) {
-        i += 2;
-        while (i < data.length - 1 && !(data[i] === 0xff && data[i + 1] === 240)) i++;
-        i += 2;
-      } else i += 2;
-    } else {
-      out.push(data[i]);
-      i++;
-    }
-  }
-  return Buffer.from(out).toString("utf8");
-}
-
-async function sendCliLines(
-  host: string,
-  port: number,
-  lines: string[],
-  credentials?: { enable?: string }
-): Promise<{ ok: boolean; log: string }> {
-  return new Promise((resolve) => {
-    const socket = new net.Socket();
-    let buffer = "";
-    let finished = false;
-
-    const finish = (ok: boolean) => {
-      if (finished) return;
-      finished = true;
-      try {
-        socket.destroy();
-      } catch {}
-      resolve({ ok, log: buffer.slice(-500) });
-    };
-
-    const timer = setTimeout(() => finish(false), 16000);
-    socket.on("error", () => {
-      clearTimeout(timer);
-      finish(false);
-    });
-    socket.on("data", (d) => {
-      buffer += stripTelnetIac(d);
-    });
-
-    socket.connect(port, host, async () => {
-      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-      socket.write("\r\n");
-      await wait(700);
-      if (buffer.includes("[yes/no]")) {
-        socket.write("no\r\n");
-        await wait(1200);
-      }
-      if (/Password:/i.test(buffer.slice(-80)) && credentials?.enable) {
-        socket.write(`${credentials.enable}\r\n`);
-        await wait(350);
-      }
-      for (const line of lines) {
-        socket.write(`${line}\r\n`);
-        await wait(140);
-      }
-      await wait(400);
-      clearTimeout(timer);
-      finish(true);
-    });
-  });
 }
 
 async function applyBaseLabConfigs(hostname: string, lab: Lab, nodes: GNS3Node[]) {
@@ -310,7 +234,12 @@ async function applyBaseLabConfigs(hostname: string, lab: Lab, nodes: GNS3Node[]
           }
         });
         lines.push("end");
-      } else if (dev.template.toLowerCase().includes("linux") || dev.template.toLowerCase().includes("noble")) {
+      } else if (
+        dev.template.toLowerCase().includes("linux") ||
+        dev.template.toLowerCase().includes("noble") ||
+        dev.template.toLowerCase().includes("ubuntu") ||
+        dev.template.toLowerCase().includes("kali")
+      ) {
         for (const a of devAddrs) {
           if (!a.interface || a.interface.toLowerCase().includes("dhcp")) continue;
           const cleaned = a.ip.trim().split(" ")[0];
@@ -326,7 +255,7 @@ async function applyBaseLabConfigs(hostname: string, lab: Lab, nodes: GNS3Node[]
     }
 
     if (lines.length === 0) continue;
-    const res = await sendCliLines(hostname, node.console, lines, lab.credentials);
+    const res = await sendTelnetCliLines(hostname, node.console, lines, lab.credentials);
     results.push({ device: dev.name, ok: res.ok, linesCount: lines.length });
   }
 

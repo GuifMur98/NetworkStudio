@@ -290,7 +290,7 @@ export function AppShell({
     if (pathname.startsWith("/catalog")) return "Catálogo de Certificaciones";
     if (pathname.startsWith("/calculators")) return "Suite de 8 Calculadoras IP";
     if (pathname.startsWith("/practice/subnetting")) return "Entrenador de Subneteo IPv4";
-    if (pathname.startsWith("/exam")) return "Simulador Multi-Certificación (250P)";
+    if (pathname.startsWith("/exam")) return "Simulador Multi-Certificación (370P)";
     if (pathname.startsWith("/assistant")) return "Asistente Técnico IA";
     if (pathname.startsWith("/sandbox")) return "GNS3 Studio · Sandbox Libre";
     if (pathname.startsWith("/progress")) return "Analíticas y Progreso";
@@ -329,17 +329,17 @@ export function AppShell({
               />
             </div>
             <div
-              className={`overflow-hidden whitespace-nowrap transition-[opacity,max-width,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              className={`overflow-hidden whitespace-nowrap transition-[opacity,transform] duration-200 ease-[var(--ease-out)] ${
                 isCompact
-                  ? "max-w-0 opacity-0 -translate-x-2 pointer-events-none"
-                  : "max-w-[180px] opacity-100 translate-x-0"
+                  ? "w-0 opacity-0 -translate-x-2 pointer-events-none"
+                  : "opacity-100 translate-x-0"
               }`}
             >
               <div className="font-display text-sm font-extrabold tracking-tight text-white">
                 Network<span className="text-signal">Studio</span>
               </div>
               <div className="font-mono text-[10px] tracking-wider text-slate-500">
-                v1.0.5 · NOC STUDIO
+                v1.1.0 · NOC STUDIO
               </div>
             </div>
           </Link>
@@ -462,8 +462,8 @@ export function AppShell({
                 </div>
                 <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-signal-dim to-signal transition-all duration-500"
-                    style={{ width: `${pct}%` }}
+                    className="h-full w-full origin-left rounded-full bg-gradient-to-r from-signal-dim to-signal transition-transform duration-300 ease-[var(--ease-out)]"
+                    style={{ transform: `scaleX(${Math.max(0, Math.min(1, pct / 100))})` }}
                   />
                 </div>
               </Link>
@@ -554,7 +554,7 @@ export function AppShell({
     <div className="flex min-h-screen bg-ink-950 text-slate-100">
       {/* Desktop Persistent Sidebar */}
       <aside
-        className={`hidden lg:flex relative shrink-0 border-r border-slate-800/80 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width] sticky top-0 h-screen z-40 overflow-visible ${
+        className={`hidden lg:flex relative shrink-0 border-r border-slate-800/80 transition-[width] duration-200 ease-[var(--ease-out)] sticky top-0 h-screen z-40 overflow-visible ${
           collapsed ? "w-[74px]" : "w-[264px]"
         }`}
       >
@@ -562,7 +562,7 @@ export function AppShell({
         <button
           type="button"
           onClick={toggleCollapse}
-          className="hidden lg:flex absolute top-[14px] -right-3.5 z-50 h-7 w-7 items-center justify-center rounded-full border border-slate-700/90 bg-[#0b1220] text-slate-300 shadow-lg hover:border-signal hover:text-signal hover:scale-105 active:scale-95 transition-all duration-200"
+          className="noc-hover-scale hidden lg:flex absolute top-[14px] -right-3.5 z-50 h-7 w-7 items-center justify-center rounded-full border border-slate-700/90 bg-[#0b1220] text-slate-300 shadow-lg hover:border-signal hover:text-signal active:scale-95 transition-[transform,border-color,color] duration-150 ease-[var(--ease-out)]"
           title={collapsed ? "Expandir barra lateral" : "Contraer barra lateral"}
           aria-label={collapsed ? "Expandir barra lateral" : "Contraer barra lateral"}
         >
@@ -692,7 +692,7 @@ export function AppShell({
         )}
 
         {/* Page Viewport */}
-        <main className="flex-1">{children}</main>
+        <main className="flex-1 min-w-0 w-full">{children}</main>
 
         {/* Minimal NOC Footer (oculto en vistas IDE 100vh como /sandbox y /assistant) */}
         {!pathname.startsWith("/sandbox") && !pathname.startsWith("/assistant") && (

@@ -44,51 +44,73 @@ quiz:
 ---
 ## Para qué sirve este tema
 
-Todo ingeniero NOC necesita leer lo que realmente circula por el cable cuando el ping falla. Comprender la interacción entre **ARP (Capa 2/3)**, **ICMP (diagnóstico IP)** y **capturas PCAP** permite identificar en segundos si un fallo se debe a una máscara incorrecta, ausencia de puerta de enlace, bloqueo por ACL o bucle L3.
+Todo ingeniero de operaciones (NOC) necesita leer lo que realmente circula por el cable cuando falla la conectividad. Comprender la interacción paso a paso entre **ARP (Capa 2/3)**, **ICMP (diagnóstico de Capa 3)** y el **análisis de capturas PCAP/Wireshark** permite determinar en segundos si un incidente responde a una máscara mal configurada, ausencia de *default gateway*, bloqueo explícito por ACL, conflicto de IP o falta de ruta de retorno.
 
-## 1. Flujo Completo de Resolución ARP y Proxy ARP
+## Flujo de resolución ARP y Proxy ARP
 
-Antes de transmitir un paquete IPv4 sobre Ethernet, el emisor verifica su tabla ARP local:
+Antes de encapsular un paquete IPv4 en una trama Ethernet, el emisor evalúa su propia dirección IP y máscara de subred para decidir qué dirección MAC necesita resolver en su caché ARP local:
 
-| Escenario | Destino IP del Paquete | Consulta ARP Emitida | Respuesta Esperada |
+| Escenario | Destino IP del paquete | Pregunta ARP emitida | Respuesta esperada |
 | :--- | :--- | :--- | :--- |
-| Misma subred | `192.168.10.20` | Who has `192.168.10.20`? | Unicast ARP Reply de `.20` |
-| Red remota (con gateway) | `10.50.0.10` | Who has `192.168.10.1` (GW)? | MAC del router local |
-| Red remota (sin gateway, Cisco) | `10.50.0.10` | Who has `10.50.0.10`? | Router responde con su MAC si `ip proxy-arp` activo |
+| **Misma subred** | `192.168.10.20` | Broadcast: ¿Quién tiene `192.168.10.20`? | **ARP Reply Unicast** desde `.20` con su MAC |
+| **Red remota (con gateway)** | `10.50.0.10` | Broadcast: ¿Quién tiene `192.168.10.1` (GW)? | **ARP Reply Unicast** del router con la MAC de su interfaz LAN |
+| **Red remota (sin gateway, Proxy ARP)** | `10.50.0.10` | Broadcast: ¿Quién tiene `10.50.0.10`? | El router responde con su propia MAC si `ip proxy-arp` está activo |
 
-```cisco
+1. **ARP Request**: Se envía con MAC destino `FF:FF:FF:FF:FF:FF` (broadcast Capa 2) para alcanzar a todos los hosts de la VLAN.
+2. **ARP Reply**: Únicamente el dueño de la IP consultada responde por **unicast** hacia la MAC del solicitante, permitiendo que ambos actualicen su caché temporal.
+3. **Gratuitous ARP (GARP)**: Un host anuncia su propia IP como origen y destino al levantar una interfaz para detectar conflictos de IP duplicada o actualizar tablas MAC tras un failover (como HSRP/VRRP). En IPv6, todo este proceso desaparece y es reemplazado por **ICMPv6 Neighbor Discovery (NS/NA)** sobre multicast `ff02::1:ff00:0/104`.
+
+```text
 R1# show ip arp
+Protocol  Address          Age (min)  Hardware Addr   Type   Interface
+Internet  192.168.10.1            -   0050.56aa.0001  ARPA   GigabitEthernet0/0
+Internet  192.168.10.10           4   0050.56aa.0010  ARPA   GigabitEthernet0/0
+
 R1# clear arp-cache
 R1(config-if)# no ip proxy-arp
 ```
 
-## 2. Mensajes ICMP Clave para Troubleshooting
+## Mensajes ICMP esenciales para diagnóstico
 
-- **Echo Request (Type 8) / Echo Reply (Type 0):** verificación básica bidireccional (`ping`). Si llega Request y no vuelve Reply, revisar ruta de retorno o firewall stateful.
-- **Destination Unreachable (Type 3):** Code 0 (Network unreachable — falta ruta), Code 1 (Host unreachable — falló ARP en último salto), Code 13 (Administratively prohibited — filtrado explícito por ACL).
-- **Time Exceeded (Type 11):** base de `traceroute` o indicador de bucle de enrutamiento (routing loop).
+**ICMP (Internet Control Message Protocol)** transporta control y diagnóstico sobre IP (protocolo `1`). Saber interpretar el tipo y código exacto en `ping`, `traceroute` o Wireshark ahorra horas de pruebas a ciegas:
+
+- **Echo Request (Type 8) y Echo Reply (Type 0)**: Base de `ping`. Si la captura muestra que el `Echo Request` llega al destino pero nunca vuelve el `Echo Reply`, el problema suele ser ausencia de ruta de retorno en el extremo remoto o un firewall local/estatal bloqueando tráfico entrante.
+- **Destination Unreachable (Type 3)**:
+  - **Code 0 (Network Unreachable)**: Un router intermedio carece de ruta hacia la red destino.
+  - **Code 1 (Host Unreachable)**: El último router conoce la subred pero no recibe respuesta ARP del host final (equipo apagado o desconectado).
+  - **Code 3 (Port Unreachable)**: El host alcanzó el paquete pero el servicio UDP destino no escucha en ese puerto (usado por `traceroute` en Linux/Cisco al finalizar).
+  - **Code 13 (Administratively Prohibited)**: Una ACL o firewall bloqueó el tráfico de forma explícita.
+- **Time Exceeded (Type 11)**: Generado cuando un router decrementa el **TTL (Time to Live)** a `0`. Es la base de `traceroute` y también el síntoma clásico de un bucle de enrutamiento L3.
+- **Redirect (Type 5)**: Un router informa al host que existe un gateway mejor en el mismo segmento LAN.
 
 ```text
 PC1 (TTL=1) ---> [R1] --(TTL=0, descarta)--> ICMP Type 11 Time Exceeded hacia PC1
 PC1 (TTL=2) ---> [R1] ---> [R2] --(TTL=0)--> ICMP Type 11 Time Exceeded hacia PC1
+PC1 (TTL=3) ---> [R1] ---> [R2] ---> [Server] --> ICMP Type 3 Code 3 / Echo Reply
 ```
 
-## 3. Lectura de Tramas en Wireshark y Capturas PCAP
+## Análisis de tramas en Wireshark y capturas PCAP
 
-En **NetworkStudio**, haciendo **clic derecho sobre cualquier enlace** del diagrama GNS3 puedes iniciar una captura en vivo o descargar el `.pcap`:
+En **NetworkStudio**, haciendo **clic derecho sobre cualquier enlace** del laboratorio GNS3 puedes iniciar una captura en vivo o descargar el archivo `.pcap` para analizarlo con filtros de visualización precisos:
 
-1. Filtra por `arp` para detectar solicitudes sin respuesta o conflictos de IP duplicada (Gratuitous ARP).
-2. Filtra por `icmp` o `udp.port == 67 || udp.port == 68` (DHCP DORA) para verificar en qué paso exacto se corta el flujo.
-3. Revisa **MAC origen/destino** e **IP origen/destino** en paralelo: en tránsito L3 las MAC cambian en cada salto, mientras las IP permanecen invariables (salvo NAT).
+- `arp`: detecta solicitudes sin contestación, bucles ARP o alertas de IP duplicada (`Duplicate IP address detected`).
+- `icmp`: aísla únicamente paquetes de control y diagnóstico, distinguiendo entre timeouts silenciosos (sin respuesta) y rechazos activos (`Type 3`).
+- `udp.port == 67 || udp.port == 68`: inspecciona la secuencia completa **DHCP DORA** (Discover, Offer, Request, ACK) para comprobar si `ip helper-address` reenvía correctamente hacia otro segmento.
+- `tcp.flags.syn == 1 && tcp.flags.ack == 0`: localiza intentos de conexión TCP y retransmisiones `SYN` cuando un puerto está filtrado.
+
+Al examinar tramas que cruzan routers, verifica dos columnas en paralelo: las **direcciones IP** origen/destino permanecen constantes de extremo a extremo (salvo traducción NAT), mientras que las **direcciones MAC** origen/destino se reescriben en cada salto de Capa 3.
 
 ## Errores comunes
 
-- Creer que las MAC origen y destino se mantienen iguales de extremo a extremo al atravesar routers.
-- Olvidar que `clear arp-cache` en Cisco genera ARP Requests nuevos únicamente al cursarse tráfico nuevo.
-- Confundir `Destination Host Unreachable` (fallo ARP final) con `Request timed out` (descarte silencioso por firewall o falta de retorno).
+- **Creer que las direcciones MAC viajan intactas de extremo a extremo**: Cada router desencapsula la trama Ethernet entrante, consulta su tabla de rutas y crea una trama nueva con su MAC de salida y la MAC del *next-hop*.
+- **Confundir `Destination Host Unreachable` con `Request timed out`**: El primero confirma que un router envió ARP en la subred destino sin respuesta; el segundo indica ausencia de respuesta ICMP (firewall silencioso o ruta de retorno faltante).
+- **Dejar `ip proxy-arp` activo sin necesidad**: Enmascara errores de máscara o *default gateway* en los hosts y amplía el tamaño de la caché ARP del router.
+- **Olvidar que `clear arp-cache` no regenera entradas hasta que hay tráfico nuevo**: Al limpiar la caché en IOS, las IPs vuelven a resolverse bajo demanda cuando circula un nuevo paquete.
 
 ## Checklist antes de avanzar
 
-- [ ] Diferenciar cuándo ARP resuelve la IP del host final vs la IP del Default Gateway.
-- [ ] Interpretar `Time Exceeded`, `Code 1 Host Unreachable` y `Code 13 Administratively Prohibited`.
-- [ ] Capturar y descargar un `.pcap` desde el visor de topología de NetworkStudio.
+- [ ] Explico el flujo ARP Request (broadcast) y ARP Reply (unicast) para destinos locales y remotos.
+- [ ] Identifico el propósito de Gratuitous ARP y de Proxy ARP en Cisco IOS.
+- [ ] Interpreto los mensajes ICMP `Type 0/8`, `Type 3` (códigos 0, 1, 3 y 13) y `Type 11`.
+- [ ] Trazo cómo cambian las MACs salto a salto mientras las IPs se conservan en tránsito L3.
+- [ ] Aplico filtros Wireshark (`arp`, `icmp`, `udp.port == 67 || udp.port == 68`) sobre capturas PCAP.

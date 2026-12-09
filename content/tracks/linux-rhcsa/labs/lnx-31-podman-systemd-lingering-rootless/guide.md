@@ -23,3 +23,11 @@ Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador aut
 - **LNX-POD**: `loginctl show-user ubuntu | grep Linger` *(35 pts)*
 - **LNX-POD**: `ls ~/.config/systemd/user` *(35 pts)*
 - **LNX-POD**: `podman ps` *(30 pts)*
+
+## Preguntas de repaso
+1. **¿Por qué es obligatorio `loginctl enable-linger ubuntu` para contenedores rootless gestionados por `systemd --user`?**
+   - Sin *linger*, la instancia de `systemd --user` se detiene en cuanto el usuario cierra su sesión SSH; con `Linger=yes`, sus servicios de usuario arrancan en el boot y permanecen activos sin sesión abierta.
+2. **¿Por qué se mapea `-p 8090:80` en lugar de `-p 80:80` en modo rootless?**
+   - Los usuarios sin privilegios no pueden enlazar puertos privilegiados menores a `1024` (como TCP `80`) en el host salvo ajuste explícito de `net.ipv4.ip_unprivileged_port_start`.
+3. **¿Qué bandera permite ejecutar servicios de usuario en `systemctl` sin ser root?**
+   - La bandera `--user` (por ejemplo, `systemctl --user enable --now container-nginx-rootless.service`).

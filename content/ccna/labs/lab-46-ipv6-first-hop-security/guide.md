@@ -23,3 +23,12 @@
 Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador automático verificará:
 - **SW1**: `show ipv6 nd raguard policy` *(60 pts)*
 - **R1**: `show ipv6 interface brief` *(40 pts)*
+
+## Preguntas de repaso
+
+1. **¿Qué ataque de capa 2 en redes IPv6 mitiga RA Guard?**
+   *Evita que un host malicioso o mal configurado envíe mensajes *Router Advertisement* (RA) falsos para hacerse pasar por el gateway predeterminado, secuestrar tráfico por SLAAC o provocar denegación de servicio.*
+2. **¿Por qué se crean dos políticas distintas (`HOST-ROLE` y `ROUTER-ROLE`) en `SW1`?**
+   *La política con `device-role host` (aplicada en `Gi0/1` hacia `HOST1`) bloquea todo mensaje RA entrante, mientras que `device-role router` (aplicada en `Gi0/0` hacia `R1`) permite recibir los RA legítimos del router.*
+3. **¿Cómo complementa DHCPv6 Guard a RA Guard en IPv6 First-Hop Security?**
+   *Mientras RA Guard filtra anuncios de router ICMPv6 tipo 134, DHCPv6 Guard inspecciona mensajes DHCPv6 para impedir que servidores DHCPv6 no autorizados asignen direcciones o parámetros DNS falsos en puertos de usuario.*

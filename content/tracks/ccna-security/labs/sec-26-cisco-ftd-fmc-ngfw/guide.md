@@ -26,3 +26,11 @@
 Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador automático verificará:
 - **FTD1**: `show network` *(50 pts)*
 - **FTD1**: `show managers` *(50 pts)*
+
+## Preguntas de repaso
+1. **¿Qué puerto TCP utiliza el canal cifrado `sftunnel` entre un sensor FTD y el FMC?**
+   - TCP `8305` (túnel bidireccional TLS/IPsec de gestión, despliegue de políticas y envío de eventos).
+2. **¿Qué función cumple la clave de registro (`LabKey2026`) al ejecutar `configure manager add`?**
+   - Autentica mutuamente el sensor FTD y el FMC durante el emparejamiento inicial para evitar registros no autorizados.
+3. **¿Por qué no se deben configurar políticas de acceso directamente en el FTD si está gestionado por FMC?**
+   - El FMC actúa como fuente única de verdad y sobrescribirá cualquier configuración local al desplegar políticas desde el panel centralizado.

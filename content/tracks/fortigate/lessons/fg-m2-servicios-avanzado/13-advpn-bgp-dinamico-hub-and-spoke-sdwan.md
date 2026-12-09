@@ -42,39 +42,103 @@ quiz:
     answer: 0
     explain: "`set net-device disable` en el Hub y `exchange-interface-ip enable` optimizan escalabilidad BGP/ADVPN sobre interfaces overlay."
 ---
-## Del Full-Mesh Imposible al On-Demand Shortcut
-Configurar un mallado completo estático (`N*(N-1)/2` túneles IPSec) en 200 sucursales es inmanejable. Pero una red **Hub-and-Spoke** pura obliga a que el tráfico entre Sucursal A y Sucursal B viaje por el Data Center central (*hairpinning/tromboning*), sumando latencia y saturando el enlace del Hub. **ADVPN (Auto-Discovery VPN)** automatiza túneles directos **Spoke-a-Spoke** solo mientras exista tráfico entre ellas.
+## Para qué sirve este tema
 
-## Secuencia de Señalización ADVPN
-1. Cada Spoke mantiene un túnel IPSec Dialup permanente contra el Hub y una sesión **iBGP** sobre direcciones overlay (`10.255.0.x`).
-2. El Hub actúa como **BGP Route Reflector** anunciando los prefijos LAN de cada Spoke con el `next-hop` original del Spoke remoto (`next-hop-unchanged`).
-3. Cuando Spoke-1 envía paquetes hacia la LAN de Spoke-2, el primer paquete atraviesa al Hub; el Hub detecta que origen y destino tienen `auto-discovery-sender` habilitado y envía un mensaje IKE **Shortcut Offer** a Spoke-1.
-4. Spoke-1 y Spoke-2 intercambian sus IP públicas reales vía Hub y negocian un túnel IPSec directo `ADVPN-Shortcut` que desaparece al expirar su `idle-timeout`.
+Conectar cientos de sucursales mediante túneles IPsec estáticos en malla completa (*Full-Mesh*) requiere mantener `N*(N-1)/2` configuraciones separadas, volviendo inmanejable la operación ante cada nueva oficina o cambio de IP WAN. Por el contrario, una topología **Hub-and-Spoke** tradicional simplifica la gestión, pero obliga a que todo el tráfico entre Sucursal A y Sucursal B viaje hasta el Data Center central y regrese (*hairpinning / tromboning*), duplicando la latencia de voz/video y saturando el enlace del Hub. **ADVPN (Auto-Discovery VPN)** de Fortinet combina la simplicidad administrativa de Hub-and-Spoke con túneles **On-Demand Shortcut** dinámicos directos Spoke-a-Spoke creados automáticamente solo mientras existe tráfico activo.
 
-## Configuración Hub & Spoke (Fragmento Phase 1)
+## 1. Comparativa Topológica: Full-Mesh, Hub-and-Spoke y ADVPN
+
+Entender las compensaciones arquitectónicas entre las tres opciones de interconexión VPN es clave en diseño NSE7 Enterprise Firewall / SD-WAN:
+
+| Criterio de diseño | Full-Mesh Estático | Hub-and-Spoke Clásico | ADVPN + iBGP Route Reflector |
+| :--- | :--- | :--- | :--- |
+| **Escalabilidad de configuración** | Muy baja (`N*(N-1)/2` túneles manuales) | Alta (1 túnel por Spoke hacia el Hub) | Alta (solo se configuran túneles Dialup al Hub) |
+| **Latencia Spoke-a-Spoke** | Óptima (salto directo) | Subóptima (doble salto pasando por el Hub) | Óptima tras el primer paquete (túnel shortcut directo) |
+| **Consumo de ancho de banda en Hub** | Mínimo | Alto (todo tráfico inter-sucursal cruza el Hub) | Mínimo (solo señalización IKE/BGP y primer paquete) |
+| **Soporte de SD-WAN Overlay** | Complejo de operar | Sencillo pero limitado al Hub | Nativo sobre múltiples overlays (ISP1 / ISP2) |
+
+## 2. Secuencia de Señalización IKE Shortcut y Rol de iBGP
+
+Para que ADVPN funcione sin configurar manualmente las IPs remotas entre sucursales, dos mecanismos cooperan de forma coordinada: el plano de enrutamiento **iBGP con Route Reflector** sobre el overlay VPN y los mensajes propietarios IKE **Shortcut Offer / Query / Reply**.
+
+1. **Establecimiento del Overlay Base:** Cada Spoke negocia un túnel IPsec permanente contra el Hub (`type dynamic` en el Hub). Mediante `set exchange-interface-ip enable`, ambos extremos intercambian sus direcciones IP overlay (por ejemplo Hub `10.255.0.1`, Spoke-1 `10.255.0.11`, Spoke-2 `10.255.0.12`).
+2. **Anuncio de Prefijos vía iBGP Route Reflector:** Cada Spoke forma vecindad iBGP hacia `10.255.0.1`. En el Hub se habilita `set route-reflector-client enable` **sin modificar el `next-hop`** (no usar `next-hop-self`). Así, Spoke-1 aprende que la LAN de Spoke-2 (`10.20.0.0/24`) es alcanzable vía `next-hop 10.255.0.12`, aunque la ruta recursiva inicial hacia `10.255.0.12` todavía apunte por el túnel hacia el Hub.
+3. **Detección y Disparo del Shortcut:** Cuando un host en Spoke-1 envía paquetes hacia `10.20.0.50`, el tráfico inicial viaja hacia el Hub. Al reenviar ese paquete de un Spoke hacia otro, el Hub —configurado con `set auto-discovery-sender enable`— detecta que ambos extremos participan en ADVPN y envía un mensaje **IKE Shortcut Offer** hacia Spoke-1 indicando la IP pública WAN de Spoke-2.
+4. **Negociación Directa y Teardown:** Spoke-1 inicia un **Shortcut Query**, Spoke-2 responde con **Shortcut Reply** a través del Hub y ambos negocian directamente un túnel IPsec dinámico (`TO-HUB_0`) basado en la plantilla Phase 1/2 existente. Al cesar el tráfico y vencer el `idle-timeout`, el túnel dinámico se destruye automáticamente liberando memoria y SAs.
+
+## 3. Configuración ADVPN e iBGP en Hub y Spoke
+
+El parámetro `set net-device disable` en el Hub junto con `set add-route disable` en Phase 1 permite gestionar cientos de Spokes dinámicos bajo un único túnel lógico sin generar rutas estáticas IKE automáticas que entren en conflicto con BGP. En `config vpn ipsec phase2-interface`, los selectores permanecen abiertos (`0.0.0.0/0` a `0.0.0.0/0`) porque el control de qué redes atraviesan el túnel recae sobre BGP y las Firewall Policies.
+
 ```text
-# En HUB:
+# --- CONFIGURACIÓN EN EL HUB ---
 config vpn ipsec phase1-interface
-    edit "HUB-VPN"
+    edit "HUB_ADVPN"
         set type dynamic
         set interface "port1"
+        set ike-version 2
         set peertype any
         set net-device disable
         set proposal aes256-sha256
         set auto-discovery-sender enable
         set exchange-interface-ip enable
-        set psksecret <clave-compartida>
+        set add-route disable
+        set psksecret AdvpnLabKey2026!
     next
 end
-# En SPOKE:
+
+config router bgp
+    set as 65100
+    set router-id 10.255.0.1
+    config neighbor-group
+        edit "SPOKE_PEERS"
+            set remote-as 65100
+            set route-reflector-client enable
+        next
+    end
+    config neighbor-range
+        edit 1
+            set prefix 10.255.0.0 255.255.255.0
+            set neighbor-group "SPOKE_PEERS"
+        next
+    end
+end
+
+# --- CONFIGURACIÓN EN EL SPOKE ---
 config vpn ipsec phase1-interface
-    edit "TO-HUB"
+    edit "TO_HUB"
         set interface "port1"
-        set remote-gw 200.1.1.1
+        set ike-version 2
+        set peertype any
+        set proposal aes256-sha256
+        set remote-gw 203.0.113.1
         set auto-discovery-receiver enable
         set exchange-interface-ip enable
         set add-route disable
+        set psksecret AdvpnLabKey2026!
     next
 end
 ```
-Verifica los atajos dinámicos activos mediante `get vpn ipsec tunnel summary` y `diagnose vpn ike gateway list` comprobando el prefijo `_0` del túnel shortcut creado automáticamente.
+
+Para comprobar en el Hub y los Spokes que los túneles shortcut dinámicos se crean al enviar tráfico entre sucursales, revisa la aparición de subinterfaces dinámicas terminadas en `_0`, `_1` junto con las rutas BGP aprendidas:
+
+```text
+get vpn ipsec tunnel summary
+diagnose vpn ike gateway list
+get router info bgp summary
+get router info routing-table bgp
+```
+
+## Errores comunes
+
+- Habilitar `set next-hop-self enable` en el Route Reflector iBGP del Hub: al sobrescribir el `next-hop` con la IP overlay del Hub, los Spokes nunca ven el `next-hop` del Spoke remoto y no disparan mensajes Shortcut hacia él (a menos que usen el modo BGP sobre loopback con extensiones específicas).
+- Activar `set nat enable` en las políticas del Hub (`HUB_ADVPN -> HUB_ADVPN`) por donde transita el primer paquete antes de formarse el shortcut, alterando las direcciones origen/destino y rompiendo el enrutamiento extremo a extremo.
+- Olvidar `set auto-discovery-receiver enable` en el Spoke o `set auto-discovery-sender enable` en el Hub; el tráfico seguirá fluyendo siempre haciendo tromboning por el Hub sin error aparente, pero el túnel directo nunca se negociará.
+- Tener Spokes detrás de NAT estricto donde ambos extremos comparten puertos bloqueados sin `nat-traversal enable` o sin configuración adecuada de SD-WAN/IKEv2.
+
+## Checklist antes de avanzar
+
+- [ ] Explicar cómo **ADVPN** elimina el tromboning Spoke-Hub-Spoke sin mantener un Full-Mesh estático.
+- [ ] Configurar `auto-discovery-sender` en el Hub, `auto-discovery-receiver` en Spokes y `net-device disable`.
+- [ ] Desplegar **iBGP Route Reflector** con `neighbor-range` en el Hub conservando el `next-hop` original del Spoke.
+- [ ] Validar el levantamiento dinámico de túneles shortcut (`_0`) con `get vpn ipsec tunnel summary` y `diagnose vpn ike gateway list`.

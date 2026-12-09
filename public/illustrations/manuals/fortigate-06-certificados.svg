@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Cadena PKI e Inspección Profunda SSL/TLS (Deep Inspection) en FortiOS">
+  <defs>
+    <pattern id="noc-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#0d1628" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="hdr-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0d1b34"/>
+      <stop offset="100%" stop-color="#091121"/>
+    </linearGradient>
+    <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38f0c8"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+    </marker>
+    <marker id="arr-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="520" fill="#060b16"/>
+  <rect width="960" height="520" fill="url(#noc-grid)"/>
+
+  <!-- Header -->
+  <rect x="20" y="14" width="920" height="58" rx="12" fill="url(#hdr-grad)" stroke="#263653" stroke-width="1.2"/>
+  <circle cx="42" cy="43" r="6" fill="#38f0c8"/>
+  <text x="58" y="38" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">Cadena PKI e Inspección Profunda SSL/TLS (Deep Inspection) en FortiOS</text>
+  <text x="58" y="57" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="11">Diferencia entre Certificate Inspection (solo SNI/CN) y Deep Inspection (Proxy MITM controlado)</text>
+
+  
+  <rect x="26" y="118" width="186" height="68" rx="8" fill="#111c33" stroke="#34d399" stroke-width="1.3"/><text x="119" y="137" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Cliente Corporativo</text><text x="119" y="154" text-anchor="middle" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10">Root/SubCA FGT en</text><text x="119" y="168" text-anchor="middle" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10">almacén de confianza</text>
+  <line x1="212" y1="140" x2="336" y2="140" stroke="#38f0c8" stroke-width="1.8" marker-end="url(#arr-cyan)"/><rect x="228.6" y="120" width="90.80000000000001" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#38f0c8" stroke-opacity="0.25" stroke-width="0.7"/><text x="274" y="131" text-anchor="middle" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10">TLS Sesión 1</text>
+  <line x1="336" y1="166" x2="212" y2="166" stroke="#38f0c8" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arr-cyan)"/><rect x="222.2" y="169" width="103.60000000000001" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#38f0c8" stroke-opacity="0.25" stroke-width="0.7"/><text x="274" y="180" text-anchor="middle" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10">Cert Resignado</text>
+
+  <rect x="338" y="96" width="280" height="134" rx="10" fill="#0b1324" stroke="#fbbf24" stroke-width="1.4"/><rect x="338" y="96" width="280" height="28" rx="10" fill="#fbbf24" fill-opacity="0.14"/><line x1="338" y1="124" x2="618" y2="124" stroke="#fbbf24" stroke-opacity="0.35" stroke-width="1"/><text x="350" y="114" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">FortiGate SSL Proxy</text><text x="608" y="114" text-anchor="end" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">SubCA / Re-Sign</text><text x="350" y="144" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Actúa como SubCA emisora.</text><text x="350" y="162" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Descifra HTTP/2 y TLS 1.3 en RAM.</text><text x="350" y="180" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Ejecuta AV, IPS, WebFilter y DLP.</text><text x="350" y="198" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Vuelve a cifrar hacia destino real.</text>
+
+  <line x1="618" y1="140" x2="742" y2="140" stroke="#fb7185" stroke-width="1.8" marker-end="url(#arr-rose)"/><rect x="634.6" y="120" width="90.80000000000001" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#fb7185" stroke-opacity="0.25" stroke-width="0.7"/><text x="680" y="131" text-anchor="middle" fill="#fb7185" font-family="ui-monospace, Consolas, monospace" font-size="10">TLS Sesión 2</text>
+  <line x1="742" y1="166" x2="618" y2="166" stroke="#fb7185" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arr-rose)"/><rect x="634.6" y="169" width="90.80000000000001" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#fb7185" stroke-opacity="0.25" stroke-width="0.7"/><text x="680" y="180" text-anchor="middle" fill="#fb7185" font-family="ui-monospace, Consolas, monospace" font-size="10">Cert Público</text>
+  <rect x="744" y="118" width="190" height="68" rx="8" fill="#111c33" stroke="#fb7185" stroke-width="1.3"/><text x="839" y="137" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Servidor Externo SaaS</text><text x="839" y="154" text-anchor="middle" fill="#fb7185" font-family="ui-monospace, Consolas, monospace" font-size="10">Firmado por DigiCert</text><text x="839" y="168" text-anchor="middle" fill="#fb7185" font-family="ui-monospace, Consolas, monospace" font-size="10">o Let's Encrypt</text>
+
+  <rect x="26" y="252" width="444" height="216" rx="10" fill="#0b1324" stroke="#38f0c8" stroke-width="1.4"/><rect x="26" y="252" width="444" height="28" rx="10" fill="#38f0c8" fill-opacity="0.14"/><line x1="26" y1="280" x2="470" y2="280" stroke="#38f0c8" stroke-opacity="0.35" stroke-width="1"/><text x="38" y="270" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Certificate Inspection vs Deep Inspection</text><text x="460" y="270" text-anchor="end" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">Modos SSL</text><text x="38" y="300" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Certificate Inspection (Sin instalar CA en PCs):</text><text x="38" y="318" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">  Solo inspecciona ClientHello SNI y certificado servidor.</text><text x="38" y="336" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">  Permite WebFilter básico; NO ve URL path ni archivos.</text><text x="38" y="354" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Deep Inspection (Inspección Completa):</text><text x="38" y="372" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">  Exige distribuir Root CA vía GPO/MDM; sin eso el</text><text x="38" y="390" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">  navegador bloquea con SEC_ERROR_UNKNOWN_ISSUER.</text>
+
+  <rect x="488" y="252" width="446" height="216" rx="10" fill="#0b1324" stroke="#a78bfa" stroke-width="1.4"/><rect x="488" y="252" width="446" height="28" rx="10" fill="#a78bfa" fill-opacity="0.14"/><line x1="488" y1="280" x2="934" y2="280" stroke="#a78bfa" stroke-opacity="0.35" stroke-width="1"/><text x="500" y="270" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Exenciones Críticas (Certificate Pinning)</text><text x="924" y="270" text-anchor="end" fill="#a78bfa" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">Exenciones</text><text x="500" y="300" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Bancos, apps con SSL Pinning y Windows Update fallan</text><text x="500" y="318" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">  bajo MITM -&gt; añadirlos en lista 'Exempt from Deep'.</text><text x="500" y="336" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Excluir categorías: Finance/Banking, Health, Gov.</text><text x="500" y="354" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Validar expiración y CRL/OCSP de certificados propios.</text><text x="500" y="372" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">get firewall ssl-ssh-profile</text><text x="500" y="390" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">diagnose test application wad 2200</text>
+
+
+  <!-- Footer -->
+  <line x1="24" y1="488" x2="936" y2="488" stroke="#263653" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="28" y="507" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NetworkStudio · Manual Técnico de Referencia</text>
+  <text x="932" y="507" text-anchor="end" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NOC Architecture Diagram</text>
+</svg>

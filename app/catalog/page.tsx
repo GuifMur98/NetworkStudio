@@ -25,9 +25,9 @@ export const metadata = {
 
 export default function CatalogPage() {
   const modules = getAllModules();
-  const labs = getAllLabs();
+  const labs = getAllLabs(false);
   const manuals = getAllManuals();
-  const trackMap = new Map(getAllTracks().map((t) => [t.slug, t]));
+  const trackMap = new Map(getAllTracks(false).map((t) => [t.slug, t]));
   const totalLessons = modules.reduce((acc, m) => acc + m.lessons.length, 0);
 
   const countTrack = (slug: string) => {
@@ -263,7 +263,7 @@ export default function CatalogPage() {
               Simulador CCNA 200-301
             </div>
             <div className="text-xs text-slate-400">
-              15 preguntas reales con temporizador, puntaje sobre 1000 y desglose por dominio.
+              6 bancos (370 preguntas) con temporizador, flashcards, puntaje sobre 1000 y desglose por dominio.
             </div>
           </Link>
 

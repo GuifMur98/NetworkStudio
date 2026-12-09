@@ -29,6 +29,7 @@ export function getDb(): Database.Database {
   if (!dbInstance) {
     dbInstance = new Database(DB_PATH);
     dbInstance.pragma("journal_mode = WAL");
+    dbInstance.pragma("busy_timeout = 5000");
     initSchema(dbInstance);
   }
   return dbInstance;

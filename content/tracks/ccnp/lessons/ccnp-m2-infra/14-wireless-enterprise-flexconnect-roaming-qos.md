@@ -40,9 +40,91 @@ quiz:
     answer: 0
     explain: "IEEE 802.11r (FT) permite intercambiar claves antes o durante la transición de AP evitando latencia de voz/video."
 ---
-## Movilidad, RRM y Seguridad RF en ENCOR
+## Para qué sirve este tema
 
-En despliegues multicampus Cisco Catalyst 9800 / AireOS, un cliente móvil puede saltar entre APs de distintos controladores (**Mobility Group**):
-- **Intra-Controller (L2):** Misma subred, actualización instantánea de tabla de clientes en el mismo WLC.
-- **Inter-Controller L3 (Foreign ↔ Anchor):** El nuevo controlador (Foreign) encapsula los paquetes del cliente hacia el controlador original (Anchor) preservando su IP sin cortar llamadas VoIP.
-- **RRM (Radio Resource Management):** **DCA** selecciona canales (1/6/11 en 2.4 GHz; 20/40/80 MHz y canales DFS en 5 GHz), **TPC** ajusta dBm y **CHD** detecta zonas sin cobertura.
+En un campus o red distribuida de sucursales, las llamadas VoIP Wi-Fi y terminales corporativos necesitan desplazarse entre puntos de acceso sin cortes ni pérdida de IP, incluso si falla la WAN hacia el controlador central. En CCNP ENCOR (`350-401`), dominar la arquitectura inalámbrica exige entender el **roaming Layer 2 y Layer 3**, el modo **FlexConnect** en sucursales, el modelo basado en etiquetas de **Cisco Catalyst 9800 (IOS-XE)**, la automatización RF (**RRM**) y el mapeo de QoS entre **WMM (802.11e)** y **DSCP**.
+
+## Roaming L2/L3 y FlexConnect en sucursales remotas
+
+Cuando un cliente se mueve entre dos APs del mismo controlador Catalyst 9800 (o en la misma VLAN dentro del **Mobility Group**), ocurre un **Roaming Layer 2**: conserva su IP y actualiza su asociación al nuevo AP. Con seguridad 802.1X/EAP, el estándar **IEEE 802.11r (Fast BSS Transition)** pre-negocia claves bajando el tiempo de transición por debajo de `50 ms`.
+
+Si el cliente salta hacia un AP en otra subred y otro controlador (**Roaming Layer 3 Inter-Controller**), el controlador original actúa como **Anchor Controller** y el nuevo como **Foreign Controller**, estableciendo un **túnel de movilidad (CAPWAP / EoIP)** para encapsular el tráfico y preservar la IP original del cliente.
+
+En sucursales conectadas por WAN al WLC central, **Cisco FlexConnect** sustituye el *Central Switching* del modo Local: con **FlexConnect Local Switching**, el AP entrega el tráfico corporativo directamente hacia las VLANs del switch local y solo envía paquetes de control **CAPWAP (`UDP 5246`)** al WLC. Si la WAN cae (**Standalone Mode**), el AP sigue autenticando clientes mediante **FlexConnect Local Auth**.
+
+## Catalyst 9800 (IOS-XE), RRM y perfiles QoS Wireless
+
+Frente a AireOS, **Catalyst 9800** organiza cada AP mediante tres etiquetas: **Policy Tag** (WLANs, VLAN y QoS), **Site Tag** (ubicación y perfil FlexConnect) y **RF Tag** (perfiles de radio).
+
+| Tecnología / Perfil | Ámbito | Funcionamiento y valores clave |
+| :--- | :--- | :--- |
+| **DCA (Dynamic Channel Assignment)** | RRM (Canales) | Elige canales no solapados (`1, 6, 11` en 2.4 GHz; `20/40/80 MHz` y **DFS** en 5 GHz) evitando interferencia |
+| **TPC (Transmit Power Control)** | RRM (Potencia) | Regula la potencia TX en dBm para evitar celdas excesivas y compensar APs caídos |
+| **CHD (Coverage Hole Detection)** | RRM (Cobertura) | Detecta baja relación SNR/RSSI y eleva potencia en APs cercanos |
+| **Perfil QoS Platinum** | QoS WMM | Máxima prioridad para **Voz**: `WMM Voice (AC_VO)` con techo **DSCP `EF` (`46`)** |
+| **Perfil QoS Gold** | QoS WMM | Prioridad alta para **Vídeo**: `WMM Video (AC_VI)` con techo **DSCP `AF41` (`34`)** |
+| **Perfil QoS Silver / Bronze** | QoS WMM | **Best Effort (`AC_BE`, `0`)** para datos y **Background (`AC_BK`, `CS1`)** para invitados |
+
+Para mantener la prioridad extremo a extremo, debe existir simetría entre **802.11e UP** en el aire, la cabecera externa **CAPWAP DSCP** y el paquete interno **IP DSCP** (RFC 8325).
+
+## Configuración y verificación en Catalyst 9800 (IOS-XE)
+
+```text
+! --- Policy Profile con FlexConnect Local Switching y QoS Platinum ---
+wireless profile policy POL_CORP_FLEX
+ no central switching
+ no central authentication
+ no central dhcp
+ vlan 20
+ qos-map trust-dscp-upstream
+ service-policy input platinum-up
+ service-policy output platinum
+ no shutdown
+!
+! --- Site Tag y perfil FlexConnect ---
+wireless profile flex FLEX_SUCURSAL
+ local-auth eap-fast
+ native-vlan-id 10
+ vlan-name CORP_DATA
+  vlan-id 20
+!
+wireless tag site SITE_SUCURSAL_01
+ flex-profile FLEX_SUCURSAL
+ no local-site
+!
+! --- Verificacion operativa ---
+C9800# show wireless client summary
+C9800# show wireless mobility summary
+C9800# show ap summary
+C9800# show wireless profile flex summary
+```
+
+## Túneles de Movilidad, CleanAir y Radio Resource Management (RRM)
+
+Cuando ocurre **Roaming Layer 3 (Inter-Controller)** entre un controlador **Foreign** y un **Anchor**, los controladores Cisco intercambian mensajes de señalización y túneles de datos mediante **CAPWAP Mobility** (o **EoIP / IP Proto 97** en AireOS heredado; **UDP puerto `16666`** en el plano de control y datos de movilidad en Catalyst 9800 IOS-XE). Todos los controladores que intercambian clientes sin corte deben pertenecer al mismo **Mobility Group Name** y tener configuradas sus direcciones IP/MAC mutuas en la lista de movilidad.
+
+### Mitigación RF Avanzada: CleanAir, Band Select y Rogue Containment
+- **Cisco CleanAir (ASIC dedicado):** Analiza el espectro físico a nivel hardware para clasificar fuentes de interferencia **no-Wi-Fi** (cámaras analógicas de 2.4 GHz, microondas, transmisores Bluetooth, jammers) y calcula un **Air Quality Index (AQI)** disparando cambios proactivos de canal en RRM antes de que los usuarios pierdan paquetes.
+- **Band Select:** Retrasa levemente las respuestas *Probe Response* en 2.4 GHz para incentivar que clientes de doble banda (*dual-band*) se asocien automáticamente a **5 GHz / 6 GHz** donde hay menos congestión.
+- **Rogue AP Detection & Containment:** Clasifica puntos de acceso no autorizados conectados a la red cableada usando correlaciones RLDP/SwitchPort Tracing; la contención inalámbrica por *Deauth* debe reservarse estrictamente a zonas privadas para no interferir legalmente con redes vecinas.
+
+### Comparativa Operativa AireOS vs Catalyst 9800 (IOS-XE)
+| Aspecto | Cisco AireOS (5520 / 8540) | Cisco Catalyst 9800 (IOS-XE) |
+| :--- | :--- | :--- |
+| **Sistema Operativo** | Propietario monolítico AireOS | **IOS-XE** modular con modelo **YANG/NETCONF/RESTCONF** |
+| **Estructura hacia APs** | *AP Groups* + *Interface Groups* + *FlexConnect Groups* | **3 Etiquetas independientes**: *Policy Tag*, *Site Tag* y *RF Tag* |
+| **Alta Disponibilidad** | SSO Active/Standby con puerto RP | **SSO** + **In-Service Software Upgrade (ISSU)** y patching en caliente |
+
+## Errores comunes
+
+- Configurar canales de `80 MHz` o `160 MHz` en 5 GHz dentro de oficinas densas: agota los canales no solapados disponibles y dispara la interferencia co-canal.
+- Habilitar canales **DFS** cerca de radares sin canales de respaldo: al detectar radar, el AP evacúa el canal durante 30 minutos cortando clientes.
+- Desplegar APs **FlexConnect Local Switching** sin configurar el puerto del switch como **Trunk 802.1Q** con las VLANs locales y la VLAN de gestión como Native.
+- Asignar perfil **Bronze** en un SSID con telefonía VoIP: el WLC degradará el techo DSCP de los paquetes a `CS1`/`AF11`.
+
+## Checklist antes de avanzar
+
+- [ ] Diferenciar **Roaming L2** frente a **Roaming L3 (Anchor / Foreign)** y el rol de `802.11r`.
+- [ ] Explicar cuándo usar **Local Mode** frente a **FlexConnect** (Local Switching + Standalone).
+- [ ] Describir la función de **DCA**, **TPC** y **CHD** dentro de RRM.
+- [ ] Mapear los perfiles **Platinum**, **Gold**, **Silver** y **Bronze** con sus clases WMM y DSCP.

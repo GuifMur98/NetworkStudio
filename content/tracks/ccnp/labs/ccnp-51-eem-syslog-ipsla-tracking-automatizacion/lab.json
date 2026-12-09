@@ -1,0 +1,143 @@
+{
+  "slug": "ccnp-51-eem-syslog-ipsla-tracking-automatizacion",
+  "order": 51,
+  "module": "ccnp-m3-auto",
+  "title": "Automatización en Caja con EEM, Syslog, IP SLA y Object Tracking",
+  "level": "Avanzado",
+  "duration": 45,
+  "summary": "Integra sondas IP SLA ICMP echo, Object Tracking y applets Embedded Event Manager (EEM) en IOS-XE para conmutación WAN y alertas syslog automáticas.",
+  "examTopics": [
+    "ENCOR 4.1",
+    "ENCOR 4.3",
+    "ENARSI 4.3"
+  ],
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -180,
+      "y": 0
+    },
+    {
+      "name": "ISP1",
+      "template": "vios-l3",
+      "x": 160,
+      "y": -100
+    },
+    {
+      "name": "R2",
+      "template": "vios-l3",
+      "x": 160,
+      "y": 100
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "ISP1",
+      "bPort": 0
+    },
+    {
+      "a": "R1",
+      "aPort": 1,
+      "b": "R2",
+      "bPort": 0
+    },
+    {
+      "a": "ISP1",
+      "aPort": 1,
+      "b": "R2",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Loopback0",
+      "ip": "10.51.0.1/32"
+    },
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "10.51.1.1/30"
+    },
+    {
+      "device": "R1",
+      "interface": "Gi0/1",
+      "ip": "10.51.2.1/30"
+    },
+    {
+      "device": "ISP1",
+      "interface": "Loopback0",
+      "ip": "198.51.100.1/32"
+    },
+    {
+      "device": "ISP1",
+      "interface": "Gi0/0",
+      "ip": "10.51.1.2/30"
+    },
+    {
+      "device": "ISP1",
+      "interface": "Gi0/1",
+      "ip": "10.51.12.1/30"
+    },
+    {
+      "device": "R2",
+      "interface": "Loopback0",
+      "ip": "10.51.0.2/32"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/0",
+      "ip": "10.51.2.2/30"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/1",
+      "ip": "10.51.12.2/30"
+    }
+  ],
+  "tasks": [
+    "Configurar el direccionamiento IPv4 de interfaces físicas y Loopbacks en R1, ISP1 y R2 junto con el encaminamiento de respaldo en R2.",
+    "Configurar en R1 la sonda IP SLA 1 (icmp-echo hacia 10.51.1.2 cada 5 segundos) y vincularla mediante 'track 1 ip sla 1 reachability'.",
+    "Configurar en R1 la ruta por defecto primaria condicionada a track 1 y una ruta estática flotante (AD 200) hacia R2.",
+    "Crear los applets EEM 'EEM-WAN-DOWN' y 'EEM-WAN-UP' disparados por el estado de track 1 para modificar la descripción de Gi0/0 y emitir alertas syslog."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show event manager policy registered",
+      "contains": [
+        "EEM-WAN-DOWN",
+        "EEM-WAN-UP"
+      ],
+      "points": 40
+    },
+    {
+      "device": "R1",
+      "command": "show track 1",
+      "contains": [
+        "Track 1",
+        "IP SLA 1 reachability",
+        "Up"
+      ],
+      "points": 30
+    },
+    {
+      "device": "R1",
+      "command": "show ip route",
+      "contains": [
+        "0.0.0.0",
+        "10.51.1.2"
+      ],
+      "points": 30
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

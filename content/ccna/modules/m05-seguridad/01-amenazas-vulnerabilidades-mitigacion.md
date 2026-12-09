@@ -116,6 +116,33 @@ R1-BORDE(config)# no cdp run                 ! Desactivar en interfaces de cara 
   R1-BORDE(config-line)# exec-timeout 5 0
   ```
 
+## Taxonomía Ampliada de Amenazas, Vulnerabilidades y Exploits (CCNA 5.1)
+
+El blueprint oficial distingue con precisión entre **amenaza** (*threat*, evento potencial dañino), **vulnerabilidad** (*vulnerability*, debilidad explotable en diseño, configuración o software) y **riesgo** (*risk*, probabilidad e impacto de que la amenaza explote esa vulnerabilidad). Además de Phishing, DoS y Ransomware, el examen evalúa:
+
+- **Ataques de Reconocimiento (*Reconnaissance*):** Enumeración pasiva/activa mediante DNS, Ping Sweeps, escaneos de puertos `nmap` o inspección de cabeceras antes de lanzar un exploit real. Se mitigan ocultando versiones de servicios, aplicando ACLs restrictivas y desplegando sensores IPS.
+- **Suplantación (*Spoofing*) y Envenenamiento:** Envío de paquetes falsificando la IP origen (*IP Spoofing*), la MAC origen o respuestas ARP/DNS fraudulentas para desviar flujos hacia un equipo atacante (*On-Path / Man-in-the-Middle*).
+- **Vulnerabilidades Web e Inyección (SQLi / XSS):** Explotación de aplicaciones por falta de validación de entradas; aunque operan en capa 7, suelen penetrar la red interna si la DMZ carece de segmentación estricta y firewalls WAF/IPS.
+- **Programas de Concienciación (*Security Awareness*), Seguridad Física y MFA:** Controles no técnicos esenciales —control biométrico/tarjetas en racks y salas de servidores, bloqueo de pantallas, gestión de parches, copias de respaldo inmutables offline (**regla 3-2-1**) y autenticación multifactor (**MFA / 2FA** combinando algo que sabes, tienes y eres)— cierran la brecha del factor humano (*Ingeniería Social*).
+
+## El Marco AAA y Verificación del Endurecimiento
+
+Todo acceso administrativo escalable debe apoyarse en **AAA**: **Authentication** (verificar identidad vía TACACS+/RADIUS o base local), **Authorization** (qué comandos o redes tiene permitidos el usuario) y **Accounting** (auditoría de cada comando ejecutado y sesión abierta hacia un servidor central o Syslog).
+
+```cisco
+! Verificación de bloqueo contra fuerza bruta y estado de acceso SSH
+R1-BORDE# show login
+A default login delay of 1 seconds is applied.
+Router enabled to watch for login Attacks as:
+If more than 3 login failures occur in 60 seconds or less,
+logins will be quieted for 120 seconds.
+
+R1-BORDE# show ip ssh
+SSH Enabled - version 2.0
+Authentication methods:publickey,keyboard-interactive,password
+Authentication timeout: 60 secs; Authentication retries: 3
+```
+
 ## Errores comunes
 
 - **Confiar en 'service password-encryption' para proteger secretos críticos**: El cifrado Tipo 7 de Cisco es extremadamente débil; existen cientos de herramientas en línea capaces de descifrarlo en milisegundos. Para la contraseña de enable debe utilizarse **`enable secret`** (hash unidireccional).

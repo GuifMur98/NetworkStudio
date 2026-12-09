@@ -45,48 +45,97 @@ quiz:
 
 ## Para qué sirve este tema
 
-El **Subnetting** y **VLSM** constituyen la habilidad operativa diaria más evaluada en ingeniería de redes. Saber dividir bloques IP sin desperdiciar espacio y escribir máscaras **Wildcard** precisas evita errores críticos al configurar ACLs, NAT y procesos OSPF/EIGRP.
+El **Subnetting** y **VLSM (Variable Length Subnet Mask)** constituyen la habilidad operativa más evaluada en ingeniería de redes. Dividir bloques IPv4 con precisión evita el agotamiento prematuro de direcciones privadas y públicas, impide solapamientos entre subredes en routers y permite diseñar políticas exactas con **máscaras Wildcard** al configurar listas de control de acceso (**ACL**), áreas **OSPF** y sentencias `network` en **EIGRP**. En el examen CCNA 200-301 v1.1 debes resolver cálculos de subred y broadcast en menos de un minuto sin calculadora.
 
-## 1. Método Rápido del Número Mágico (Salto)
+## Método rápido del salto (número mágico)
 
-Dada una dirección IP con prefijo `/n`:
-1. **Localiza el octeto interesante** (el octeto donde la máscara no es `255` ni `0`).
-2. **Calcula el salto (Block Size)**:
-   $$\text{Salto} = 256 - \text{Valor de la máscara en ese octeto}$$
-3. **Enumera los múltiplos del salto**: Cada múltiplo es una dirección de subred. El broadcast de esa subred es `(siguiente múltiplo - 1)`.
+Convertir cada octeto a binario funciona siempre, pero el método del **salto (block size)** acelera el cálculo mental para cualquier prefijo `/n`:
+
+1. **Identifica el octeto interesante**: es el octeto donde la máscara en notación decimal punteada no vale ni `255` ni `0`. Por ejemplo, en `/26` (`255.255.255.192`) es el 4.º octeto; en `/21` (`255.255.248.0`) es el 3.º octeto.
+2. **Calcula el salto**: resta el valor de la máscara en ese octeto a `256` (`Salto = 256 - octeto_máscara`).
+3. **Ubica el bloque**: enumera los múltiplos del salto empezando en `0` (`0, salto, 2*salto, ...`). La dirección de red es el múltiplo inmediatamente inferior o igual al valor de la IP; el broadcast es `siguiente_múltiplo - 1` (poniendo `255` en los octetos posteriores si el octeto interesante es el 2.º o 3.º).
 
 ```text
-Ejemplo: 192.168.10.140 /27
-- /27 -> 255.255.255.224 (4º octeto = 224)
+Ejemplo A: 192.168.10.140 /27
+- /27 equivale a 255.255.255.224 (4º octeto = 224)
 - Salto = 256 - 224 = 32
 - Múltiplos: 0, 32, 64, 96, 128, 160...
-- El host .140 cae entre 128 y 160:
-  • Red:       192.168.10.128
-  • 1er Host:  192.168.10.129
-  • Últ. Host: 192.168.10.158
-  • Broadcast: 192.168.10.159
+- .140 cae en el bloque [128 .. 159]:
+  * Dirección de red: 192.168.10.128
+  * Primer host:      192.168.10.129
+  * Último host:      192.168.10.158
+  * Broadcast:        192.168.10.159
+
+Ejemplo B: 172.16.37.50 /21
+- /21 equivale a 255.255.248.0 (3er octeto = 248)
+- Salto = 256 - 248 = 8
+- Múltiplos en 3er octeto: 0, 8, 16, 24, 32, 40...
+- El 3er octeto (37) cae entre 32 y 40:
+  * Red:       172.16.32.0/21
+  * Broadcast: 172.16.39.255
+  * Hosts:     172.16.32.1 hasta 172.16.39.254 (2046 hosts)
 ```
 
-## 2. Planificación VLSM Paso a Paso
+Para calcular cuántos hosts utilizables ofrece un prefijo `/n`, resta `n` a `32` para obtener los bits de host `h` y aplica `2^h - 2` (descontando dirección de red y broadcast). En enlaces WAN punto a punto se suele usar `/30` (2 hosts utilizables) o `/31` según RFC 3021 en interfaces soportadas.
 
-Regla de oro de **VLSM (Variable Length Subnet Mask)**: **Ordena siempre los segmentos de mayor a menor demanda de hosts** ($2^h - 2 \ge \text{hosts}$).
+## Planificación VLSM sin solapamientos
 
-| Segmento | Hosts Requeridos | Bits Host ($h$) | Prefijo Elegido | Bloque Asignado (sobre `10.10.0.0/24`) |
-| :--- | :--- | :--- | :--- | :--- |
-| **LAN Principal** | 90 hosts | 7 ($2^7-2=126$) | `/25` (`255.255.255.128`) | `10.10.0.0 – 10.10.0.127` |
-| **LAN Servidores** | 40 hosts | 6 ($2^6-2=62$) | `/26` (`255.255.255.192`) | `10.10.0.128 – 10.10.0.191` |
-| **LAN Gestión** | 10 hosts | 4 ($2^4-2=14$) | `/28` (`255.255.255.240`) | `10.10.0.192 – 10.10.0.207` |
-| **Enlace WAN R1-R2** | 2 hosts | 2 ($2^2-2=2$) | `/30` (`255.255.255.252`) | `10.10.0.208 – 10.10.0.211` |
+**VLSM** permite subdividir una subred en bloques de distintos tamaños según la necesidad real de cada departamento. Para evitar fragmentación y colisiones de rangos, **ordena siempre los requerimientos de mayor a menor cantidad de hosts** antes de asignar el primer bloque libre.
 
-## 3. Cálculo de Máscaras Wildcard
+Supongamos el bloque base `10.10.0.0/24` para cuatro segmentos con 90, 40, 10 y 2 hosts:
 
-En una máscara de subred normal, el `1` significa "coincide con la red". En una **Wildcard Mask** (usada en ACLs, OSPF, EIGRP), el significado es inverso:
-- **`0`**: El bit **debe coincidir exactamente**.
-- **`1`**: El bit **se ignora (cualquier valor)**.
+| Segmento | Requerimiento | Bits de host (`h`) | Máscara elegida | Rango asignado (`Red - Broadcast`) |
+| :--- | :---: | :---: | :--- | :--- |
+| **LAN Principal** | 90 hosts | `7` (`2^7 - 2 = 126`) | `/25` (`255.255.255.128`) | `10.10.0.0 - 10.10.0.127` |
+| **LAN Servidores** | 40 hosts | `6` (`2^6 - 2 = 62`) | `/26` (`255.255.255.192`) | `10.10.0.128 - 10.10.0.191` |
+| **LAN Gestión** | 10 hosts | `4` (`2^4 - 2 = 14`) | `/28` (`255.255.255.240`) | `10.10.0.192 - 10.10.0.207` |
+| **Enlace WAN R1-R2** | 2 hosts | `2` (`2^2 - 2 = 2`) | `/30` (`255.255.255.252`) | `10.10.0.208 - 10.10.0.211` |
 
-$$\text{Wildcard} = 255.255.255.255 - \text{Máscara de Subred}$$
+Observa que quedan libres `10.10.0.212` hasta `10.10.0.255` (por ejemplo, un `/27` en `10.10.0.224/27` y varios `/30` adicionales) para crecimiento futuro sin alterar las subredes ya desplegadas.
 
-- Para un único host (`host 10.1.1.5`): Wildcard `0.0.0.0`.
-- Para un `/30` (`255.255.255.252`): Wildcard `0.0.0.3`.
-- Para un `/22` (`255.255.252.0`): Wildcard `0.0.3.255`.
-- Para cualquier IP (`any`): Wildcard `255.255.255.255` sobre `0.0.0.0`.
+## Cálculo y aplicación de máscaras Wildcard
+
+En una máscara de subred convencional, un bit `1` indica coincidencia de red. En una **Wildcard Mask** (usada en ACLs estándar/extendidas, OSPF y EIGRP), la lógica es exactamente inversa:
+
+- **`0`**: el bit de la IP **debe coincidir exactamente** con la dirección de referencia.
+- **`1`**: el bit **se ignora** (acepta `0` o `1`).
+
+Para cualquier bloque CIDR contiguo, se obtiene restando la máscara de subred a `255.255.255.255`:
+
+```text
+Máscara /21:      255.255.248.0
+Resta desde:      255.255.255.255
+---------------------------------
+Wildcard /21:       0.  0.  7.255  -> 0.0.7.255
+```
+
+Aplicación directa en Cisco IOS:
+
+```text
+! Coincidir únicamente con el host 10.10.0.50 (equivale a host 10.10.0.50)
+R1(config)# access-list 10 permit 10.10.0.50 0.0.0.0
+
+! Anunciar exactamente el rango 172.16.32.0/21 en OSPF área 0
+R1(config)# router ospf 1
+R1(config-router)# network 172.16.32.0 0.0.7.255 area 0
+
+! Coincidir con las subredes pares 192.168.0.0/24, 192.168.2.0/24, 192.168.4.0/24...
+R1(config)# access-list 20 permit 192.168.0.0 0.0.254.255
+```
+
+El último ejemplo demuestra la potencia real de la Wildcard: a diferencia de una máscara de subred, sus bits `1` no tienen que ser contiguos, permitiendo emparejar direcciones pares o impares en una sola línea.
+
+## Errores comunes
+
+- **Asignar bloques VLSM de menor a mayor**: Dejar los bloques grandes para el final suele provocar alineaciones inválidas (por ejemplo, intentar ubicar un `/25` empezando en `.64` es imposible porque `.64` no es múltiplo de `128`).
+- **Olvidar restar 2 al calcular hosts utilizables**: Una subred `/28` tiene 16 direcciones totales, pero solo `14` asignables a hosts porque la primera identifica la red y la última el broadcast.
+- **Usar máscara de subred en lugar de Wildcard en ACLs**: Escribir `access-list 10 permit 192.168.1.0 255.255.255.0` hace que IOS interprete `255` como "ignorar los primeros tres octetos" y coincida solo con el último octeto `.0`.
+- **No verificar el octeto correcto en prefijos menores a `/24`**: En `/22` o `/19`, el salto se aplica en el 3.º octeto y el 4.º octeto va completo de `.0` a `.255`.
+
+## Checklist antes de avanzar
+
+- [ ] Calculo red, primer host, último host y broadcast en segundos con el método del salto.
+- [ ] Diseño un esquema VLSM completo ordenando segmentos de mayor a menor demanda.
+- [ ] Verifico que ningún rango VLSM se solape ni empiece en una dirección que no sea múltiplo del salto.
+- [ ] Convierto cualquier máscara de subred en su Wildcard (`255.255.255.255 - máscara`).
+- [ ] Aplico Wildcard Masks correctamente en ACLs y comandos `network` de OSPF/EIGRP.

@@ -13,6 +13,58 @@ let ovaTargetDir = "";
 let ovaSessionHooked = false;
 let serverProc = null;
 let autoUpdater = null;
+let appLocalUrl = "";
+
+const ALLOWED_CONSOLE_BINS = new Set([
+  "putty",
+  "putty.exe",
+  "kitty",
+  "kitty.exe",
+  "wt",
+  "wt.exe",
+  "ttermpro",
+  "ttermpro.exe",
+  "teraterm",
+  "securecrt",
+  "securecrt.exe",
+  "mobaxterm",
+  "mobaxterm.exe",
+  "xshell",
+  "xshell.exe",
+  "mintty",
+  "mintty.exe",
+  "alacritty",
+  "alacritty.exe",
+  "wezterm",
+  "wezterm.exe",
+  "vncviewer",
+  "vncviewer.exe",
+  "tvnviewer",
+  "tvnviewer.exe",
+]);
+
+function isAllowedExternalHttpUrl(rawUrl) {
+  try {
+    const parsed = new URL(rawUrl);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function isSameOriginUrl(targetUrl, baseUrl) {
+  try {
+    return new URL(targetUrl).origin === new URL(baseUrl).origin;
+  } catch {
+    return false;
+  }
+}
+
+function assertLocalIpcSender(event) {
+  if (!appLocalUrl) return false;
+  const senderUrl = event?.senderFrame?.url || "";
+  return isSameOriginUrl(senderUrl, appLocalUrl);
+}
 
 try {
   autoUpdater = require("electron-updater").autoUpdater;
@@ -154,7 +206,8 @@ function setupUpdaterHandlers() {
     );
   }
 
-  ipcMain.handle("ns:check-updates", async () => {
+  ipcMain.handle("ns:check-updates", async (event) => {
+    if (!assertLocalIpcSender(event)) return { supported: false, message: "Origen IPC no autorizado." };
     if (!app.isPackaged || !autoUpdater) {
       return { supported: false, message: "Auto-updater activo únicamente en versión instalada Setup." };
     }
@@ -166,7 +219,8 @@ function setupUpdaterHandlers() {
     }
   });
 
-  ipcMain.handle("ns:download-update", async () => {
+  ipcMain.handle("ns:download-update", async (event) => {
+    if (!assertLocalIpcSender(event)) return { started: false, message: "Origen IPC no autorizado." };
     if (!app.isPackaged || !autoUpdater) {
       return { started: false, message: "Descarga manual requerida en modo desarrollo/portable." };
     }
@@ -186,7 +240,8 @@ function sendOvaProgress(payload) {
 }
 
 function setupOvaHandlers() {
-  ipcMain.handle("ns:pick-folder", async (_event, defaultPath) => {
+  ipcMain.handle("ns:pick-folder", async (event, defaultPath) => {
+    if (!assertLocalIpcSender(event)) return { canceled: true };
     const res = await dialog.showOpenDialog(mainWindow || undefined, {
       title: "Seleccionar carpeta destino para GNS3 VM (.ova)",
       defaultPath: defaultPath && fs.existsSync(defaultPath) ? defaultPath : undefined,
@@ -198,8 +253,8 @@ function setupOvaHandlers() {
     return { canceled: false, path: res.filePaths[0] };
   });
 
-  ipcMain.handle("ns:show-in-folder", async (_event, targetPath) => {
-    if (!targetPath) return { ok: false };
+  ipcMain.handle("ns:show-in-folder", async (event, targetPath) => {
+    if (!assertLocalIpcSender(event) || !targetPath) return { ok: false };
     if (fs.existsSync(targetPath)) {
       const st = fs.statSync(targetPath);
       if (st.isFile()) {
@@ -217,10 +272,13 @@ function setupOvaHandlers() {
     return { ok: false };
   });
 
-  ipcMain.handle("ns:ova-start-browser", async (_event, payload) => {
+  ipcMain.handle("ns:ova-start-browser", async (event, payload) => {
+    if (!assertLocalIpcSender(event)) {
+      return { started: false, error: "Origen IPC no autorizado." };
+    }
     const url = typeof payload?.url === "string" ? payload.url.trim() : "";
     const targetDir = typeof payload?.targetDir === "string" ? payload.targetDir.trim() : "";
-    if (!url || (!url.startsWith("https://") && !url.startsWith("http://"))) {
+    if (!url || !isAllowedExternalHttpUrl(url)) {
       return { started: false, error: "URL de descarga inválida." };
     }
     if (activeOvaItem) {
@@ -235,8 +293,8 @@ function setupOvaHandlers() {
       ovaSessionHooked = true;
       ovaSession.on("will-download", (_ev, item) => {
         activeOvaItem = item;
-        const rawName = item.getFilename() || "GNS3 VM.ova";
-        const safeName = rawName.toLowerCase().endsWith(".ova") ? rawName : `${rawName}.ova`;
+        const baseName = path.basename(item.getFilename() || "GNS3 VM.ova").replace(/[<>:"/\\|?*\x00-\x1f]/g, "_") || "GNS3 VM.ova";
+        const safeName = baseName.toLowerCase().endsWith(".ova") ? baseName : `${baseName}.ova`;
         const savePath = path.join(ovaTargetDir || finalDir, safeName);
         item.setSavePath(savePath);
 
@@ -336,7 +394,21 @@ function setupOvaHandlers() {
         session: ovaSession,
         contextIsolation: true,
         nodeIntegration: false,
+        sandbox: true,
       },
+    });
+
+    ovaWindow.webContents.setWindowOpenHandler(({ url: nextUrl }) => {
+      if (isAllowedExternalHttpUrl(nextUrl) && ovaWindow && !ovaWindow.isDestroyed()) {
+        ovaWindow.loadURL(nextUrl).catch(() => {});
+      }
+      return { action: "deny" };
+    });
+
+    ovaWindow.webContents.on("will-navigate", (navEvent, nextUrl) => {
+      if (!isAllowedExternalHttpUrl(nextUrl)) {
+        navEvent.preventDefault();
+      }
     });
 
     ovaWindow.on("closed", () => {
@@ -347,7 +419,8 @@ function setupOvaHandlers() {
     return { started: true, targetDir: finalDir };
   });
 
-  ipcMain.handle("ns:ova-pause", async () => {
+  ipcMain.handle("ns:ova-pause", async (event) => {
+    if (!assertLocalIpcSender(event)) return { ok: false };
     if (activeOvaItem && !activeOvaItem.isPaused()) {
       activeOvaItem.pause();
       return { ok: true };
@@ -355,7 +428,8 @@ function setupOvaHandlers() {
     return { ok: false };
   });
 
-  ipcMain.handle("ns:ova-resume", async () => {
+  ipcMain.handle("ns:ova-resume", async (event) => {
+    if (!assertLocalIpcSender(event)) return { ok: false };
     if (activeOvaItem && activeOvaItem.canResume()) {
       activeOvaItem.resume();
       return { ok: true };
@@ -363,7 +437,8 @@ function setupOvaHandlers() {
     return { ok: false };
   });
 
-  ipcMain.handle("ns:ova-cancel", async () => {
+  ipcMain.handle("ns:ova-cancel", async (event) => {
+    if (!assertLocalIpcSender(event)) return { ok: false };
     if (activeOvaItem) {
       activeOvaItem.cancel();
       return { ok: true };
@@ -371,7 +446,10 @@ function setupOvaHandlers() {
     return { ok: false };
   });
 
-  ipcMain.handle("ns:launch-external-console", async (_event, payload) => {
+  ipcMain.handle("ns:launch-external-console", async (event, payload) => {
+    if (!assertLocalIpcSender(event)) {
+      return { ok: false, error: "Origen IPC no autorizado." };
+    }
     try {
       const host = String(payload?.host || "").trim();
       const port = Number(payload?.port);
@@ -387,6 +465,13 @@ function setupOvaHandlers() {
         const tokens = cmdTemplate.match(/(?:[^\s"]+|"[^"]*")+/g) || [];
         if (tokens.length > 0) {
           const bin = tokens[0].replace(/^"|"$/g, "");
+          const binBase = path.basename(bin).toLowerCase();
+          if (!ALLOWED_CONSOLE_BINS.has(binBase)) {
+            return {
+              ok: false,
+              error: `Ejecutable de consola no permitido (${binBase}). Usa PuTTY, Windows Terminal (wt.exe) o un cliente de consola soportado.`,
+            };
+          }
           const args = tokens.slice(1).map((t) =>
             t
               .replace(/^"|"$/g, "")
@@ -457,6 +542,7 @@ async function startDesktopApp() {
 
   const port = await pickPort(3000);
   const localUrl = `http://127.0.0.1:${port}`;
+  appLocalUrl = localUrl;
 
   serverProc = spawn(paths.nodeBin, [serverJs], {
     cwd: paths.standaloneDir,
@@ -493,18 +579,23 @@ async function startDesktopApp() {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
     },
   });
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    if (isAllowedExternalHttpUrl(url)) {
+      shell.openExternal(url);
+    }
     return { action: "deny" };
   });
 
   mainWindow.webContents.on("will-navigate", (event, targetUrl) => {
-    if (!targetUrl.startsWith(localUrl)) {
+    if (!isSameOriginUrl(targetUrl, localUrl)) {
       event.preventDefault();
-      shell.openExternal(targetUrl);
+      if (isAllowedExternalHttpUrl(targetUrl)) {
+        shell.openExternal(targetUrl);
+      }
     }
   });
 

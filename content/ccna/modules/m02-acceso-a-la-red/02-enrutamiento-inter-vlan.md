@@ -44,64 +44,78 @@ quiz:
 
 ## Para qué sirve este tema
 
-Las VLANs segmentan el tráfico en la capa 2, impidiendo deliberadamente que los hosts de una VLAN se comuniquen directamente con los de otra. Para permitir que usuarios de la VLAN de Ventas envíen correos o consulten servidores en la VLAN de Finanzas o la DMZ, es obligatorio el **enrutamiento inter-VLAN en capa 3**.
+Las VLANs segmentan el tráfico en la Capa 2, aislando los dominios de broadcast y evitando que los hosts de una VLAN se comuniquen directamente con los de otra. Para que los usuarios de la VLAN de Ventas accedan a servidores en la VLAN de Finanzas o salgan hacia Internet a través de un firewall, resulta obligatorio implementar **enrutamiento inter-VLAN en Capa 3**. En Cisco CCNA 200-301 v1.1 se evalúan dos arquitecturas principales —**Router-on-a-Stick (ROAS)** y **Switching Multicapa con SVIs**— además de los **Routed Ports** para enlaces punto a punto entre switches de Capa 3 y routers.
 
-Existen dos arquitecturas predominantes para resolver esto:
-1. **Router-on-a-Stick (ROAS)**: Utiliza un router externo conectado por un enlace troncal al switch de acceso.
-2. **Switching Multicapa (Capa 3 con SVIs)**: Realiza el enrutamiento a velocidad de cable (*wire-speed*) directamente en el hardware ASIC del switch de distribución o núcleo.
+## Comparativa de arquitecturas inter-VLAN
+
+| Criterio | Router-on-a-Stick (ROAS) | Switch Multicapa (SVIs) |
+| :--- | :--- | :--- |
+| **Hardware necesario** | Switch L2 + Router externo | Switch L3 (Catalyst multicapa) |
+| **Interfaz gateway** | Subinterfaces (`Gi0/0.10`, `Gi0/0.20`) | Interfaces virtuales (`Vlan10`, `Vlan20`) |
+| **Rendimiento** | Limitado por el enlace troncal único (hairpinning) | Conmutación y routing por hardware ASIC (*wire-speed*) |
+| **Escalabilidad** | Ideal para sucursales pequeñas o laboratorios | Estándar en núcleos y distribución de campus |
+| **Complejidad L2/L3** | Requiere tronco 802.1Q hacia el router | Solo requiere `ip routing` y VLAN activa |
 
 ## Arquitectura Router-on-a-Stick (ROAS)
 
-En ROAS, una sola interfaz física del router (por ejemplo `Gi0/0`) se conecta a un puerto troncal del switch. La interfaz física se divide lógicamente en **subinterfaces** (ej. `Gi0/0.10`, `Gi0/0.20`), cada una asociada a un VLAN ID con el comando `encapsulation dot1Q <vlan>` y configurada con la dirección IP que sirve de *default gateway* para esa subred.
+En **ROAS**, una única interfaz física del router (por ejemplo `Gi0/0`) se conecta mediante un puerto troncal 802.1Q al switch L2. La interfaz física permanece sin dirección IP y se divide en **subinterfaces lógicas** asociadas cada una a un VLAN ID mediante `encapsulation dot1Q vlan-id`. Cuando un paquete viaja de VLAN 10 a VLAN 20, entra al router por el trunk etiquetado con ID 10, es enrutado en Capa 3 hacia la subinterfaz `.20` y regresa por el **mismo cable físico** etiquetado con ID 20 (fenómeno conocido como *hairpinning*, que comparte el ancho de banda en ambos sentidos).
 
 ```text
                   [      Router R1      ]
-                         | Gi0/0 (Trunk 802.1Q)
+                         | Gi0/0 (Trunk 802.1Q: VLANs 10, 20)
+                         | Gi0/0.10 = 192.168.10.1/24
+                         | Gi0/0.20 = 192.168.20.1/24
                   [     Switch SW1      ]
                      /              \
-          Gi0/1 (VLAN 10)         Gi0/2 (VLAN 20)
+          Gi0/1 (Access 10)      Gi0/2 (Access 20)
                    /                  \
            [ PC1 (Ventas) ]     [ PC2 (Finanzas) ]
 ```
 
-### Configuración de Router-on-a-Stick
-
 ```text
-! En el Switch:
-Switch(config)# interface GigabitEthernet0/0
-Switch(config-if)# switchport trunk encapsulation dot1q
-Switch(config-if)# switchport mode trunk
-Switch(config-if)# no shutdown
+! En el Switch L2: puerto conectado al router en modo trunk
+SW1(config)# vlan 10
+SW1(config-vlan)# name VENTAS
+SW1(config-vlan)# vlan 20
+SW1(config-vlan)# name FINANZAS
+SW1(config-vlan)# exit
+SW1(config)# interface GigabitEthernet0/0
+SW1(config-if)# switchport trunk encapsulation dot1q
+SW1(config-if)# switchport mode trunk
+SW1(config-if)# switchport trunk allowed vlan 10,20
+SW1(config-if)# no shutdown
 
-! En el Router:
-Router(config)# interface GigabitEthernet0/0
-Router(config-if)# description Enlace Trunk hacia Switch
-Router(config-if)# no ip address
-Router(config-if)# no shutdown
-Router(config-if)# exit
+! En el Router R1: interfaz física encendida sin IP y subinterfaces 802.1Q
+R1(config)# interface GigabitEthernet0/0
+R1(config-if)# description Trunk hacia SW1
+R1(config-if)# no ip address
+R1(config-if)# no shutdown
+R1(config-if)# exit
 
-Router(config)# interface GigabitEthernet0/0.10
-Router(config-subif)# description Gateway VLAN 10 (Ventas)
-Router(config-subif)# encapsulation dot1Q 10
-Router(config-subif)# ip address 192.168.10.1 255.255.255.0
+R1(config)# interface GigabitEthernet0/0.10
+R1(config-subif)# description Gateway VLAN 10 (Ventas)
+R1(config-subif)# encapsulation dot1Q 10
+R1(config-subif)# ip address 192.168.10.1 255.255.255.0
 
-Router(config)# interface GigabitEthernet0/0.20
-Router(config-subif)# description Gateway VLAN 20 (Finanzas)
-Router(config-subif)# encapsulation dot1Q 20
-Router(config-subif)# ip address 192.168.20.1 255.255.255.0
+R1(config)# interface GigabitEthernet0/0.20
+R1(config-subif)# description Gateway VLAN 20 (Finanzas)
+R1(config-subif)# encapsulation dot1Q 20
+R1(config-subif)# ip address 192.168.20.1 255.255.255.0
 ```
 
-## Enrutamiento Multicapa con SVIs
+Si la VLAN nativa en el switch fuera distinta de la 1 (por ejemplo, VLAN 99), se debe configurar `encapsulation dot1Q 99 native` en la subinterfaz correspondiente para mantener coherencia sin etiquetas.
 
-En redes modernas de campus empresarial, el enrutamiento se traslada a los switches de distribución o núcleo utilizando **SVIs (Switch Virtual Interfaces)**. Las ventajas son colosales: el tráfico no viaja a un router externo, el rendimiento alcanza decenas de gigabits por segundo sin cuellos de botella y se reduce la latencia.
+## Enrutamiento multicapa con SVIs y Routed Ports
+
+En redes de campus medianas y grandes, el enrutamiento inter-VLAN se ejecuta directamente en un **switch multicapa (Capa 3)** mediante **SVIs (Switch Virtual Interfaces)**. Cada SVI (`interface Vlan10`) actúa como puerta de enlace de su VLAN con procesamiento en ASIC a velocidad de cable, evitando el cuello de botella de un router externo.
+
+Para que una SVI permanezca en estado `up/up` en Cisco IOS se deben cumplir tres condiciones: la VLAN debe existir en la base de datos (`vlan 10`), la SVI debe estar activa (`no shutdown`) y al menos un puerto de acceso o troncal que transporte esa VLAN debe encontrarse operativo (`up/up`).
 
 ```text
-! Habilitar enrutamiento global en el Switch Multicapa
+! Habilitar el motor de enrutamiento L3 en el Switch Multicapa
 MLS(config)# ip routing
 
-! Crear las VLANs y sus interfaces virtuales SVI
-MLS(config)# vlan 10
-MLS(config-vlan)# vlan 20
+MLS(config)# vlan 10,20
 MLS(config-vlan)# exit
 
 MLS(config)# interface Vlan 10
@@ -113,28 +127,30 @@ MLS(config)# interface Vlan 20
 MLS(config-if)# description Gateway SVI VLAN 20
 MLS(config-if)# ip address 192.168.20.1 255.255.255.0
 MLS(config-if)# no shutdown
-```
 
-### Routed Ports en Switches L3
-
-Para conectar un switch de capa 3 directamente a otro router o firewall sin asociarlo a ninguna VLAN de switching, el puerto se transforma en un **puerto enrutado**:
-
-```text
+! Puerto físico convertido a Routed Port L3 hacia router WAN o firewall
 MLS(config)# interface GigabitEthernet0/0
 MLS(config-if)# no switchport
 MLS(config-if)# ip address 10.0.0.1 255.255.255.252
 MLS(config-if)# no shutdown
 ```
 
+A diferencia de una SVI, un **Routed Port** (`no switchport`) deshabilita por completo la conmutación de Capa 2, STP y DTP en esa interfaz física y la convierte en una interfaz dedicada de router apta para adyacencias OSPF o enlaces punto a punto `/30`.
+
+Para verificar ambas arquitecturas utiliza `show ip interface brief`, `show ip route` (deben figurar las subredes de cada VLAN como `C` directamente conectadas) y `show interfaces trunk` en el lado L2.
+
 ## Errores comunes
 
-- **Olvidar encender la interfaz física del router en ROAS**: Si `Gi0/0` está en estado `administratively down`, todas sus subinterfaces permanecerán caídas automáticamente.
-- **Error en el comando `encapsulation dot1Q`**: Si ingresas la IP antes del comando de encapsulación, Cisco IOS rechazará el comando con error. La sintaxis exige primero `encapsulation dot1Q <vlan>` y después `ip address`.
-- **Olvidar `ip routing` en switches multicapa**: En muchos switches Catalyst el comando `ip routing` viene desactivado por defecto. Si no lo ejecutas, el switch aprenderá las SVIs pero no conmutará paquetes entre ellas.
+- **Olvidar `no shutdown` en la interfaz física del router en ROAS**: Si `Gi0/0` permanece en `administratively down`, todas las subinterfaces `Gi0/0.X` quedan caídas automáticamente.
+- **Invertir el orden de `encapsulation dot1Q` e `ip address`**: Cisco IOS exige asociar primero el tag VLAN en la subinterfaz antes de aceptar una dirección IP.
+- **Omitir `ip routing` en el switch multicapa**: Sin este comando global, las SVIs responden a su propia IP de gestión, pero el switch no reenvía paquetes entre subredes distintas.
+- **Ver una SVI en estado `up/down`**: Sucede cuando falta crear la VLAN en `vlan database` o ningún puerto activo (`up/up`) pertenece ni permite esa VLAN en un trunk.
+- **Intentar asignar IP a un puerto L2 sin ejecutar `no switchport`**: IOS rechaza el comando `ip address` hasta que el puerto pasa a modo enrutado.
 
 ## Checklist antes de avanzar
 
-- [ ] Sé cómo crear y configurar subinterfaces con `encapsulation dot1Q`.
-- [ ] Entiendo cómo viaja la trama etiquetada desde el switch hasta el router y cómo regresa con la nueva etiqueta.
-- [ ] Sé cómo configurar un switch multicapa con `ip routing` y crear SVIs (`interface VlanX`).
-- [ ] Sé cómo transformar un puerto de switch en puerto de capa 3 con `no switchport`.
+- [ ] Comparo ventajas y limitaciones de rendimiento entre Router-on-a-Stick y SVIs en switch multicapa.
+- [ ] Configuro subinterfaces `encapsulation dot1Q vlan` y puerto trunk correspondiente sin errores de orden.
+- [ ] Habilito `ip routing` y verifico las condiciones `up/up` de cada `interface VlanX`.
+- [ ] Convierto puertos físicos en enlaces de Capa 3 mediante `no switchport`.
+- [ ] Verifico conectividad inter-VLAN con `show ip route`, `show ip interface brief` y `show interfaces trunk`.

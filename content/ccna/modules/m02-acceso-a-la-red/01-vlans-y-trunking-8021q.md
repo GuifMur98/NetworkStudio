@@ -119,6 +119,46 @@ Switch# show interfaces trunk
 Switch# show interfaces GigabitEthernet0/0 switchport
 ```
 
+## VLAN de Voz (Voice VLAN), Negociación DTP y Riesgos de VTP (CCNA 2.1 / 2.2)
+
+En campus empresariales modernos, un teléfono IP corporativo suele conectarse en cadena (*daisy-chain*) entre el switch y la PC del usuario usando un único puerto físico. Para aislar la telefonía VoIP y aplicarle prioridad QoS sin malgastar bocas de switch, se configura una **Access VLAN** para datos y una **Voice VLAN** separada:
+
+```cisco
+Switch(config)# vlan 150
+Switch(config-vlan)# name VOZ_IP
+Switch(config)# interface GigabitEthernet0/5
+Switch(config-if)# switchport mode access
+Switch(config-if)# switchport access vlan 10
+Switch(config-if)# switchport voice vlan 150
+Switch(config-if)# spanning-tree portfast
+```
+
+Internamente, el switch negocia con el teléfono IP mediante **CDP o LLDP-MED** para que el teléfono envíe su tráfico VoIP **etiquetado con 802.1Q** (`VID 150`, `CoS 5`), mientras las tramas de la PC atraviesan el teléfono **sin etiqueta** hacia la VLAN `10`.
+
+### Matriz de Negociación DTP (Dynamic Trunking Protocol)
+
+| Switch Local \ Remoto | `dynamic auto` | `dynamic desirable` | `trunk` | `access` |
+| :--- | :--- | :--- | :--- | :--- |
+| **`dynamic auto`** | Access | **Trunk** | **Trunk** | Access |
+| **`dynamic desirable`** | **Trunk** | **Trunk** | **Trunk** | Access |
+| **`trunk`** | **Trunk** | **Trunk** | **Trunk** | *Inconsistente / Error* |
+| **`access`** | Access | Access | *Inconsistente* | Access |
+
+> **Regla de seguridad L2 y VTP:** Desactiva siempre DTP en todos los puertos de acceso y enlaces troncales mediante `switchport nonegotiate` para prevenir ataques de **VLAN Hopping (Switch Spoofing)**. Asimismo, mantén **VTP (*VLAN Trunking Protocol*)** en modo `transparent` u `off`: conectar accidentalmente un switch viejo con modo `Server` y mayor *Configuration Revision Number* puede sobrescribir y borrar todas las VLANs de producción en segundos.
+
+### Ejemplo Real de Verificación `show interfaces trunk`
+```text
+Switch# show interfaces trunk
+Port        Mode             Encapsulation  Status        Native vlan
+Gi0/0       on               802.1q         trunking      99
+
+Port        Vlans allowed on trunk
+Gi0/0       10,20,99
+
+Port        Vlans in spanning tree forwarding state and not pruned
+Gi0/0       10,20,99
+```
+
 ## Errores comunes
 
 - **Discrepancia de VLAN Nativa (Native VLAN Mismatch)**: Si el Switch A tiene como nativa la VLAN 99 y el Switch B tiene la VLAN 1, los switches mostrarán mensajes de error de CDP de inmediato y el tráfico de una VLAN se filtrará hacia la otra provocando fugas de seguridad.

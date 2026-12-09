@@ -42,19 +42,70 @@ quiz:
     answer: 0
     explain: "Los NGFW inspeccionan capa 7, identidad de usuario y firmas de exploits en tiempo real."
 ---
-## De Cisco ASA a Firepower Threat Defense (FTD)
-Mientras el Cisco ASA tradicional destaca como firewall stateful L3/L4 y VPN, la evolución hacia Next-Generation Firewall (NGFW) integró la tecnología Sourcefire (**Snort IPS**, Application Visibility & Control, URL Filtering y **AMP — Advanced Malware Protection**) dentro de la imagen unificada **FTD**.
+## Para qué sirve este tema
 
-## Arquitectura Interna: LINA + Snort
-1. **LINA (ASA Data Plane):** Recibe el paquete en la NIC, valida NAT, tabla de conexiones stateful, ACLs rápidas y VPN IPSec/IKEv2.
-2. **DAQ / Snort Engine:** Si el flujo requiere inspección profunda (ACP — Access Control Policy), LINA pasa el flujo a Snort, que clasifica la aplicación (ej. HTTPS, SSH, BitTorrent) y evalúa firmas IPS antes de devolver el veredicto (`Allow`, `Drop` o `Reset`).
+Un firewall stateful tradicional decide si un paquete pasa evaluando únicamente IPs de origen y destino, protocolo y puerto L4. Sin embargo, los atacantes modernos encapsulan túneles C2 sobre HTTPS (TCP 443), exfiltran datos mediante DNS o explotan vulnerabilidades de aplicaciones web sin cambiar de puerto. **Cisco Firepower Threat Defense (FTD)** administrado por **Firepower Management Center (FMC)** resuelve esta limitación combinando en un único NGFW el plano de datos ASA (**LINA**), inspección profunda **Snort IPS**, visibilidad de aplicaciones (**AVC**), filtrado URL y protección contra malware (**AMP**).
 
-## Gestión Centralizada con FMC
-Aunque FTD dispone de FDM local en despliegues pequeños, el estándar empresarial utiliza **Firepower Management Center (FMC)**:
+## Arquitectura dual interna: motor LINA y motor Snort
+
+Comprender el recorrido interno de un paquete dentro de FTD es indispensable para hacer troubleshooting en producción:
+
+| Componente | Función principal | Qué evalúa en el flujo | Comandos de diagnóstico (`clish` / expert) |
+| :--- | :--- | :--- | :--- |
+| **LINA Engine (ASA Data Plane)** | Interfaces físicas, ruteo, tabla de conexiones stateful, NAT y túneles VPN IPsec | Verifica si existe sesión previa, evalúa Prefilter Policy y aplica NAT/ruteo | `show conn`, `show xlate`, `show route`, `capture` |
+| **DAQ (Data Acquisition)** | Puente de memoria compartida entre LINA y Snort | Copia y reensambla flujos TCP antes de entregarlos al inspector L7 | `system support trace` |
+| **Snort Engine** | IPS basado en firmas, AppID (AVC), URL Filtering, Security Intelligence y File/AMP | Clasifica la aplicación real, compara firmas de exploits y calcula hashes SHA-256 de archivos | `show snort statistics`, `system support firewall-engine-debug` |
+
+Cuando llega el primer paquete de una conexión, **LINA** comprueba NAT, tabla de enrutamiento y **Security Intelligence** (listas negras de reputación IP/DNS/URL). Si no se descarta de inmediato, entrega el flujo vía **DAQ** a **Snort**. En cuanto Snort identifica la aplicación (por ejemplo `SSH` o `TLS` hacia un dominio permitido) y confirma que no dispara ninguna firma de la **Intrusion Policy**, devuelve el veredicto `Allow` o `Trust` a LINA. Si el flujo coincide con **Fastpath (`Trust` / Prefilter)**, LINA acelera los paquetes restantes sin reenviarlos a Snort; si requiere inspección IPS continua, Snort sigue analizando el payload hasta cerrar la sesión.
+
+## Cadena de políticas en FMC: ACP, Intrusion y File/Malware (AMP)
+
+Aunque en despliegues pequeños existe **FDM (Firepower Device Manager)** embebido, el estándar empresarial centraliza sensores FTD desde **FMC (Firepower Management Center)** mediante el túnel TLS cifrado **`sftunnel` en TCP 8305**. Dentro de FMC las políticas se evalúan en orden jerárquico:
+
+1. **Prefilter Policy:** decide qué tráfico encapsulado (GRE, IPsec, VXLAN) o de alto volumen se acelera (`Fastpath`) o bloquea antes de alcanzar Snort.
+2. **Access Control Policy (ACP):** política Top-Down que filtra por **Security Zone**, Red, Puerto, **Application (AVC)**, **URL Category** y usuario (ISE/AD), adjuntando perfiles a cada regla `Allow`.
+3. **Intrusion Policy (Snort):** evalúa firmas de exploits en tiempo real (`Balanced Security and Connectivity` o `Security Over Connectivity`) para alertar o bloquear (`Drop and Generate Events`).
+4. **File & Malware Policy (AMP):** calcula el hash SHA-256 de archivos descargados por HTTP/SMTP/FTP/SMB contra la nube Talos y bloquea malware o ejecuta análisis en sandbox.
+
+## Registro del sensor FTD en FMC y verificación por CLI (`clish`)
+
+En la consola **FTD (`clish`)**, tras configurar la IP de gestión en `Management0/0`, el sensor inicia el emparejamiento contra FMC mediante una clave compartida:
+
 ```text
-# En consola FTD (clish):
 > configure network ipv4 manual 10.10.0.10 255.255.255.0 10.10.0.1
+> configure network dns servers 10.10.0.50
 > configure manager add 10.10.0.20 RegKeyLab2026
 > show managers
+Type                      : Manager
+Host                      : 10.10.0.20
+Registration              : Completed
 ```
-En **FMC** (`https://10.10.0.20`), añades el dispositivo indicando exactamente la misma IP y `Registration Key`, asignas zonas (`INSIDE`, `OUTSIDE`), creas una **Access Control Policy** y pulsas **Deploy**.
+
+En **FMC (`Devices > Device Management > Add Device`)** se añaden las interfaces Routed, se asignan zonas (`INSIDE`, `OUTSIDE`, `DMZ`), se define NAT y se pulsa **Deploy**. Para validar en vivo qué regla de la ACP procesa un flujo:
+
+```text
+> system support firewall-engine-debug
+Please specify an IP protocol: tcp
+Please specify a client IP address: 10.10.10.50
+Please specify a server IP address: 172.16.20.10
+Please specify a server port: 80
+10.10.10.50-51422 -> 172.16.20.10-80 6 AS 1 I 0 New session
+10.10.10.50-51422 -> 172.16.20.10-80 6 AS 1 I 0 match rule order 2, 'Allow_LAN_Web', action Allow
+10.10.10.50-51422 -> 172.16.20.10-80 6 AS 1 I 0 Snort id 0, NAP id 1, IPS id 2, Verdict PASS
+```
+
+Si sospechas de bloqueo en LINA previo a Snort, `packet-tracer input INSIDE tcp 10.10.10.50 51422 172.16.20.10 80` simula el paquete fase a fase.
+
+## Errores comunes
+
+- **Olvidar abrir el puerto TCP 8305 (`sftunnel`) entre la red de gestión del FTD y el FMC:** el registro queda bloqueado en `Pending` y nunca se descargan las políticas ni los paquetes de firmas VDB/SRU.
+- **No pulsar `Deploy` tras guardar cambios en la Access Control Policy o NAT del FMC:** guardar (`Save`) solo almacena la configuración en la base de datos del FMC; los cambios no llegan al sensor FTD hasta completar el despliegue.
+- **Configurar una regla `Trust` en lugar de `Allow` esperando inspección Snort:** la acción `Trust` salta el motor Snort (sin IPS ni AMP), mientras que `Allow` permite adjuntar Intrusion Policy y File Policy.
+- **Asumir que FTD usa sintaxis ASA directa en CLI para crear reglas:** aunque `clish` permite diagnóstico LINA (`show conn`, `packet-tracer`), todas las políticas de firewall, NAT y Snort en modo gestionado deben definirse desde **FMC** (o FDM).
+
+## Checklist antes de avanzar
+
+- [ ] Explicar el rol de LINA, DAQ y Snort dentro de la arquitectura de Cisco FTD.
+- [ ] Registrar un sensor FTD contra FMC mediante `configure manager add` sobre TCP 8305 (`sftunnel`).
+- [ ] Diferenciar las acciones `Trust`, `Allow`, `Block` y `Interactive Block` en una Access Control Policy.
+- [ ] Diagnosticar tráfico en tiempo real usando `show managers`, `packet-tracer` y `system support firewall-engine-debug`.

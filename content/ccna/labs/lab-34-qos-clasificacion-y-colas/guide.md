@@ -28,3 +28,14 @@
 
 ## Verificación
 - `show policy-map interface GigabitEthernet0/0` muestra las clases activas, bytes marcados y colas configuradas.
+
+## Preguntas de repaso
+
+1. **¿Cuáles son los tres bloques modulares de MQC en Cisco IOS?**
+   *Clasificación (`class-map`), definición de acciones y colas (`policy-map`), y aplicación a una interfaz en sentido `input` o `output` (`service-policy`).*
+2. **¿Por qué se utiliza `priority percent 20` para VoIP en lugar de `bandwidth percent`?**
+   *`priority` activa una cola estricta de baja latencia (LLQ) que atiende los paquetes de voz antes que cualquier otra cola, reduciendo jitter y retardo, mientras limita el máximo al 20% para no ahogar el resto del tráfico.*
+3. **¿Qué significado tienen los valores DSCP `EF` y `AF21`?**
+   *`EF` (Expedited Forwarding, DSCP 46) identifica tráfico en tiempo real sensible a latencia como VoIP; `AF21` (Assured Forwarding, DSCP 18) marca tráfico de datos prioritarios con baja probabilidad de descarte.*
+4. **¿Qué función cumple `fair-queue` dentro de `class-default`?**
+   *Aplica Weighted Fair Queuing (WFQ) al tráfico no clasificado para repartir dinámicamente el ancho de banda restante entre flujos y evitar que una descarga masiva monopolice la cola por defecto.*

@@ -25,3 +25,11 @@ Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador aut
 - **HUB**: `show dmvpn` *(40 pts)*
 - **SPOKE1**: `show running-config interface Tunnel0` *(35 pts)*
 - **HUB**: `show ip eigrp neighbors` *(25 pts)*
+
+## Preguntas de repaso
+1. **¿Qué mecanismo introduce DMVPN Fase 3 para permitir tráfico directo Spoke-to-Spoke con rutas sumarizadas?**  
+   El Hub responde al primer paquete en tránsito con un mensaje `NHRP Traffic Indication` (`ip nhrp redirect`), lo que dispara en el Spoke origen una petición `NHRP Resolution Request` e instala un atajo `/32` (`ip nhrp shortcut`) en la tabla CEF/NHRP hacia la NBMA del otro Spoke.
+2. **¿Por qué en DMVPN Fase 3 se puede activar sumarización o ruta por defecto en el Hub hacia los Spokes?**  
+   Porque los Spokes ya no necesitan conocer las rutas específicas ni el next-hop original de otros Spokes en su tabla RIB; la resolución dinámica de `nhrp shortcut` sobreescribe el camino en CEF sin cambiar el IGP.
+3. **¿Por qué es necesario deshabilitar `no ip redirects` y `no ip next-hop-self eigrp` (en Fase 2) vs mantener sumarización en Fase 3?**  
+   En Fase 3 `no ip redirects` evita mensajes ICMP Redirect innecesarios en el túnel mGRE y permite que el plano NHRP gestione la redirección de forma nativa mediante `ip nhrp redirect`.

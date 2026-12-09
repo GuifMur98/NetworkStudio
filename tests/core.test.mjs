@@ -10,7 +10,9 @@ import ts from "typescript";
 const ROOT = path.resolve(import.meta.dirname, "..");
 const require = createRequire(import.meta.url);
 
+const tsCache = new Map();
 function loadTsModule(relPath) {
+  if (tsCache.has(relPath)) return tsCache.get(relPath);
   const fullPath = path.join(ROOT, relPath);
   const src = fs.readFileSync(fullPath, "utf8");
   const { outputText } = ts.transpileModule(src, {
@@ -21,11 +23,22 @@ function loadTsModule(relPath) {
     },
   });
   const mod = { exports: {} };
+  tsCache.set(relPath, mod.exports);
+  const customRequire = (specifier) => {
+    if (specifier.startsWith("@/")) {
+      const target = specifier.slice(2);
+      const tsCandidate = target.endsWith(".ts") ? target : `${target}.ts`;
+      if (fs.existsSync(path.join(ROOT, tsCandidate))) {
+        return loadTsModule(tsCandidate);
+      }
+    }
+    return require(specifier);
+  };
   const fn = vm.runInThisContext(
     `(function(exports, require, module, __filename, __dirname) {\n${outputText}\n})`,
     { filename: fullPath }
   );
-  fn(mod.exports, require, mod, fullPath, path.dirname(fullPath));
+  fn(mod.exports, customRequire, mod, fullPath, path.dirname(fullPath));
   return mod.exports;
 }
 
@@ -120,7 +133,7 @@ test("pcap-parser: decodifica ICMP IPv4 y OSPF encapsulado en 802.1Q VLAN", () =
   assert.equal(parsedOspf[0].info, "Hello Packet");
 });
 
-test("catálogo académico v1.0.3: conteos globales, checks RegExp y validador CLI", () => {
+test("catálogo académico v1.1.0: conteos globales, checks RegExp y validador CLI", () => {
   const modDir = path.join(ROOT, "content/ccna/modules");
   const modFolders = fs
     .readdirSync(modDir, { withFileTypes: true })
@@ -134,13 +147,13 @@ test("catálogo académico v1.0.3: conteos globales, checks RegExp y validador C
       .filter((f) => f.endsWith(".md"));
     ccnaLessons += files.length;
   }
-  assert.equal(ccnaLessons, 51);
+  assert.equal(ccnaLessons, 56);
 
   const ccnaLabsDir = path.join(ROOT, "content/ccna/labs");
   const ccnaLabDirs = fs
     .readdirSync(ccnaLabsDir, { withFileTypes: true })
     .filter((d) => d.isDirectory());
-  assert.equal(ccnaLabDirs.length, 47);
+  assert.equal(ccnaLabDirs.length, 49);
 
   const tracksDir = path.join(ROOT, "content/tracks");
   const trackDirs = fs
@@ -176,10 +189,10 @@ test("catálogo académico v1.0.3: conteos globales, checks RegExp y validador C
     }
   }
 
-  assert.equal(trackLessons, 61);
-  assert.equal(trackLabs, 146);
-  assert.equal(ccnaLessons + trackLessons, 112);
-  assert.equal(ccnaLabDirs.length + trackLabs, 193);
+  assert.equal(trackLessons, 87);
+  assert.equal(trackLabs, 155);
+  assert.equal(ccnaLessons + trackLessons, 143);
+  assert.equal(ccnaLabDirs.length + trackLabs, 204);
 
   // Validar presencia clave de nuevos labs v1.0.4 por track
   const trackSlugs = new Set(allLabFiles.map((p) => path.basename(path.dirname(p))));
@@ -187,16 +200,26 @@ test("catálogo académico v1.0.3: conteos globales, checks RegExp y validador C
     "lab-45-wlc-wlan-basico",
     "lab-46-ipv6-first-hop-security",
     "lab-47-rommon-tftp-upgrade-y-password-recovery",
+    "lab-48-python-netmiko-inventario-ios",
+    "lab-49-restconf-ansible-ios-xe",
     "ccnp-41-multicast-pim-sm-rp",
     "ccnp-50-csr1000v-flexvpn-ikev2",
+    "ccnp-51-eem-syslog-ipsla-tracking-automatizacion",
+    "ccnp-52-isis-multiarea-wide-metrics-y-route-leaking",
     "fg-15-fortimanager-adoms-policy-push",
     "fg-22-security-fabric-root-downstream-integrador",
+    "fg-23-vdoms-multi-tenancy-e-inter-vdom",
+    "fg-24-virtual-wire-pair-y-local-in-hardening",
     "sec-26-cisco-ftd-fmc-ngfw",
     "sec-32-forense-ataques-wireshark-hardening",
+    "sec-33-seguridad-email-web-y-hardening-tls",
+    "sec-34-incident-response-siem-y-auditd",
     "lnx-25-particionado-gpt-lvm-basico",
     "lnx-32-simulacro-integrador-ex200",
     "kali-03-nmap-nse-snmp-dns",
     "kali-10-blue-team-suricata-ids-hardening",
+    "kali-11-explotacion-reverse-shell-y-postexplotacion",
+    "kali-13-ad-wireless-y-reporte-pentest",
   ]) {
     assert.ok(trackSlugs.has(requiredSlug), `Falta lab v1.0.4 requerido: ${requiredSlug}`);
   }
@@ -216,7 +239,7 @@ test("catálogo académico v1.0.3: conteos globales, checks RegExp y validador C
     }
   }
 
-  // Verificar bancos de examen (250 preguntas incluyendo Kali Linux 40P)
+  // Verificar bancos de examen (370 preguntas: CCNA 90P, CCNP/FG/SEC/RHCSA 60P, Kali 40P)
   const ccnaExam = JSON.parse(
     fs.readFileSync(path.join(ROOT, "content/exams/ccna-practice.json"), "utf8")
   );
@@ -228,9 +251,13 @@ test("catálogo académico v1.0.3: conteos globales, checks RegExp y validador C
     0
   );
   assert.equal(ccnaExam.questions.length, 90);
+  assert.equal(trackExams["ccnp"]?.questions?.length, 60);
+  assert.equal(trackExams["fortigate"]?.questions?.length, 60);
+  assert.equal(trackExams["ccna-security"]?.questions?.length, 60);
+  assert.equal(trackExams["linux-rhcsa"]?.questions?.length, 60);
   assert.equal(trackExams["kali-linux"]?.questions?.length, 40);
-  assert.equal(trackQTotal, 160);
-  assert.equal(ccnaExam.questions.length + trackQTotal, 250);
+  assert.equal(trackQTotal, 280);
+  assert.equal(ccnaExam.questions.length + trackQTotal, 370);
 
   // Ejecutar validador oficial
   execFileSync("node", ["tools/validate-content.mjs"], {
@@ -329,10 +356,157 @@ test("gns3-catalog: verificación de imágenes disponibles, detección de confli
   assert.equal(r1Ports[0].peerPortName, "ether1");
   assert.equal(r1Ports[0].linkSuspended, true);
 
-  // Verificar detección de imágenes FMG, FAZ, ISE, IOU y Dynamips
+  // Verificar detección de imágenes FMG, FAZ, ISE, FTD, FMC, pfSense, Ubuntu Wireless, IOU y Dynamips
   assert.equal(cat.inferImagePreset("FMG_VM64_KVM-v7.2.0.qcow2", "qemu").suggestedName, "fortimanager");
   assert.equal(cat.inferImagePreset("FAZ_VM64_KVM-v7.2.1.qcow2", "qemu").suggestedName, "fortianalyzer");
   assert.equal(cat.inferImagePreset("ise-3.3.0.430.qcow2", "qemu").suggestedName, "ise-3-3-0-430");
+  assert.equal(cat.inferImagePreset("cisco-ftd-7.3.1.qcow2", "qemu").suggestedCategory, "firewall");
+  assert.equal(cat.inferImagePreset("pfsense-ce-2.6.0.qcow2", "qemu").suggestedCategory, "firewall");
+  assert.equal(cat.inferImagePreset("ubuntu-wireless-24-04-202604.qcow2", "qemu").suggestedCategory, "guest");
   assert.equal(cat.inferImagePreset("L2-ADVENTERPRISEK9-M-15.2.bin", "iou").suggestedCategory, "switch");
   assert.equal(cat.inferImagePreset("c7200-adventerprisek9.image", "dynamips").suggestedCategory, "router");
+});
+
+test("sse-client: parseo progresivo de streams SSE y fallback JSON", async () => {
+  const { consumeAiTutorResponse } = loadTsModule("lib/sse-client.ts");
+
+  const sseBody = new ReadableStream({
+    start(controller) {
+      const enc = new TextEncoder();
+      controller.enqueue(enc.encode('data: {"delta":"Hola ","provider":"ollama","model":"qwen2.5"}\n\n'));
+      controller.enqueue(enc.encode('data: {"delta":"OSPF","provider":"ollama","model":"qwen2.5","done":true}\n\n'));
+      controller.close();
+    },
+  });
+  const sseRes = new Response(sseBody, {
+    headers: { "Content-Type": "text/event-stream; charset=utf-8" },
+  });
+  const chunks = [];
+  const sseOut = await consumeAiTutorResponse(sseRes, "fallback", (acc, meta, first) => {
+    chunks.push({ acc, meta, first });
+  });
+  assert.equal(sseOut.streamed, true);
+  assert.equal(sseOut.content, "Hola OSPF");
+  assert.equal(sseOut.provider, "ollama");
+  assert.equal(chunks.length, 2);
+  assert.equal(chunks[0].first, true);
+  assert.equal(chunks[1].first, false);
+
+  const jsonRes = new Response(JSON.stringify({ reply: "OK", provider: "local", model: "h" }), {
+    headers: { "Content-Type": "application/json" },
+  });
+  const jsonOut = await consumeAiTutorResponse(jsonRes, "fallback", () => {});
+  assert.equal(jsonOut.streamed, false);
+  assert.equal(jsonOut.content, "OK");
+});
+
+test("subnet-utils: formatIPv6 RFC 5952 compresión y manejo seguro de entradas inválidas", () => {
+  const { formatIPv6 } = loadTsModule("lib/subnet-utils.ts");
+
+  const doc = formatIPv6("2001:0db8:0000:0000:0000:ff00:0042:8329");
+  assert.equal(doc.expanded, "2001:0db8:0000:0000:0000:ff00:0042:8329");
+  assert.equal(doc.compressed, "2001:db8::ff00:42:8329");
+  assert.equal(doc.isGlobalUnicast, true);
+
+  const loopback = formatIPv6("::1");
+  assert.equal(loopback.expanded, "0000:0000:0000:0000:0000:0000:0000:0001");
+  assert.equal(loopback.compressed, "::1");
+
+  const invalid = formatIPv6("2001::1::2");
+  assert.equal(invalid.type, "Inválida");
+
+  const tooMany = formatIPv6("1:2:3:4:5:6:7:8:9");
+  assert.equal(tooMany.type, "Inválida");
+});
+
+test("security & content: validación de slugs, URLs, colores SVG, .env y lectura sin docs", () => {
+  const sec = loadTsModule("lib/security.ts");
+  assert.equal(sec.isSafeSlug("lab-01-configuracion-basica"), true);
+  assert.equal(sec.isSafeSlug("../secret"), false);
+  assert.equal(sec.isSafeSlug("a/b"), false);
+
+  assert.equal(sec.isValidGithubRepo("GuifMur98/NetworkStudio"), true);
+  assert.equal(sec.isValidGithubRepo("owner/repo?foo=bar"), false);
+  assert.equal(sec.isValidGithubRepo("owner/.."), false);
+
+  assert.equal(sec.stripEnvNewlines("abc\r\nEVIL=1"), "abcEVIL=1");
+  assert.equal(sec.sanitizeSvgColor("#38f0c8", "#000"), "#38f0c8");
+  assert.equal(sec.sanitizeSvgColor('" onload="alert(1)', "#000"), "#000");
+
+  assert.equal(sec.isSafeHttpUrl("https://1drv.ms/u/s!abc"), true);
+  assert.equal(sec.isSafeHttpUrl("http://169.254.169.254/latest/meta-data/"), false);
+  assert.equal(sec.isSafeHttpUrl("file:///etc/passwd"), false);
+
+  const content = loadTsModule("lib/content.ts");
+  assert.equal(content.getLab("../package.json"), null);
+  assert.equal(content.getManual("../../.env"), null);
+  const metaLabs = content.getAllLabs(false);
+  assert.equal(metaLabs.length, 49);
+  assert.equal(metaLabs[0].guide, "");
+});
+
+test("gns3-telnet: detección de backup commands, limpieza ANSI e IAC", () => {
+  const telnet = loadTsModule("lib/gns3-telnet.ts");
+  assert.equal(telnet.getBackupCommandForTemplate("fortigate"), "show full-configuration");
+  assert.equal(telnet.getBackupCommandForTemplate("vpcs"), "show");
+  assert.equal(telnet.getBackupCommandForTemplate("ubuntu-wireless-24-04-202604"), "ip -brief addr && ip route");
+  assert.equal(telnet.getBackupCommandForTemplate("vios-l3"), "show running-config");
+
+  const iacPayload = Buffer.from([0xff, 0xfd, 0x03, 0x52, 0x31, 0x23, 0xff, 0xfa, 0x18, 0x01, 0xff, 0xf0]);
+  assert.equal(telnet.stripTelnetIac(iacPayload), "R1#");
+  assert.equal(telnet.cleanTerminalText("\x1b[32mOK\x1b[0m\r\n"), "OK\n");
+});
+
+test("db & settings: inicialización SQLite aislada, redacción de secretos y reset", () => {
+  const os = require("node:os");
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ns-test-db-"));
+  const prevDbPath = process.env.DATABASE_PATH;
+  const prevGlobalDb = globalThis.__networkstudio_db;
+  process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
+  delete globalThis.__networkstudio_db;
+
+  let db;
+  try {
+    const dbMod = loadTsModule("lib/db.ts");
+    db = dbMod.getDb();
+    const tables = db
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
+      .all()
+      .map((r) => r.name);
+    assert.ok(tables.includes("user_settings"));
+    assert.ok(tables.includes("lesson_progress"));
+    assert.ok(tables.includes("lab_progress"));
+    assert.ok(tables.includes("subnet_stats"));
+
+    const settings = loadTsModule("lib/settings.ts");
+    settings.saveRuntimeConfig({
+      gns3Host: "192.168.56.10:3080",
+      gns3Pass: "SuperSecretPass!",
+      geminiApiKey: "AIzaFakeTestKey123",
+      githubRepo: "GuifMur98/NetworkStudio",
+      syncEnvFile: false,
+    });
+
+    const pub = settings.getPublicRuntimeConfig();
+    assert.equal(pub.gns3Host, "http://192.168.56.10:3080");
+    assert.equal(pub.hasGns3Pass, true);
+    assert.equal(pub.hasGeminiKey, true);
+    assert.equal("gns3Pass" in pub, false);
+    assert.equal("geminiApiKey" in pub, false);
+
+    settings.resetSettingsToEnvDefaults();
+    const runtimeAfterReset = settings.getRuntimeConfig();
+    assert.notEqual(runtimeAfterReset.gns3Pass, "SuperSecretPass!");
+  } finally {
+    try {
+      db?.close();
+    } catch {}
+    delete globalThis.__networkstudio_db;
+    if (prevGlobalDb) globalThis.__networkstudio_db = prevGlobalDb;
+    if (prevDbPath === undefined) delete process.env.DATABASE_PATH;
+    else process.env.DATABASE_PATH = prevDbPath;
+    try {
+      fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+    } catch {}
+  }
 });

@@ -1,0 +1,154 @@
+{
+  "slug": "ccnp-52-isis-multiarea-wide-metrics-y-route-leaking",
+  "order": 52,
+  "module": "ccnp-m1-routing",
+  "title": "IS-IS Multiárea, Wide Metrics, DIS Tuning y Route Leaking L2→L1",
+  "level": "Avanzado",
+  "duration": 55,
+  "summary": "Despliega un dominio IS-IS multiárea (49.0001 L1 y 49.0002 L2) con metric-style wide, enlaces point-to-point, ajuste de prioridad DIS y L2-to-L1 Route Leaking con route-map.",
+  "examTopics": [
+    "ENCOR 3.1",
+    "ENARSI 1.3",
+    "SPCOR 2.1"
+  ],
+  "devices": [
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": -270,
+      "y": 0
+    },
+    {
+      "name": "R2",
+      "template": "vios-l3",
+      "x": -90,
+      "y": 0
+    },
+    {
+      "name": "R3",
+      "template": "vios-l3",
+      "x": 90,
+      "y": 0
+    },
+    {
+      "name": "R4",
+      "template": "vios-l3",
+      "x": 270,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "R1",
+      "aPort": 0,
+      "b": "R2",
+      "bPort": 0
+    },
+    {
+      "a": "R2",
+      "aPort": 1,
+      "b": "R3",
+      "bPort": 0
+    },
+    {
+      "a": "R3",
+      "aPort": 1,
+      "b": "R4",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "R1",
+      "interface": "Loopback0",
+      "ip": "10.52.1.1/32"
+    },
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "10.52.12.1/30"
+    },
+    {
+      "device": "R2",
+      "interface": "Loopback0",
+      "ip": "10.52.2.2/32"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/0",
+      "ip": "10.52.12.2/30"
+    },
+    {
+      "device": "R2",
+      "interface": "Gi0/1",
+      "ip": "10.52.23.1/30"
+    },
+    {
+      "device": "R3",
+      "interface": "Loopback0",
+      "ip": "10.52.3.3/32"
+    },
+    {
+      "device": "R3",
+      "interface": "Gi0/0",
+      "ip": "10.52.23.2/30"
+    },
+    {
+      "device": "R3",
+      "interface": "Gi0/1",
+      "ip": "10.52.34.1/30"
+    },
+    {
+      "device": "R4",
+      "interface": "Loopback0",
+      "ip": "10.52.4.4/32"
+    },
+    {
+      "device": "R4",
+      "interface": "Gi0/0",
+      "ip": "10.52.34.2/30"
+    }
+  ],
+  "tasks": [
+    "Configurar direccionamiento IPv4 y direcciones NET IS-IS en R1 (49.0001, level-1), R2 (49.0001, level-1-2), R3 (49.0002, level-2-only) y R4 (49.0002, level-2-only).",
+    "Habilitar 'metric-style wide' en los cuatro routers y configurar 'isis network point-to-point' en los enlaces troncales R2-R3 y R3-R4.",
+    "Ajustar la prioridad DIS en el segmento broadcast R1-R2 configurando 'isis priority 100 level-1' en R2 Gi0/0 para forzar su elección como DIS.",
+    "Configurar L2-to-L1 Route Leaking en R2 mediante prefix-list y route-map para propagar 10.52.4.4/32 como prefijo específico hacia R1."
+  ],
+  "checks": [
+    {
+      "device": "R2",
+      "command": "show isis neighbors",
+      "contains": [
+        "L1",
+        "L2",
+        "UP"
+      ],
+      "points": 35
+    },
+    {
+      "device": "R1",
+      "command": "show ip route isis",
+      "contains": [
+        "10.52.4.4",
+        "ia"
+      ],
+      "points": 35
+    },
+    {
+      "device": "R2",
+      "command": "show clns protocol",
+      "contains": [
+        "49.0001",
+        "wide"
+      ],
+      "points": 30
+    }
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

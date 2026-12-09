@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getGNS3Client } from "@/lib/gns3-client";
 import { hasLinkPortConflict } from "@/lib/gns3-catalog";
+import { sanitizeSvgColor } from "@/lib/security";
 import { getGns3HostMeta } from "@/lib/settings";
 import { getBackupCommandForTemplate, runDeviceCommandsTelnet } from "@/lib/gns3-telnet";
 
@@ -24,8 +25,8 @@ function buildDrawingSvg(params: {
 }): string {
   const kind = params.kind || "note";
   const text = escapeXml(String(params.text || "").slice(0, 120));
-  const fill = params.fill || (kind === "note" ? "#0f172a" : "#0ea5e918");
-  const stroke = params.stroke || "#38f0c8";
+  const fill = sanitizeSvgColor(params.fill, kind === "note" ? "#0f172a" : "#0ea5e918");
+  const stroke = sanitizeSvgColor(params.stroke, "#38f0c8");
 
   if (kind === "rect") {
     const w = Math.max(60, Math.min(900, Math.round(Number(params.width) || 220)));

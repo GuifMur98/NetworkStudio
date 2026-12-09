@@ -1,0 +1,123 @@
+{
+  "slug": "sec-34-incident-response-siem-y-auditd",
+  "order": 34,
+  "module": "sec-m7-integrador",
+  "title": "Respuesta a Incidentes: auditd, Syslog Remoto hacia SIEM y Contención ACL/nftables",
+  "level": "avanzado",
+  "duration": 50,
+  "summary": "Implementa reglas de auditoría kernel con auditd sobre /etc/passwd y /etc/sudoers, centraliza logs vía rsyslog hacia SIEM-COLLECTOR (514/6514) y ejecuta contención de IP atacante con nftables y ACL en R-CORE.",
+  "examTopics": [
+    "SY0-701 4.1",
+    "SCOR 6.1",
+    "auditd",
+    "SIEM / PICERL"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "cisco",
+    "pass": "cisco"
+  },
+  "devices": [
+    {
+      "name": "SRV-MON",
+      "template": "noble-linux",
+      "x": -170,
+      "y": 40
+    },
+    {
+      "name": "R-CORE",
+      "template": "vios-l3",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "SIEM-COLLECTOR",
+      "template": "noble-linux",
+      "x": 170,
+      "y": -40
+    }
+  ],
+  "links": [
+    {
+      "a": "SRV-MON",
+      "aPort": 0,
+      "b": "R-CORE",
+      "bPort": 0
+    },
+    {
+      "a": "SIEM-COLLECTOR",
+      "aPort": 0,
+      "b": "R-CORE",
+      "bPort": 1
+    }
+  ],
+  "addressing": [
+    {
+      "device": "SRV-MON",
+      "interface": "ens3",
+      "ip": "10.80.10.10/24",
+      "gateway": "10.80.10.1"
+    },
+    {
+      "device": "R-CORE",
+      "interface": "Gi0/0",
+      "ip": "10.80.10.1/24"
+    },
+    {
+      "device": "R-CORE",
+      "interface": "Gi0/1",
+      "ip": "10.80.20.1/24"
+    },
+    {
+      "device": "SIEM-COLLECTOR",
+      "interface": "ens3",
+      "ip": "10.80.20.50/24",
+      "gateway": "10.80.20.1"
+    }
+  ],
+  "tasks": [
+    "Configura Gi0/0 (10.80.10.1/24) y Gi0/1 (10.80.20.1/24) en R-CORE, y aplica la ACL SOC-CONTAINMENT en Gi0/0 y Gi0/1 bloqueando todo tráfico desde/hacia la IP sospechosa 198.51.100.77 con registro log mientras se permite el flujo hacia SIEM-COLLECTOR (10.80.20.50 TCP 514/6514).",
+    "En SRV-MON, crea las reglas persistentes /etc/audit/rules.d/99-identity-watch.rules vigilando /etc/passwd y /etc/sudoers con permisos -p wa, cárgalas con augenrules --load y confirma con auditctl -l.",
+    "Habilita el envío remoto rsyslog en SRV-MON (/etc/rsyslog.d/50-siem.conf) enviando eventos por TCP hacia 10.80.20.50:514 y configura SIEM-COLLECTOR para recibir logs TCP en el puerto 514 (y 6514 si TLS está disponible).",
+    "Aplica contención local basada en host en SRV-MON bloqueando la IP atacante 198.51.100.77 mediante nftables (drop) y valida la generación de alertas auditd con ausearch."
+  ],
+  "checks": [
+    {
+      "device": "R-CORE",
+      "command": "show access-lists SOC-CONTAINMENT",
+      "contains": [
+        "198.51.100.77",
+        "deny"
+      ],
+      "points": 25
+    },
+    {
+      "device": "SRV-MON",
+      "command": "cat /etc/audit/rules.d/99-identity-watch.rules",
+      "contains": [
+        "/etc/passwd",
+        "/etc/sudoers",
+        "-p wa"
+      ],
+      "points": 25
+    },
+    {
+      "device": "SRV-MON",
+      "command": "cat /etc/rsyslog.d/50-siem.conf",
+      "contains": [
+        "10.80.20.50",
+        "514"
+      ],
+      "points": 25
+    },
+    {
+      "device": "SRV-MON",
+      "command": "sudo nft list ruleset",
+      "contains": [
+        "198.51.100.77",
+        "drop"
+      ],
+      "points": 25
+    }
+  ]
+}

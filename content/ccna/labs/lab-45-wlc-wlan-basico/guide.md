@@ -25,3 +25,12 @@ Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador aut
 - **SW1**: `show interfaces trunk` *(35 pts)*
 - **SW1**: `show vlan brief` *(30 pts)*
 - **R1**: `show ip interface brief` *(35 pts)*
+
+## Preguntas de repaso
+
+1. **¿Por qué el puerto `Gi0/1` de `SW1` hacia `WLC1` se configura como trunk 802.1Q en lugar de puerto access?**
+   *Porque un controlador WLC necesita transportar múltiples VLANs sobre el mismo enlace físico (por ejemplo, la VLAN 99 para gestión CAPWAP y la VLAN 10 para la interfaz dinámica de clientes inalámbricos `WLAN-CORP`).*
+2. **¿Qué función cumple la VLAN 99 (`WLC-MGMT`) respecto a la operación del controlador?**
+   *Aloja la interfaz Management del vWLC (`10.99.0.10/24`), empleada para la administración HTTPS/SSH del controlador, el intercambio CAPWAP con APs ligeros y el tráfico RADIUS/NTP.*
+3. **En una arquitectura centralizada con WLC, ¿hacia dónde envía el tráfico de datos un cliente conectado al SSID corporativo?**
+   *En modo Local (centralizado), el AP encapsula las tramas 802.11 en túneles CAPWAP hacia el WLC, que las desencapsula y las inyecta en la VLAN correspondiente (`VLAN 10`) del switch.*

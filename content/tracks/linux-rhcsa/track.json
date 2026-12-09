@@ -3,9 +3,9 @@
   "order": 4,
   "title": "GNU/Linux & Preparación RHCSA EX200",
   "subtitle": "GNU/Linux Completo + RHCSA EX200 (LVM, SELinux, GRUB2) + PowerShell 7",
-  "badge": "32 Laboratorios · 10 Lecciones · EX200 + Networking",
+  "badge": "32 Laboratorios · 14 Lecciones · EX200 + Bash/DNF/Chrony",
   "color": "#fbbf24",
-  "description": "Administración integral de servidores GNU/Linux para RHCSA EX200: permisos/ACLs, grep/sed/awk/regex, procesos/nice, systemd/targets/GRUB2 rd.break, particionado GPT/LVM/XFS/fstab, SELinux práctico (fcontext/booleans), journald/rsyslog, cron/chrony, dnf, NFS/AutoFS/Samba, nmcli, firewalld, Podman systemd y PowerShell 7.",
+  "description": "Administración integral de servidores GNU/Linux para RHCSA EX200 con 14 lecciones y 32 laboratorios: Bash scripting, permisos/ACLs, grep/sed/awk/regex, procesos/nice, systemd/targets/GRUB2 rd.break, particionado GPT/LVM/XFS/fstab, SELinux práctico (fcontext/booleans), journald/rsyslog, cron/chrony/tuned/chage/KVM, dnf/AppStreams, NFS/AutoFS/Samba, nmcli, firewalld, Podman systemd y PowerShell 7.",
   "osNotes": "Nota de plataforma: Las prácticas de particiones físicas de disco, LVM de arranque, SELinux kernel boot y GRUB requieren VM completa dedicada; aquí cubrimos los 21 laboratorios completos ejecutables sobre noble-linux + red GNS3.",
   "modules": [
     {

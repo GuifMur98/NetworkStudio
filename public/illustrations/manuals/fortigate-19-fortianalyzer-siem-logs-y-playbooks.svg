@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Arquitectura FortiAnalyzer (NSE 5): OFTP Logs, ADOM Analytics, IOCs y Playbooks">
+  <defs>
+    <pattern id="noc-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#0d1628" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="hdr-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0d1b34"/>
+      <stop offset="100%" stop-color="#091121"/>
+    </linearGradient>
+    <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#38f0c8"/></marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/></marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/></marker>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/></marker>
+    <marker id="arr-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/></marker>
+  </defs>
+  <rect width="960" height="520" fill="#060b16"/>
+  <rect width="960" height="520" fill="url(#noc-grid)"/>
+  <rect x="20" y="14" width="920" height="58" rx="12" fill="url(#hdr-grad)" stroke="#263653" stroke-width="1.2"/>
+  <circle cx="42" cy="43" r="6" fill="#38f0c8"/>
+  <text x="58" y="38" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">Arquitectura FortiAnalyzer (NSE 5): OFTP Logs, ADOM Analytics, IOCs y Playbooks</text>
+  <text x="58" y="57" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="11">Ingesta TLS TCP 514, separación Archive vs Analytics SQL DB, Event Handlers y SOC Automation</text>
+  
+  <rect x="24" y="114" width="186" height="62" rx="8" fill="#111c33" stroke="#38f0c8" stroke-width="1.3"/><text x="117" y="134" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">FortiGates / Fabric</text><text x="117" y="151" text-anchor="middle" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10">Traffic · UTM · Event Logs</text>
+  <line x1="210" y1="145" x2="290" y2="145" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr-emerald)"/><rect x="204.6" y="99" width="90.80000000000001" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#34d399" stroke-opacity="0.25" stroke-width="0.7"/><text x="250" y="110" text-anchor="middle" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10">OFTP 514 TLS</text>
+
+  <rect x="292" y="96" width="360" height="224" rx="10" fill="#0b1324" stroke="#34d399" stroke-width="1.4"/><rect x="292" y="96" width="360" height="28" rx="10" fill="#34d399" fill-opacity="0.14"/><line x1="292" y1="124" x2="652" y2="124" stroke="#34d399" stroke-opacity="0.35" stroke-width="1"/><text x="304" y="114" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">FortiAnalyzer (Analyzer / Collector)</text><text x="642" y="114" text-anchor="end" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">SIEM Core</text><text x="304" y="144" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">1. Parser &amp; Normalización por ADOM.</text><text x="304" y="162" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">2. Archive Logs (Compresión Raw Disco)</text><text x="304" y="180" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">   vs Analytics Logs (Indexación SQL).</text><text x="304" y="198" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">3. FortiView &amp; Chart Builder (Datasets).</text><text x="304" y="216" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">4. Threat Hunting / IOC Database.</text><text x="304" y="234" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">5. Event Handlers -&gt; Alerts &amp; Incidents.</text><text x="304" y="252" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">diag sql status sqlplugind</text><text x="304" y="270" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">diag log device / get sys log-fetch</text>
+
+  <line x1="652" y1="148" x2="720" y2="134" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arr-amber)"/><rect x="656.6" y="121" width="58.800000000000004" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#fbbf24" stroke-opacity="0.25" stroke-width="0.7"/><text x="686" y="132" text-anchor="middle" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="10">Trigger</text>
+  <line x1="652" y1="232" x2="720" y2="246" stroke="#a78bfa" stroke-width="1.8" marker-end="url(#arr-violet)"/><rect x="659.8" y="219" width="52.400000000000006" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#a78bfa" stroke-opacity="0.25" stroke-width="0.7"/><text x="686" y="230" text-anchor="middle" fill="#a78bfa" font-family="ui-monospace, Consolas, monospace" font-size="10">Report</text>
+
+  <rect x="722" y="100" width="212" height="60" rx="8" fill="#111c33" stroke="#fbbf24" stroke-width="1.3"/><text x="828" y="120" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">SOC Playbooks / SOAR</text><text x="828" y="137" text-anchor="middle" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="10">Cuarentena Host vía Fabric</text>
+  <rect x="722" y="214" width="212" height="60" rx="8" fill="#111c33" stroke="#a78bfa" stroke-width="1.3"/><text x="828" y="234" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Reports &amp; PDF Compliance</text><text x="828" y="251" text-anchor="middle" fill="#a78bfa" font-family="ui-monospace, Consolas, monospace" font-size="10">PCI-DSS · ISO27001 · VPN</text>
+
+  <rect x="24" y="340" width="910" height="128" rx="10" fill="#111c33" stroke="#60a5fa" stroke-width="1.2"/><text x="40" y="362" fill="#60a5fa" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="700">Retención Dual (Archive vs Analytics) y Escalado Collector/Analyzer:</text><text x="40" y="382" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Archive Logs ocupan poco disco y permiten auditoría histórica cruda; Analytics Logs usan índice SQL para gráficas.</text><text x="40" y="400" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• En grandes redes, FortiAnalyzer en modo Collector recibe logs brutos y los reenvía comprimidos hacia el Analyzer central.</text><text x="40" y="418" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">Troubleshooting de ingesta: diagnose test application oftpd 3 · diagnose sys disk-usage</text>
+
+  <line x1="24" y1="488" x2="936" y2="488" stroke="#263653" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="28" y="507" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NetworkStudio · Manual Técnico de Referencia</text>
+  <text x="932" y="507" text-anchor="end" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NOC Architecture Diagram</text>
+</svg>

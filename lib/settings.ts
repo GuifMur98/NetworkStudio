@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { getDb, getDbPath } from "@/lib/db";
+import { isSafeHttpUrl, isValidGithubRepo, stripEnvNewlines } from "@/lib/security";
 
 export const DEFAULT_OVA_DOWNLOAD_URL =
   "https://1drv.ms/u/c/c5518c3b5fdcfc34/IQAs48wN4eVjR4DueR9SpNqFAX_xzPe2a4Oc1k1KMXaI5CE?e=ik4Sz7";
@@ -37,7 +38,7 @@ export interface PublicRuntimeConfig {
   sources: Record<string, "sqlite" | "env" | "default">;
 }
 
-function normalizeHostUrl(raw: string): string {
+export function normalizeHostUrl(raw: string): string {
   const trimmed = (raw || "").trim().replace(/\/+$/, "");
   if (!trimmed) return "http://localhost:80";
   return trimmed.startsWith("http://") || trimmed.startsWith("https://")
@@ -186,7 +187,12 @@ export function saveRuntimeConfig(input: UpdateRuntimeConfigInput): {
     upsert.run("gns3_pass", input.gns3Pass);
   }
   if (typeof input.ovaDownloadUrl === "string") {
-    upsert.run("ova_download_url", input.ovaDownloadUrl.trim() || DEFAULT_OVA_DOWNLOAD_URL);
+    const trimmedUrl = input.ovaDownloadUrl.trim();
+    if (!trimmedUrl) {
+      upsert.run("ova_download_url", DEFAULT_OVA_DOWNLOAD_URL);
+    } else if (isSafeHttpUrl(trimmedUrl)) {
+      upsert.run("ova_download_url", trimmedUrl);
+    }
   }
 
   if (typeof input.aiProvider === "string") {
@@ -213,7 +219,7 @@ export function saveRuntimeConfig(input: UpdateRuntimeConfigInput): {
   } else if (typeof input.geminiApiKey === "string" && input.geminiApiKey.trim().length > 0) {
     upsert.run("gemini_api_key", input.geminiApiKey.trim());
   }
-  if (typeof input.githubRepo === "string" && input.githubRepo.trim().includes("/")) {
+  if (typeof input.githubRepo === "string" && isValidGithubRepo(input.githubRepo)) {
     upsert.run("github_repo", input.githubRepo.trim());
   }
   if (typeof input.setupCompleted === "boolean") {
@@ -227,22 +233,24 @@ export function saveRuntimeConfig(input: UpdateRuntimeConfigInput): {
       const targetEnv = path.resolve(process.cwd(), ".env.local");
       const content = [
         "# Generado desde NetworkStudio UI (/settings)",
-        `GNS3_HOST=${full.gns3Host}`,
-        `GNS3_USER=${full.gns3User}`,
-        `GNS3_PASS=${full.gns3Pass}`,
-        `OVA_DOWNLOAD_URL=${full.ovaDownloadUrl}`,
-        `NEXT_PUBLIC_GNS3_HOST=${full.gns3Host}`,
-        `AI_PROVIDER=${full.aiProvider}`,
-        `OLLAMA_BASE_URL=${full.ollamaBaseUrl}`,
-        `OLLAMA_MODEL=${full.ollamaModel}`,
-        `GEMINI_MODEL=${full.geminiModel}`,
-        `GEMINI_API_KEY=${full.geminiApiKey}`,
-        `GITHUB_REPO=${full.githubRepo}`,
+        `GNS3_HOST=${stripEnvNewlines(full.gns3Host)}`,
+        `GNS3_USER=${stripEnvNewlines(full.gns3User)}`,
+        `GNS3_PASS=${stripEnvNewlines(full.gns3Pass)}`,
+        `OVA_DOWNLOAD_URL=${stripEnvNewlines(full.ovaDownloadUrl)}`,
+        `NEXT_PUBLIC_GNS3_HOST=${stripEnvNewlines(full.gns3Host)}`,
+        `AI_PROVIDER=${stripEnvNewlines(full.aiProvider)}`,
+        `OLLAMA_BASE_URL=${stripEnvNewlines(full.ollamaBaseUrl)}`,
+        `OLLAMA_MODEL=${stripEnvNewlines(full.ollamaModel)}`,
+        `GEMINI_MODEL=${stripEnvNewlines(full.geminiModel)}`,
+        `GEMINI_API_KEY=${stripEnvNewlines(full.geminiApiKey)}`,
+        `GITHUB_REPO=${stripEnvNewlines(full.githubRepo)}`,
         "",
       ].join("\n");
       fs.writeFileSync(targetEnv, content, "utf8");
       syncedEnvPath = targetEnv;
-    } catch {}
+    } catch (err) {
+      console.warn("No se pudo sincronizar .env.local:", err);
+    }
   }
 
   return { config: getPublicRuntimeConfig(), syncedEnvPath };

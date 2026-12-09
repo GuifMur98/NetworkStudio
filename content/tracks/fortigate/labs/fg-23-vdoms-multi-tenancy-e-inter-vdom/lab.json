@@ -1,0 +1,141 @@
+{
+  "slug": "fg-23-vdoms-multi-tenancy-e-inter-vdom",
+  "order": 23,
+  "module": "fg-m3-ha-troubleshooting",
+  "title": "VDOMs Multi-Tenancy, Enlaces Inter-VDOM y Enrutamiento por Dominio",
+  "level": "avanzado",
+  "duration": 45,
+  "summary": "Activa el modo multi-vdom en FortiGate, crea el dominio CLIENTES, enlázalo con root mediante vdom-link e implementa rutas y políticas independientes.",
+  "examTopics": [
+    "FCP 7.4 Multi-VDOM",
+    "Inter-VDOM Link",
+    "VDOM Resource Limits"
+  ],
+  "free": false,
+  "credentials": {
+    "enable": "class",
+    "user": "admin",
+    "pass": ""
+  },
+  "devices": [
+    {
+      "name": "FGT1",
+      "template": "fortigate",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "R-CORE",
+      "template": "vios-l3",
+      "x": -200,
+      "y": 0
+    },
+    {
+      "name": "PC-CLI",
+      "template": "vpcs",
+      "x": 200,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "FGT1",
+      "aPort": 0,
+      "b": "R-CORE",
+      "bPort": 0
+    },
+    {
+      "a": "FGT1",
+      "aPort": 1,
+      "b": "PC-CLI",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "FGT1",
+      "interface": "port1 (VDOM root)",
+      "ip": "10.10.23.2/30"
+    },
+    {
+      "device": "FGT1",
+      "interface": "port2 (VDOM CLIENTES)",
+      "ip": "192.168.23.1/24"
+    },
+    {
+      "device": "FGT1",
+      "interface": "vlink-cli0 (VDOM root)",
+      "ip": "172.16.23.1/30"
+    },
+    {
+      "device": "FGT1",
+      "interface": "vlink-cli1 (VDOM CLIENTES)",
+      "ip": "172.16.23.2/30"
+    },
+    {
+      "device": "R-CORE",
+      "interface": "Gi0/0",
+      "ip": "10.10.23.1/30"
+    },
+    {
+      "device": "R-CORE",
+      "interface": "Lo0",
+      "ip": "10.255.23.1/32"
+    },
+    {
+      "device": "PC-CLI",
+      "interface": "eth0",
+      "ip": "192.168.23.10/24",
+      "gateway": "192.168.23.1"
+    }
+  ],
+  "tasks": [
+    "Habilita el modo multi-vdom en FGT1 mediante config system global y crea el VDOM de tráfico CLIENTES.",
+    "Crea el enlace interno vlink-cli en config system vdom-link, asignando vlink-cli0 al VDOM root (172.16.23.1/30) y vlink-cli1 al VDOM CLIENTES (172.16.23.2/30).",
+    "Asigna port1 (10.10.23.2/30) al VDOM root y mueve port2 (192.168.23.1/24) al VDOM CLIENTES; configura las interfaces en R-CORE y la IP/gateway en PC-CLI.",
+    "Configura en CLIENTES la ruta estática por defecto vía 172.16.23.1 y política hacia vlink-cli1; configura en root las rutas y políticas entre vlink-cli0 y port1 junto con la ruta de retorno en R-CORE."
+  ],
+  "checks": [
+    {
+      "device": "FGT1",
+      "command": "config global\nget system global\nend",
+      "contains": [
+        "multi-vdom"
+      ],
+      "points": 25
+    },
+    {
+      "device": "FGT1",
+      "command": "config global\ndiagnose sys vd list\nend",
+      "contains": [
+        "root",
+        "CLIENTES"
+      ],
+      "points": 25
+    },
+    {
+      "device": "FGT1",
+      "command": "config vdom\nedit CLIENTES\nget router info routing-table all\nend",
+      "contains": [
+        "192.168.23.0/24",
+        "172.16.23."
+      ],
+      "points": 25
+    },
+    {
+      "device": "FGT1",
+      "command": "config vdom\nedit CLIENTES\nshow firewall policy\nend",
+      "contains": [
+        "accept",
+        "port2"
+      ],
+      "anyOf": [
+        "vlink",
+        "npu0_vlink"
+      ],
+      "points": 25
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Políticas de Firewall, SNAT (IP Pool) y DNAT (Virtual IP) en FortiOS">
+  <defs>
+    <pattern id="noc-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#0d1628" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="hdr-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0d1b34"/>
+      <stop offset="100%" stop-color="#091121"/>
+    </linearGradient>
+    <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38f0c8"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+    </marker>
+    <marker id="arr-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="520" fill="#060b16"/>
+  <rect width="960" height="520" fill="url(#noc-grid)"/>
+
+  <!-- Header -->
+  <rect x="20" y="14" width="920" height="58" rx="12" fill="url(#hdr-grad)" stroke="#263653" stroke-width="1.2"/>
+  <circle cx="42" cy="43" r="6" fill="#38f0c8"/>
+  <text x="58" y="38" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">Políticas de Firewall, SNAT (IP Pool) y DNAT (Virtual IP) en FortiOS</text>
+  <text x="58" y="57" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="11">Evaluación Top-Down de políticas y flujo de traducción de direcciones IP origen/destino</text>
+
+  
+  <text x="28" y="96" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="0.6">1. FLUJO DE EVALUACIÓN TOP-DOWN (PRIMERA COINCIDENCIA GANA)</text>
+  <rect x="26" y="108" width="286" height="152" rx="10" fill="#0b1324" stroke="#60a5fa" stroke-width="1.4"/><rect x="26" y="108" width="286" height="28" rx="10" fill="#60a5fa" fill-opacity="0.14"/><line x1="26" y1="136" x2="312" y2="136" stroke="#60a5fa" stroke-opacity="0.35" stroke-width="1"/><text x="38" y="126" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Criterios de Matching</text><text x="302" y="126" text-anchor="end" fill="#60a5fa" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">Policy Lookup</text><text x="38" y="156" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">1. Incoming + Outgoing Intf</text><text x="38" y="174" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">2. Source Addr (+ User/FSSO)</text><text x="38" y="192" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">3. Destination Addr (o VIP)</text><text x="38" y="210" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">4. Service (TCP/UDP) &amp; Sched.</text><text x="38" y="228" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">ACCEPT | DENY (Implicit 0)</text>
+
+  <rect x="333" y="108" width="292" height="152" rx="10" fill="#0b1324" stroke="#34d399" stroke-width="1.4"/><rect x="333" y="108" width="292" height="28" rx="10" fill="#34d399" fill-opacity="0.14"/><line x1="333" y1="136" x2="625" y2="136" stroke="#34d399" stroke-opacity="0.35" stroke-width="1"/><text x="345" y="126" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">SNAT (Salida LAN → WAN)</text><text x="615" y="126" text-anchor="end" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">Source NAT</text><text x="345" y="156" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Outgoing Intf: PAT directo</text><text x="345" y="174" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Overload: Múltiples IPs pub.</text><text x="345" y="192" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• One-to-One: Mapeo fijo</text><text x="345" y="210" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• PBA: Port Block Allocation</text><text x="345" y="228" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">Traducción ocurre en Egress</text>
+
+  <rect x="646" y="108" width="288" height="152" rx="10" fill="#0b1324" stroke="#fbbf24" stroke-width="1.4"/><rect x="646" y="108" width="288" height="28" rx="10" fill="#fbbf24" fill-opacity="0.14"/><line x1="646" y1="136" x2="934" y2="136" stroke="#fbbf24" stroke-opacity="0.35" stroke-width="1"/><text x="658" y="126" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">DNAT / VIP (WAN → DMZ)</text><text x="924" y="126" text-anchor="end" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">Virtual IP</text><text x="658" y="156" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Ext IP 203.0.113.10:443</text><text x="658" y="174" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Mapped 172.16.10.25:8443</text><text x="658" y="192" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Se resuelve ANTES del Routing</text><text x="658" y="210" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Política usa VIP en Destination</text><text x="658" y="228" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">match-vip enable para Deny</text>
+
+  <text x="28" y="284" fill="#a78bfa" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="0.6">2. ORDEN DE TRADUCCIÓN VIP VS CENTRAL NAT VS POLICY NAT</text>
+  <rect x="26" y="298" width="195" height="58" rx="8" fill="#111c33" stroke="#fb7185" stroke-width="1.3"/><text x="123.5" y="318" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Paquete Entra WAN</text><text x="123.5" y="335" text-anchor="middle" fill="#fb7185" font-family="ui-monospace, Consolas, monospace" font-size="10">Dst: 203.0.113.10:443</text>
+  <line x1="221" y1="327" x2="254" y2="327" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arr-amber)"/>
+  <rect x="256" y="298" width="200" height="58" rx="8" fill="#111c33" stroke="#fbbf24" stroke-width="1.3"/><text x="356" y="318" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">DNAT (Pre-Routing)</text><text x="356" y="335" text-anchor="middle" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="10">Dst -&gt; 172.16.10.25:8443</text>
+  <line x1="456" y1="327" x2="488" y2="327" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arr-blue)"/>
+  <rect x="490" y="298" width="200" height="58" rx="8" fill="#111c33" stroke="#60a5fa" stroke-width="1.3"/><text x="590" y="318" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">RIB Routing + Policy</text><text x="590" y="335" text-anchor="middle" fill="#60a5fa" font-family="ui-monospace, Consolas, monospace" font-size="10">Salida port3 (DMZ) · Pol #4</text>
+  <line x1="690" y1="327" x2="722" y2="327" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr-emerald)"/>
+  <rect x="724" y="298" width="210" height="58" rx="8" fill="#111c33" stroke="#34d399" stroke-width="1.3"/><text x="829" y="318" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">SNAT (Post-Routing)</text><text x="829" y="335" text-anchor="middle" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10">Solo si nat enable / Hairpin</text>
+
+  <rect x="26" y="376" width="908" height="92" rx="10" fill="#111c33" stroke="#263653" stroke-width="1.2"/><text x="42" y="398" fill="#263653" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="700">Central SNAT vs Policy-Based NAT:</text><text x="42" y="418" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">En Policy-Based NAT cada regla define si hace NAT y qué IP Pool usa; en Central SNAT la tabla NAT</text><text x="42" y="436" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">está desacoplada de las firewall policies y evalúa coincidencias de traducción de arriba hacia abajo.</text>
+
+
+  <!-- Footer -->
+  <line x1="24" y1="488" x2="936" y2="488" stroke="#263653" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="28" y="507" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NetworkStudio · Manual Técnico de Referencia</text>
+  <text x="932" y="507" text-anchor="end" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NOC Architecture Diagram</text>
+</svg>

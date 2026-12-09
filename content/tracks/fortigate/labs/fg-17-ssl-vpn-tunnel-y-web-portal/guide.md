@@ -30,3 +30,14 @@ Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador aut
 - **FGT1**: `show vpn ssl settings` *(40 pts)*
 - **FGT1**: `show vpn ssl web portal tunnel-split` *(30 pts)*
 - **FGT1**: `show firewall policy` *(30 pts)*
+
+## Preguntas de repaso
+
+- **¿Por qué se recomienda cambiar el puerto de escucha SSL-VPN de `443` a un puerto personalizado como `10443`?**
+  Evita colisiones con la interfaz administrativa HTTPS de FortiGate (si está expuesta en la misma IP/puerto) o con servidores VIP publicados en el puerto 443.
+- **¿Qué hace exactamente el parámetro `split-tunneling enable` en el portal `tunnel-split`?**
+  Instruye al cliente FortiClient para que únicamente envíe por el túnel SSL-VPN el tráfico dirigido a las subredes definidas en `split-tunneling-routing-address` (en este caso `LAN-172`), permitiendo que el resto del tráfico hacia Internet salga por la conexión local del usuario.
+- **¿Por qué la política de firewall que autoriza el acceso remoto debe usar `ssl.root` como `srcintf` y exigir el grupo `GRP-SSLVPN`?**
+  Porque todo tráfico descifrado procedente del túnel SSL-VPN ingresa lógicamente por la interfaz virtual `ssl.root`, y especificar `GRP-SSLVPN` vincula el control de acceso por identidad con la regla de autorización hacia `port2`.
+- **¿Qué rol cumple `authentication-rule` dentro de `config vpn ssl settings`?**
+  Asocia cada grupo de usuarios autenticado (`GRP-SSLVPN`) con un portal SSL-VPN específico (`tunnel-split`), determinando si el usuario recibe acceso en modo túnel, modo web o ambos.

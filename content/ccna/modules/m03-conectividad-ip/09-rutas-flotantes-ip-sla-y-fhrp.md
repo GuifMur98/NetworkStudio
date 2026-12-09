@@ -45,50 +45,96 @@ quiz:
 
 ## Para qué sirve este tema
 
-En sucursales conectadas a un proveedor principal (Fibra) y un enlace secundario (4G/5G o segundo ISP), las **Rutas Estáticas Flotantes** combinadas con **IP SLA** garantizan alta disponibilidad automática sin depender de BGP en el lado del cliente.
+En sucursales conectadas a un proveedor principal (Fibra) y un enlace secundario (4G/5G o segundo ISP), un enlace Ethernet hacia un módem u ONT puede permanecer físicamente `up/up` incluso cuando el proveedor pierde conectividad aguas arriba. Si el router conserva la ruta estática hacia ese módem, se produce un **agujero negro silencioso (blackholing)**. Para resolverlo, las **Rutas Estáticas Flotantes** combinadas con **IP SLA** y objetos **Track** automatizan la conmutación hacia el enlace secundario, mientras que los protocolos **FHRP (First-Hop Redundancy Protocol)** eliminan el punto único de fallo en la puerta de enlace de la LAN.
 
-## 1. Rutas Estáticas Flotantes (Floating Static Routes)
+## 1. Rutas Estáticas Flotantes, IP SLA y Objetos Track
 
-La **Distancia Administrativa (AD)** mide la confiabilidad de una fuente de enrutamiento (menor valor = mayor prioridad).
-- Ruta estática estándar: `AD = 1`.
-- Si creamos una ruta por defecto principal con `AD = 1` y una secundaria con `AD = 250`:
-  - Mientras el enlace principal esté activo, la ruta con `AD = 1` ocupa la tabla de enrutamiento (RIB). La ruta con `AD = 250` **no aparece en `show ip route`**.
-  - Si falla el enlace principal o cae la sonda **IP SLA**, la ruta primaria se retira y el router instala al instante la ruta flotante de respaldo.
+La **Distancia Administrativa (AD)** determina la prioridad de una fuente de enrutamiento (menor valor = mayor confiabilidad). Una ruta estática estándar posee `AD = 1`, EIGRP interno `AD = 90`, OSPF `AD = 110` e iBGP `AD = 200`.
 
-```cisco
-! 1. Sonda IP SLA que hace ping a 8.8.8.8 cada 5 segundos
-ip sla 10
- icmp-echo 8.8.8.8 source-interface GigabitEthernet0/0
- frequency 5
-ip sla schedule 10 life forever start-time now
+- Para crear una **ruta estática flotante** detrás de una ruta por defecto primaria (`AD = 1`), se asigna una `AD` superior (por ejemplo, `250`).
+- Para crear una ruta flotante detrás de **OSPF (`110`)**, basta con usar `AD = 120` o `200`.
+- Mientras la ruta primaria esté activa y su sonda **IP SLA** alcance el destino monitoreado, la ruta flotante permanece oculta fuera de la tabla de enrutamiento (RIB).
+- En cuanto falla la sonda IP SLA (por ejemplo, 3 pings consecutivos sin respuesta), el objeto `track` pasa de estado `Up` a `Down`, el router retira al instante la ruta primaria de la RIB e instala la ruta flotante de respaldo.
 
-! 2. Objeto Track vinculado a la sonda
-track 10 ip sla 10 reachability
-
-! 3. Ruta primaria monitoreada + Ruta flotante de respaldo (AD 250)
-ip route 0.0.0.0 0.0.0.0 203.0.113.1 track 10
-ip route 0.0.0.0 0.0.0.0 198.51.100.1 250
+```text
+[ R1 Sucursal ] ──(Gi0/0 Fibra: AD 1 + Track 10)──> [ ONT ISP-1 ] ──X── (Caída en core ISP)
+       │
+       └──(Gi0/1 LTE/ISP-2: Ruta Flotante AD 250)──> [ Router ISP-2 ] ──> Internet
 ```
 
-## 2. Comparativa Oficial de Protocolos FHRP
+```cisco
+! 1. Sonda IP SLA que envía ICMP Echo a 8.8.8.8 cada 5 segundos (timeout 2000 ms)
+R1(config)# ip sla 10
+R1(config-ip-sla)# icmp-echo 8.8.8.8 source-interface GigabitEthernet0/0
+R1(config-ip-sla-echo)# timeout 2000
+R1(config-ip-sla-echo)# frequency 5
+R1(config-ip-sla-echo)# exit
+R1(config)# ip sla schedule 10 life forever start-time now
 
-| Protocolo | Propietario | Modo Operación | Multicast IPv4 | MAC Virtual |
+! 2. Objeto Track con histéresis (delay) para evitar oscilaciones (flapping)
+R1(config)# track 10 ip sla 10 reachability
+R1(config-track)# delay down 10 up 30
+R1(config-track)# exit
+
+! 3. Ruta primaria monitoreada + Ruta flotante de respaldo IPv4 e IPv6
+R1(config)# ip route 0.0.0.0 0.0.0.0 203.0.113.1 track 10
+R1(config)# ip route 0.0.0.0 0.0.0.0 198.51.100.1 250
+R1(config)# ipv6 route ::/0 2001:db8:2::1 250
+```
+
+> **Buena práctica operativa:** Nunca apuntes la sonda IP SLA a la IP del módem local; hazlo hacia un punto aguas arriba confiable del ISP o un servidor externo, y asegura una ruta estática `/32` fija hacia el objetivo sondeado (si no se usa `source-interface`) para evitar que la sonda se reencamine por el enlace de respaldo.
+
+## 2. Redundancia de Primer Salto: HSRP, VRRP y GLBP
+
+Los hosts finales suelen admitir un único **Default Gateway** en su configuración IP. Los protocolos FHRP permiten que dos o más routers compartan una **IP virtual (VIP)** y una **MAC virtual**, asumiendo el respaldo de forma transparente en segundos si cae el router primario.
+
+| Protocolo | Propietario | Modo de Operación | Multicast IPv4 | MAC Virtual |
 | :--- | :--- | :--- | :--- | :--- |
-| **HSRPv1** | Cisco | Active / Standby | `224.0.0.2` | `0000.0c07.acXX` |
-| **HSRPv2** | Cisco | Active / Standby | `224.0.0.102` | `0000.0c9f.fXXX` |
-| **VRRP** | Estándar IETF | Master / Backup | `224.0.0.18` | `0000.5e00.01XX` |
-| **GLBP** | Cisco | **Activo / Activo** (1 AVG + hasta 4 AVF) | `224.0.0.102` | `0007.b400.XXYY` |
+| **HSRPv1** | Cisco | Active / Standby | `224.0.0.2` (UDP 1985) | `0000.0c07.acXX` |
+| **HSRPv2** | Cisco | Active / Standby | `224.0.0.102` (UDP 1985) | `0000.0c9f.fXXX` |
+| **VRRP v2/v3** | Estándar IETF (RFC 5798) | Master / Backup | `224.0.0.18` (IP Proto 112) | `0000.5e00.01XX` |
+| **GLBP** | Cisco | **Activo / Activo** (1 AVG + hasta 4 AVF) | `224.0.0.102` (UDP 3222) | `0007.b400.XXYY` |
+
+### Detalles clave de operación FHRP:
+- **HSRP (Hot Standby Router Protocol):** El router con mayor **prioridad** (por defecto `100`, desempate por IP física más alta) se convierte en **Active**. Por defecto envía `Hello` cada `3 s` y declara caído al vecino tras `10 s` (Hold timer). Para que el router primario recupere su rol Active al volver tras una falla, debe configurarse **`preempt`**.
+- **VRRP:** Estándar abierto interoperable entre Cisco, Juniper o FortiGate. El router **Master** puede compartir su propia IP física como VIP (prioridad `255`), y `preempt` viene habilitado por defecto.
+- **GLBP (Gateway Load Balancing Protocol):** Un **AVG (Active Virtual Gateway)** responde las peticiones ARP de los clientes entregando distintas MAC virtuales pertenecientes a hasta 4 **AVFs (Active Virtual Forwarders)**, logrando balanceo de tráfico real en la LAN.
+
+```cisco
+! Configuración HSRPv2 en R1 (Router Active con seguimiento WAN)
+R1(config)# interface GigabitEthernet0/1
+R1(config-if)# ip address 192.168.10.2 255.255.255.0
+R1(config-if)# standby version 2
+R1(config-if)# standby 10 ip 192.168.10.1
+R1(config-if)# standby 10 priority 110
+R1(config-if)# standby 10 preempt
+R1(config-if)# standby 10 track 10 decrement 20
+```
+Si la sonda `track 10` cae, la prioridad de R1 baja de `110` a `90`; al tener R2 prioridad `100` con `preempt`, R2 toma el rol Active sin interrumpir la sesión de los clientes LAN.
 
 ## 3. Verificación y Diagnóstico de Conmutación
 
 ```cisco
 ! Verificar estado de las sondas IP SLA y sus objetos Track asociados
-Router# show ip sla statistics
-Router# show track 10
+R1# show ip sla statistics
+R1# show track 10
 
 ! Confirmar qué ruta ocupa actualmente la RIB (primaria vs flotante)
-Router# show ip route static
-Router# show standby brief
+R1# show ip route static
+
+! Auditar estado Active/Standby, VIP, MAC virtual y preemption en HSRP
+R1# show standby brief
 ```
 
-> **Tip de Examen:** En HSRP con Track (`standby 10 track 1 decrement 20`), asegúrate de habilitar `standby 10 preempt` en el router primario para que retome automáticamente el rol Active cuando el enlace WAN principal vuelva a subir.
+## Errores comunes
+
+- **Omitir `standby <grupo> preempt` en HSRP**: Sin `preempt`, cuando el router primario se recupera después de un fallo o tras recuperar su objeto `track`, permanecerá en estado `Standby` indefinidamente mientras el secundario siga encendido.
+- **Configurar un decremento insuficiente en `track`**: Si R1 tiene prioridad `120`, R2 tiene `100` y se configura `decrement 15`, la prioridad de R1 cae a `105`, que sigue siendo mayor que `100` y no provocará el cambio a R2.
+- **Usar la IP local del módem en IP SLA**: Si se hace ping al módem Ethernet en lugar de un destino remoto real, una caída de fibra en la red del proveedor no será detectada por la sonda.
+
+## Checklist antes de avanzar
+
+- [ ] Configuro sondas `ip sla` combinadas con objetos `track` y rutas estáticas flotantes.
+- [ ] Entiendo la diferencia operativa entre HSRPv1, HSRPv2, VRRP y GLBP (Active/Standby vs Activo/Activo).
+- [ ] Calculo correctamente la prioridad HSRP resultante tras un evento `track decrement`.
+- [ ] Verifico conmutaciones reales con `show track`, `show ip sla statistics` y `show standby brief`.

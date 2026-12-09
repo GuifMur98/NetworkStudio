@@ -47,9 +47,9 @@ quiz:
 
 El protocolo **DHCP (Dynamic Host Configuration Protocol - RFC 2131)** automatiza la asignación de parámetros de red IPv4: dirección IP, máscara de subred, puerta de enlace predeterminada (Default Gateway), servidores DNS y nombres de dominio. Sin DHCP, un administrador debería desplazarse físicamente a cada estación de trabajo para configurar la red a mano. Además, en redes corporativas con servidores centralizados en un Data Center, es imprescindible dominar el reenvío de broadcasts mediante **DHCP Relay (`ip helper-address`)**.
 
-## El Proceso DORA
+## El Proceso DORA y Renovación de Concesión
 
-Cuando una computadora arranca en la red sin IP estática:
+Cuando una computadora arranca en la red sin IP estática, intercambia cuatro mensajes sobre los puertos **UDP 68 (cliente)** y **UDP 67 (servidor)**:
 
 ```text
 [ Cliente DHCP ]                                      [ Servidor DHCP ]
@@ -59,22 +59,29 @@ Port: UDP 68                                          Port: UDP 67
       |   Src: 0.0.0.0:68  Dst: 255.255.255.255:67         |
       |                                                     |
       |<========= 2. DHCPOFFER (Unicast o Broadcast) =======+
-      |   Ofrece IP: 192.168.1.100, Mask, Leasetime         |
+      |   Ofrece IP: 192.168.10.21, Mask, Lease time        |
       |                                                     |
       +========== 3. DHCPREQUEST (Broadcast) ==============>|
-      |   "Acepto formalmente la oferta de IP ..."          |
+      |   "Acepto formalmente la oferta de 192.168.10.21"   |
       |                                                     |
       |<========= 4. DHCPACK (Unicast o Broadcast) =========+
       |   Confirmación oficial: Asigna Gateway, DNS, etc.   |
 ```
 
-- **Puertos UDP**: El cliente envía peticiones desde el puerto **UDP 68** hacia el servidor en el puerto **UDP 67**.
+| Mensaje DHCPv4 | Emisor | IP Origen -> IP Destino | Propósito |
+| :--- | :--- | :--- | :--- |
+| **DHCPDISCOVER** | Cliente | `0.0.0.0` -> `255.255.255.255` | Localizar servidores DHCP disponibles en el segmento |
+| **DHCPOFFER** | Servidor | `IP-Servidor` -> Unicast/Broadcast | Proponer una IP libre junto con máscara y duración de *lease* |
+| **DHCPREQUEST** | Cliente | `0.0.0.0` -> `255.255.255.255` | Aceptar la oferta seleccionada y notificar al resto de servidores |
+| **DHCPACK** | Servidor | `IP-Servidor` -> Unicast/Broadcast | Confirmar la concesión y entregar Default Gateway, DNS y dominio |
+
+Una vez asignada la IP, el cliente no espera a que expire el tiempo de concesión (*lease*): al alcanzar el **50 % del tiempo (temporizador T1)** envía un `DHCPREQUEST` **unicast** directo al servidor para renovar; si no recibe respuesta, al llegar al **87.5 % (temporizador T2)** envía un `DHCPREQUEST` en **broadcast** buscando cualquier servidor DHCP disponible.
 
 ## Configuración de Cisco IOS como Servidor DHCPv4
 
 ```cisco
 ! Paso 1: Excluir direcciones estáticas (Gateways, impresoras, switches)
-! ¡Debe configurarse ANTES de crear el pool!
+! Debe configurarse antes o al mismo tiempo de definir el pool
 Router(config)# ip dhcp excluded-address 192.168.10.1 192.168.10.20
 Router(config)# ip dhcp excluded-address 192.168.10.254
 
@@ -87,15 +94,17 @@ Router(config-dhcp)# domain-name empresa.local
 Router(config-dhcp)# lease 7 0 0    ! 7 días, 0 horas, 0 minutos
 ```
 
+Antes de entregar una dirección libre, Cisco IOS envía un sondeo ICMP Echo (*ping*) para asegurarse de que ningún host estático la esté usando. Si detecta respuesta, la marca en `show ip dhcp conflict` y selecciona la siguiente IP disponible.
+
 ## DHCP Relay Agent (`ip helper-address`)
 
 Los routers **no reenvían paquetes de broadcast** de capa 3 (`255.255.255.255`). Si el servidor DHCP corporativo está ubicado en una VLAN de servicios o Data Center remoto (ej. `10.50.1.10`), las peticiones `DHCPDISCOVER` de los clientes en `192.168.10.0/24` morirán en el router local.
 
-Para solucionar esto, el router actúa como un **Agente de Retransmisión (Relay Agent)**: intercepta el broadcast local en la interfaz LAN, lo encapsula en un paquete **Unicast** con su propia IP como dirección de origen y lo envía al servidor remoto.
+Para solucionar esto, el router actúa como **Agente de Retransmisión (Relay Agent)**: intercepta el broadcast local en la interfaz LAN, rellena el campo **`giaddr` (Gateway IP Address)** dentro de la cabecera DHCP con la IP de esa interfaz LAN receptora (para que el servidor central sepa de qué pool asignar la IP) y lo reenvía como paquete **Unicast** hacia el servidor remoto.
 
 ```text
-[ PCs LAN 10 ] ---> Broadcast ---> [ Router R1 (Relay) ] === Unicast ===> [ Servidor DHCP ]
-                                   int Gi0/0/1 (192.168.10.1)              IP: 10.50.1.10
+[ PCs LAN 10 ] ---> Broadcast ---> [ Router R1 (Relay) ] === Unicast (giaddr=192.168.10.1) ===> [ Servidor DHCP ]
+                                   int Gi0/0/1 (192.168.10.1)                                  IP: 10.50.1.10
                                    ip helper-address 10.50.1.10
 ```
 
@@ -105,7 +114,7 @@ Router(config)# interface GigabitEthernet0/0/1
 Router(config-if)# ip helper-address 10.50.1.10
 ```
 
-> **Dato de examen CCNA**: Por defecto, `ip helper-address` no solo reenvía DHCP (UDP 67/68), sino también otros 7 servicios broadcast: TFTP (UDP 69), DNS (UDP 53), Time (UDP 37), TACACS (UDP 49), NetBIOS Name Server (UDP 137) y NetBIOS Datagram (UDP 138).
+> **Dato de examen CCNA**: Por defecto, `ip helper-address` no solo reenvía DHCP (UDP 67/68), sino también otros servicios broadcast heredados: TFTP (UDP 69), DNS (UDP 53), Time (UDP 37), TACACS (UDP 49), IEN-116 Name Service (UDP 42), NetBIOS Name Server (UDP 137) y NetBIOS Datagram (UDP 138).
 
 ## Verificación de DHCP
 
@@ -121,6 +130,7 @@ Pool LAN_VENTAS :
  Subnet size (total/free)       : 254 / 232
  Lease count                    : 2
 
+Router# show ip dhcp conflict
 Router# show ip dhcp server statistics
 ```
 

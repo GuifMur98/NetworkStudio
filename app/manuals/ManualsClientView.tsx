@@ -40,6 +40,7 @@ export function ManualsClientView({ manuals }: Props) {
   const categoryColor = (cat: string) => {
     if (cat.includes("Fortinet")) return "bg-emerald-500/15 text-emerald-300 border-emerald-500/30";
     if (cat.includes("Ciberseguridad")) return "bg-rose-500/15 text-rose-300 border-rose-500/30";
+    if (cat.includes("CCNP")) return "bg-violet-500/15 text-violet-300 border-violet-500/30";
     if (cat.includes("Service")) return "bg-blue-500/15 text-blue-300 border-blue-500/30";
     if (cat.includes("Sistemas")) return "bg-amber-500/15 text-amber-300 border-amber-500/30";
     return "bg-signal/15 text-signal border-signal/30";
@@ -57,9 +58,9 @@ export function ManualsClientView({ manuals }: Props) {
           Manuales Técnicos de Referencia
         </h1>
         <p className="text-sm text-slate-300 max-w-3xl leading-relaxed">
-          Colección completa de referencia técnica: Fundamentos IP, GNU/Linux, Redes de Proveedor MPLS/BGP, los{" "}
-          <strong className="text-white">16 módulos oficiales de Fortinet FortiGate</strong>,
-          Cisco ZPF/ASA y la Guía Integrada de Kali Linux.
+          Colección completa de referencia técnica con ilustraciones vectoriales: Cisco CCNA y CCNP/SPCOR, Fundamentos IP, GNU/Linux y RHCSA EX200, Redes de Proveedor MPLS/BGP,{" "}
+          <strong className="text-white">19 módulos de Fortinet FortiGate, FortiManager y FortiAnalyzer</strong>,
+          Cisco FTD/FMC, Cisco ISE/PKI, SecOps/SOC y la Guía completa de Kali Linux.
         </p>
       </div>
 

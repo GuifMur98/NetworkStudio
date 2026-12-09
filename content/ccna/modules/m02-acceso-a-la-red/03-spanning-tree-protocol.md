@@ -110,6 +110,37 @@ Switch(config-if)# spanning-tree bpduguard enable
 - **Root Guard**: Evita que un switch recién conectado con prioridad baja usurpe el rol de Root Bridge.
 - **BPDU Filter**: Suprime el envío y recepción de BPDUs en un puerto.
 
+## Estados de Puerto STP (802.1D vs RSTP 802.1w) y Anatomía del Bridge ID
+
+Mientras que 802.1D tarda hasta **50 segundos** (`20s Max Age + 15s Listening + 15s Learning`) en recuperar un enlace bloqueado, **RSTP (802.1w)** condensa los estados a **Discarding**, **Learning** y **Forwarding** y negocia roles directamente mediante handshakes *Proposal/Agreement* entre switches en milisegundos:
+
+| Estado 802.1D | Estado RSTP (802.1w) | ¿Reenvía Tramas de Datos? | ¿Aprende MACs en Tabla CAM? |
+| :--- | :--- | :---: | :---: |
+| **Disabled / Blocking** | **Discarding** | No | No |
+| **Listening** (15 s) | **Discarding** | No | No |
+| **Learning** (15 s) | **Learning** | No | **Sí** |
+| **Forwarding** | **Forwarding** | **Sí** | **Sí** |
+
+### Anatomía del Bridge ID (8 Bytes) y Lectura de `show spanning-tree`
+El **BID** consta de **Bridge Priority (4 bits en múltiplos de 4096, defecto `32768`)** + **Extended System ID (12 bits = VLAN ID)** + **Dirección MAC base del switch (48 bits)**. Por ejemplo, en la VLAN 10 con prioridad por defecto, el BID será `32778`.
+
+```text
+SW-CORE# show spanning-tree vlan 10
+VLAN0010
+  Spanning tree enabled protocol rstp
+  Root ID    Priority    4106
+             Address     0050.56ab.1100
+             This bridge is the Root
+             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec
+
+Interface           Role Sts Cost      Prio.Nbr Type
+------------------- ---- --- --------- -------- --------------------------------
+Gi0/0               Desg FWD 4         128.1    P2p
+Gi0/1               Desg FWD 4         128.2    P2p Edge
+```
+
+Observa cómo `P2p Edge` indica un enlace con **PortFast** activo hacia un host final, y cómo si un enlace unidireccional dejara de entregar BPDUs sin perder señal física, herramientas como **Loop Guard** (`spanning-tree guard loop`) o **UDLD** evitarían que el puerto bloqueado pase erróneamente a *Forwarding*.
+
 ## Errores comunes
 
 - **Conectar switches entre sí con PortFast activado sin BPDU Guard**: Puede generar un bucle instantáneo antes de que STP logre detectar la topología.

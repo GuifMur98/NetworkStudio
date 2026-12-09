@@ -23,3 +23,11 @@
 Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador automático verificará:
 - **HUB-CSR**: `show crypto ikev2 sa` *(60 pts)*
 - **HUB-CSR**: `show running-config interface Virtual-Template1` *(40 pts)*
+
+## Preguntas de repaso
+1. **¿Qué ventaja ofrece FlexVPN con `Virtual-Template` dinámico (DVTI) frente a túneles estáticos o crypto maps?**  
+   Permite que el Hub instancie dinámicamente una interfaz `Virtual-Access` por cada Spoke autenticado vía IKEv2, heredando políticas de enrutamiento, QoS y ACL por sesión sin preconfigurar un túnel estático por sede.
+2. **¿Por qué FlexVPN utiliza IKEv2 en lugar de IKEv1?**  
+   IKEv2 reduce la negociación inicial a cuatro mensajes, soporta autenticación asimétrica (por ejemplo EAP o certificados en un extremo y PSK en otro), integra detección nativa de peers muertos y permite configuración modular de túneles.
+3. **¿Qué función cumple `tunnel mode ipsec ipv4` en el Spoke frente a GRE sobre IPsec?**  
+   Encapsula directamente los paquetes IP dentro de IPsec ESP (VTI nativo), eliminando la cabecera GRE de 4 bytes y permitiendo correr protocolos de enrutamiento dinámico directamente sobre la interfaz virtual.

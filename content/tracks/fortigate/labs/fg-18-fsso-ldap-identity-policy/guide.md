@@ -26,3 +26,14 @@ Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador aut
 - **FGT1**: `show user ldap OPENLDAP-CORP` *(40 pts)*
 - **FGT1**: `show user group GRP-TI-LDAP` *(30 pts)*
 - **FGT1**: `show firewall policy` *(30 pts)*
+
+## Preguntas de repaso
+
+- **¿Qué diferencia existe entre usar LDAP directamente en un grupo de firewall frente a FSSO (*Fortinet Single Sign-On*)?**
+  Con LDAP directo el usuario realiza autenticación activa (portal cautivo, SSL-VPN o proxy) donde FortiGate valida credenciales contra `LDAP-SRV` bajo demanda; con FSSO la autenticación es pasiva y transparente leyendo eventos de inicio de sesión desde un colector o controlador de dominio.
+- **¿Para qué sirven los atributos `dn` (Base DN) y `cnid` (`uid`) en `config user ldap`?**
+  El Base DN (`dc=corp,dc=local`) indica el punto de partida en el árbol del directorio donde FortiGate buscará usuarios, y `cnid` (`uid`) especifica el atributo LDAP utilizado como identificador de nombre de usuario durante el inicio de sesión.
+- **¿Cómo se verifica desde FortiOS CLI si una cuenta de OpenLDAP se autentica correctamente sin esperar tráfico de cliente?**
+  Mediante `diagnose test authserver ldap OPENLDAP-CORP <usuario> <contraseña>`, que ejecuta un *bind* de prueba contra `10.40.0.50` y devuelve los grupos a los que pertenece el usuario.
+- **¿Por qué en `config user group` se añade el servidor LDAP en `config match` además de listar el servidor en `member`?**
+  Porque el bloque `config match` permite filtrar específicamente por un atributo `group-name` (DN del grupo en LDAP), evitando autorizar a cualquier usuario válido del directorio que no pertenezca al grupo corporativo deseado.

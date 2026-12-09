@@ -52,9 +52,9 @@ type ExamMode = "15" | "30" | "40" | "60" | "90";
 
 const MODE_META: Record<ExamMode, { count: number; mins: number; label: string }> = {
   "15": { count: 15, mins: 25, label: "Rápido (15P · 25 min)" },
-  "30": { count: 30, mins: 45, label: "Track Completo (30P · 45 min)" },
+  "30": { count: 30, mins: 45, label: "Intermedio (30P · 45 min)" },
   "40": { count: 40, mins: 60, label: "Kali Completo (40P · 60 min)" },
-  "60": { count: 60, mins: 90, label: "Simulacro Oficial (60P · 90 min)" },
+  "60": { count: 60, mins: 90, label: "Track Completo (60P · 90 min)" },
   "90": { count: 90, mins: 120, label: "Banco Maestro (90P · 120 min)" },
 };
 
@@ -67,28 +67,73 @@ const BANK_LABELS: { id: string; label: string }[] = [
   { id: "kali-linux", label: "Kali Linux" },
 ];
 
-function selectQuestionsForMode(pool: ExamQuestion[], count: number): ExamQuestion[] {
+function selectQuestionsForMode(
+  pool: ExamQuestion[],
+  count: number,
+  domainsMeta?: { id: string; weight?: number }[]
+): ExamQuestion[] {
   if (count >= pool.length) return [...pool];
-  // Group by domain so every mode covers all 6 domains evenly + random shuffle inside each domain
+  // Group by domain and shuffle inside each domain
   const byDomain: Record<string, ExamQuestion[]> = {};
   for (const q of pool) {
     if (!byDomain[q.domain]) byDomain[q.domain] = [];
     byDomain[q.domain].push(q);
   }
   const domains = Object.keys(byDomain).sort();
-  const picked: ExamQuestion[] = [];
-  const perDom = Math.floor(count / domains.length);
-  const remainder = count % domains.length;
-
-  domains.forEach((d, i) => {
-    const arr = [...byDomain[d]];
+  for (const d of domains) {
+    const arr = byDomain[d];
     for (let k = arr.length - 1; k > 0; k--) {
       const j = Math.floor(Math.random() * (k + 1));
       [arr[k], arr[j]] = [arr[j], arr[k]];
     }
-    const take = perDom + (i < remainder ? 1 : 0);
-    picked.push(...arr.slice(0, take));
-  });
+  }
+
+  const weightByDomain = new Map<string, number>();
+  if (domainsMeta && domainsMeta.length > 0) {
+    for (const dm of domainsMeta) {
+      if (typeof dm.weight === "number" && dm.weight > 0) {
+        weightByDomain.set(dm.id, dm.weight);
+      }
+    }
+  }
+  const totalWeight = domains.reduce((acc, d) => acc + (weightByDomain.get(d) ?? 0), 0);
+  const picked: ExamQuestion[] = [];
+
+  if (totalWeight > 0) {
+    // Proportional allocation by domain weight (largest-remainder), capped by available questions
+    const quotas = new Map<string, number>();
+    let assigned = 0;
+    const remainders = domains.map((d) => {
+      const exact = (count * (weightByDomain.get(d) || 0)) / totalWeight;
+      const base = Math.min(byDomain[d].length, Math.floor(exact));
+      quotas.set(d, base);
+      assigned += base;
+      return { d, frac: exact - Math.floor(exact) };
+    });
+    remainders.sort((a, b) => b.frac - a.frac);
+    let safety = 0;
+    while (assigned < count && safety < domains.length * 4) {
+      for (const item of remainders) {
+        if (assigned >= count) break;
+        const cur = quotas.get(item.d) || 0;
+        if (cur < byDomain[item.d].length) {
+          quotas.set(item.d, cur + 1);
+          assigned++;
+        }
+      }
+      safety++;
+    }
+    for (const d of domains) {
+      picked.push(...byDomain[d].slice(0, quotas.get(d) || 0));
+    }
+  } else {
+    const perDom = Math.floor(count / domains.length);
+    const remainder = count % domains.length;
+    domains.forEach((d, i) => {
+      const take = perDom + (i < remainder ? 1 : 0);
+      picked.push(...byDomain[d].slice(0, take));
+    });
+  }
 
   // Final shuffle
   for (let k = picked.length - 1; k > 0; k--) {
@@ -154,7 +199,7 @@ export function ExamSimulatorClient({
 
   useEffect(() => {
     const pool = buildPool(exam, selectedDomain);
-    setActiveQuestions(selectQuestionsForMode(pool, Math.min(15, pool.length)));
+    setActiveQuestions(selectQuestionsForMode(pool, Math.min(15, pool.length), exam.domains));
     setFlashRevealed(false);
     loadHistory();
   }, [exam, selectedDomain, buildPool, loadHistory]);
@@ -164,7 +209,7 @@ export function ExamSimulatorClient({
     const pool = buildPool(targetExam, nextDomain);
     const count = nextDomain === "ALL" ? Math.min(meta.count, pool.length) : pool.length;
     setMode(nextMode);
-    setActiveQuestions(selectQuestionsForMode(pool, Math.max(1, count)));
+    setActiveQuestions(selectQuestionsForMode(pool, Math.max(1, count), targetExam.domains));
     setSelectedAnswers({});
     setFlagged({});
     setFlashKnown({});

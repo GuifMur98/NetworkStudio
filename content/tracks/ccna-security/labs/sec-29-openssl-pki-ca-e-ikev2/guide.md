@@ -25,3 +25,11 @@ Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador aut
 - **R1**: `show running-config | section crypto pki trustpoint` *(40 pts)*
 - **R1**: `show running-config | section crypto ikev2 profile` *(30 pts)*
 - **R2**: `show running-config | section crypto ikev2 profile` *(30 pts)*
+
+## Preguntas de repaso
+1. **¿Qué ventaja ofrece `authentication remote rsa-sig` en IKEv2 frente a `pre-share`?**
+   - Permite autenticar pares mediante certificados digitales firmados por una CA de confianza, facilitando rotación, revocación (CRL/OCSP) y escalabilidad sin compartir secretos estáticos.
+2. **¿Por qué es crítico sincronizar la hora (NTP/clock) en `R1`, `R2` y `CA-LINUX` al usar PKI?**
+   - Todo certificado X.509 tiene un rango de validez temporal (`Not Before` / `Not After`); si el reloj del router está desfasado, rechazará certificados válidos.
+3. **¿Qué diferencia hay entre `crypto pki authenticate` y `crypto pki enroll`?**
+   - `authenticate` descarga e instala el certificado público de la CA raíz en el trustpoint; `enroll` envía la CSR del router para obtener su propio certificado firmado.

@@ -24,3 +24,11 @@ Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador aut
 - **LNX-STORAGE**: `sudo vgs --noheadings -o vg_name` *(35 pts)*
 - **LNX-STORAGE**: `sudo lvs --noheadings -o lv_name` *(35 pts)*
 - **LNX-STORAGE**: `mount | grep /mnt/labdata` *(30 pts)*
+
+## Preguntas de repaso
+1. **¿Qué función cumple la opción `-s 16M` al crear un Volume Group (`vgcreate`)?**
+   - Fija el tamaño de cada *Physical Extent* (PE) en 16 MiB; por lo tanto, un LV creado con `-l 20` tendrá un tamaño exacto de `20 × 16 MiB = 320 MiB`.
+2. **¿Por qué se utiliza `losetup -fP` cuando se practica LVM con imágenes `.img`?**
+   - Asocia el archivo de respaldo al primer dispositivo loopback libre y fuerza al kernel a escanear la tabla de particiones GPT creando nodos `/dev/loopXp1`.
+3. **¿Cuál es la jerarquía de capas en LVM de abajo hacia arriba?**
+   - Dispositivo físico/partición (`pvcreate` -> PV) → Grupo de volúmenes (`vgcreate` -> VG) → Volumen lógico (`lvcreate` -> LV) → Sistema de archivos (`mkfs.ext4`) → Punto de montaje (`mount`).

@@ -1,0 +1,88 @@
+{
+  "slug": "kali-12-cracking-hashes-john-hashcat",
+  "order": 12,
+  "module": "kali-m2-ataque-defensa",
+  "title": "Auditoría de Contraseñas Offline: Identificación SHA-512, John/Hashcat y Política Segura",
+  "level": "intermedio",
+  "duration": 45,
+  "summary": "Genera hashes SHA-512 de laboratorio con openssl passwd -6 en KALI-CRACK, audita contraseñas débiles con diccionario y reglas, y endurece la política de longitud/hashing en AUTH-LINUX.",
+  "examTopics": [
+    "OSCP-Passwords",
+    "KLCP-Crypto",
+    "Password-Hardening"
+  ],
+  "free": false,
+  "credentials": {
+    "user": "ubuntu",
+    "pass": "ubuntu"
+  },
+  "devices": [
+    {
+      "name": "KALI-CRACK",
+      "template": "noble-linux",
+      "x": -160,
+      "y": 0
+    },
+    {
+      "name": "AUTH-LINUX",
+      "template": "noble-linux",
+      "x": 160,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "KALI-CRACK",
+      "aPort": 0,
+      "b": "AUTH-LINUX",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "KALI-CRACK",
+      "interface": "ens3",
+      "ip": "10.88.13.50/24"
+    },
+    {
+      "device": "AUTH-LINUX",
+      "interface": "ens3",
+      "ip": "10.88.13.20/24"
+    }
+  ],
+  "tasks": [
+    "Configura el direccionamiento IP en el enlace directo entre KALI-CRACK (10.88.13.50/24) y AUTH-LINUX (10.88.13.20/24).",
+    "En KALI-CRACK genera el archivo /tmp/lab-hashes.txt con hashes SHA-512 ($6$) mediante openssl passwd -6, identifica su formato y audita contraseñas débiles usando diccionario controlado con John the Ripper o Hashcat (modo 1800).",
+    "En AUTH-LINUX aplica la política de endurecimiento fijando PASS_MIN_LEN 14 y ENCRYPT_METHOD SHA512 en /etc/login.defs, y configurando minlen = 14 en /etc/security/pwquality.conf."
+  ],
+  "checks": [
+    {
+      "device": "KALI-CRACK",
+      "command": "grep -E '^\\$6\\$' /tmp/lab-hashes.txt",
+      "contains": [
+        "$6$"
+      ],
+      "points": 40
+    },
+    {
+      "device": "AUTH-LINUX",
+      "command": "grep -E '^PASS_MIN_LEN' /etc/login.defs",
+      "contains": [
+        "PASS_MIN_LEN",
+        "14"
+      ],
+      "points": 30
+    },
+    {
+      "device": "AUTH-LINUX",
+      "command": "grep -E 'minlen' /etc/security/pwquality.conf",
+      "contains": [
+        "minlen",
+        "14"
+      ],
+      "points": 30
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

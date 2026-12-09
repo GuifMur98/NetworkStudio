@@ -29,3 +29,14 @@ Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador aut
 - **FGT-HUB**: `show vpn ipsec phase1-interface HUB-VPN` *(35 pts)*
 - **FGT-SPOKE1**: `show vpn ipsec phase1-interface TO-HUB` *(35 pts)*
 - **FGT-HUB**: `show router bgp` *(30 pts)*
+
+## Preguntas de repaso
+
+- **¿Qué función cumplen `auto-discovery-sender enable` en `FGT-HUB` y `auto-discovery-receiver enable` en los Spokes?**
+  Habilitan ADVPN: cuando `FGT-HUB` detecta tráfico Spoke-to-Spoke cruzando el Hub, envía un mensaje IKE *Shortcut Offer* al Spoke origen para que ambos Spokes negocien directamente un túnel IPsec dinámico sin pasar permanentemente por el Hub.
+- **¿Por qué es necesario configurar `set net-device disable` en la interfaz dialup `HUB-VPN` cuando se usa iBGP sobre un overlay único?**
+  Evita que FortiGate cree una interfaz virtual separada por cada Spoke dialup, manteniendo una única interfaz de túnel punto-multipunto (`HUB-VPN`) compatible con direcciones IP de overlay en la misma subred (`10.255.0.0/24`) y `neighbor-group` en BGP.
+- **¿Por qué `FGT-HUB` actúa como *Route Reflector* (`route-reflector-client enable`) en iBGP AS 65100?**
+  Porque la regla estándar de *split-horizon* en iBGP prohíbe reanunciar rutas aprendidas de un par iBGP hacia otro par iBGP; habilitar *Route Reflector* permite que `FGT-HUB` refleje los prefijos de `FGT-SPOKE1` hacia `FGT-SPOKE2` y viceversa.
+- **¿Qué papel cumple `set add-route disable` (o rutas BGP con `next-hop-unchanged`) en un despliegue ADVPN?**
+  Mantiene el *next-hop* original de cada Spoke en los anuncios BGP reflejados por el Hub para que los Spokes conozcan la IP de overlay real del destino y puedan disparar el atajo (*shortcut*) ADVPN correctamente.

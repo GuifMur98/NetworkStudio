@@ -26,3 +26,11 @@ Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador aut
 - **EX200-NODE1**: `getent group sysadmins` *(35 pts)*
 - **EX200-NODE1**: `stat -c '%a %G' /home/shared_ex200` *(35 pts)*
 - **EX200-NODE1**: `sudo crontab -u natasha -l` *(30 pts)*
+
+## Preguntas de repaso
+1. **¿Qué efecto tiene el permiso `2770` (bit SGID) en el directorio `/home/shared_ex200`?**
+   - Garantiza que cualquier archivo o subdirectorio nuevo creado dentro de `/home/shared_ex200` herede automáticamente el grupo propietario `sysadmins`, facilitando la colaboración entre `natasha` y `harry`.
+2. **¿Cuál es el formato de la expresión cron para ejecutar un comando cada día a las 14:23?**
+   - `23 14 * * * /bin/echo EX200-CRON-OK` (minuto `23`, hora `14`, cualquier día del mes, mes y día de la semana).
+3. **¿Qué comando añade al usuario existente `natasha` al grupo secundario `sysadmins` sin perder sus grupos actuales?**
+   - `sudo usermod -aG sysadmins natasha` (la bandera `-a` de *append* es crítica junto a `-G`).

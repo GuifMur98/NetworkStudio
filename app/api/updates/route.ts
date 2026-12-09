@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import fs from "node:fs";
 import path from "node:path";
+import { isValidGithubRepo } from "@/lib/security";
 import { getRuntimeConfig } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +34,8 @@ function compareSemver(a: string, b: string): number {
 export async function GET(req: Request) {
   const currentVersion = readAppVersion();
   const cfg = getRuntimeConfig();
-  const repo = cfg.githubRepo || "GuifMur98/NetworkStudio";
+  const rawRepo = cfg.githubRepo || "GuifMur98/NetworkStudio";
+  const repo = isValidGithubRepo(rawRepo) ? rawRepo.trim() : "GuifMur98/NetworkStudio";
   const force = new URL(req.url).searchParams.get("force") === "1";
   const cacheKey = `${repo}@${currentVersion}`;
 

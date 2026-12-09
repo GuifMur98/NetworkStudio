@@ -1,5 +1,86 @@
 import net from "node:net";
 
+/** Strips raw Telnet IAC (0xff) negotiation sequences and returns UTF-8 text. */
+export function stripTelnetIac(data: Buffer): string {
+  const out: number[] = [];
+  let i = 0;
+  while (i < data.length) {
+    if (data[i] === 0xff && i + 1 < data.length) {
+      const cmd = data[i + 1];
+      if (cmd >= 251 && cmd <= 254) i += 3;
+      else if (cmd === 250) {
+        i += 2;
+        while (i < data.length - 1 && !(data[i] === 0xff && data[i + 1] === 240)) i++;
+        i += 2;
+      } else i += 2;
+    } else {
+      out.push(data[i]);
+      i++;
+    }
+  }
+  return Buffer.from(out).toString("utf8");
+}
+
+/**
+ * Pushes a sequence of configuration/CLI lines over a raw Telnet console socket,
+ * skipping initial setup dialogs and handling optional enable passwords.
+ */
+export async function sendTelnetCliLines(
+  host: string,
+  port: number,
+  lines: string[],
+  credentials?: { enable?: string }
+): Promise<{ ok: boolean; log: string }> {
+  return new Promise((resolve) => {
+    const socket = new net.Socket();
+    let buffer = "";
+    let finished = false;
+
+    const finish = (ok: boolean) => {
+      if (finished) return;
+      finished = true;
+      socket.removeAllListeners();
+      if (!socket.destroyed) socket.destroy();
+      resolve({ ok, log: buffer.slice(-500) });
+    };
+
+    const timer = setTimeout(() => finish(false), 16000);
+    socket.on("error", () => {
+      clearTimeout(timer);
+      finish(false);
+    });
+    socket.on("data", (d) => {
+      buffer += stripTelnetIac(d);
+    });
+
+    socket.connect(port, host, async () => {
+      try {
+        const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+        socket.write("\r\n");
+        await wait(700);
+        if (buffer.includes("[yes/no]")) {
+          socket.write("no\r\n");
+          await wait(1200);
+        }
+        if (/Password:/i.test(buffer.slice(-80)) && credentials?.enable) {
+          socket.write(`${credentials.enable}\r\n`);
+          await wait(350);
+        }
+        for (const line of lines) {
+          socket.write(`${line}\r\n`);
+          await wait(140);
+        }
+        await wait(400);
+        clearTimeout(timer);
+        finish(true);
+      } catch {
+        clearTimeout(timer);
+        finish(false);
+      }
+    });
+  });
+}
+
 /** Strips ANSI escape sequences and normalizes CR/LF from Telnet terminal streams. */
 export function cleanTerminalText(raw: string): string {
   return raw
@@ -22,15 +103,26 @@ export async function runDeviceCommandsTelnet(
   commandWaitMs = 850
 ): Promise<Record<string, string>> {
   const tpl = template.toLowerCase();
+  const isViptela =
+    tpl.includes("vedge") ||
+    tpl.includes("vbond") ||
+    tpl.includes("vsmart") ||
+    tpl.includes("viptela");
   const isCisco =
     tpl.includes("vios") ||
     tpl.includes("asa") ||
+    tpl.includes("ftd") ||
     tpl.includes("csr") ||
     tpl.includes("c8000") ||
     tpl.includes("nexus") ||
     tpl.includes("router") ||
     tpl.includes("switch");
   const isForti = tpl.includes("forti");
+  const isLinux =
+    tpl.includes("linux") ||
+    tpl.includes("noble") ||
+    tpl.includes("ubuntu") ||
+    tpl.includes("kali");
   const outputs: Record<string, string> = {};
 
   return new Promise((resolve) => {
@@ -110,6 +202,28 @@ export async function runDeviceCommandsTelnet(
           }
           socket.write("config system console\r\nset output standard\r\nend\r\n");
           await sleep(400);
+        } else if (isViptela) {
+          if (/login:\s*$/i.test(buffer.trimEnd())) {
+            buffer = "";
+            socket.write("admin\r\n");
+            await sleep(500);
+            if (/Password:/i.test(buffer)) {
+              socket.write(`${enablePass || "admin"}\r\n`);
+              await sleep(600);
+            }
+          }
+          socket.write("paginate false\r\n");
+          await sleep(300);
+        } else if (isLinux) {
+          if (/login:\s*$/i.test(buffer.trimEnd())) {
+            buffer = "";
+            socket.write("ubuntu\r\n");
+            await sleep(500);
+            if (/Password:/i.test(buffer)) {
+              socket.write("ubuntu\r\n");
+              await sleep(600);
+            }
+          }
         }
 
         for (const cmd of commands) {

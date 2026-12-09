@@ -24,3 +24,11 @@
 Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador automático verificará:
 - **PE1**: `show mpls traffic-eng tunnels brief` *(60 pts)*
 - **P1**: `show ip rsvp reservation` *(40 pts)*
+
+## Preguntas de repaso
+1. **¿Para qué utiliza MPLS-TE las extensiones Opaque LSA (Tipo 10) de OSPF?**  
+   Para inundar restricciones de ingeniería de tráfico (ancho de banda disponible, afinidad de enlaces, métrica TE) y construir la base de datos de ingeniería de tráfico (`TED`), necesaria para que CSPF calcule túneles restringidos.
+2. **¿Qué función cumple RSVP-TE dentro de MPLS Traffic Engineering?**  
+   Es el protocolo de señalización que recorre el camino calculado por CSPF (mediante mensajes `PATH` y `RESV`), reserva el ancho de banda solicitado en cada nodo y asigna las etiquetas MPLS del LSP.
+3. **¿Cómo mejora MPLS-TE Fast Reroute (FRR) la resiliencia frente al recálculo tradicional de IGP?**  
+   Precalcula un túnel de respaldo (NHOP/NNHOP bypass) alrededor de un enlace o nodo protegido; ante un fallo local, el Punto de Reparación Local (PLR) desvía el tráfico en menos de 50 ms antes de que el IGP reconverja.

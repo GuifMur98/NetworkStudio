@@ -835,7 +835,7 @@ export function LabClientStudio({
           </div>
 
           {/* Guía Markdown */}
-          <article className="noc-panel rounded-2xl p-6 sm:p-8">
+          <article className="noc-panel rounded-2xl p-6 sm:p-8 min-w-0 overflow-hidden">
             <MarkdownRenderer content={lab.guide} />
           </article>
         </div>
@@ -1017,7 +1017,7 @@ export function LabClientStudio({
           </div>
 
           {showSolution ? (
-            <article className="noc-panel rounded-2xl p-6 sm:p-8">
+            <article className="noc-panel rounded-2xl p-6 sm:p-8 min-w-0 overflow-hidden">
               <MarkdownRenderer content={lab.solution} />
             </article>
           ) : (
@@ -1081,7 +1081,7 @@ export function LabClientStudio({
               consolePort: d.consolePort!,
               gns3Host: deployedProject?.gns3Host || "localhost",
               webConsoleUrl: d.webConsoleUrl,
-              sessionKey: `${lab.slug}-${d.name}-${d.consolePort}`,
+              sessionKey: `${lab.slug}:${d.name}`,
             };
           })}
         onSwitchTarget={setConsoleTarget}

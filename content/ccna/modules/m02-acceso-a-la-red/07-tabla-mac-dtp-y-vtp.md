@@ -45,42 +45,90 @@ quiz:
 
 ## Para qué sirve este tema
 
-Antes de configurar protocolos complejos de capa 3, un ingeniero debe conocer cómo decide un switch cada microsegundo qué hacer con una trama Ethernet, cómo evitar negociaciones automáticas peligrosas en enlaces entre switches (**DTP**) y cómo proteger la base de datos `vlan.dat` frente a sobrescrituras accidentales de **VTP**.
+Antes de desplegar protocolos avanzados de Capa 3 o seguridad inalámbrica, todo administrador debe comprender cómo toma decisiones un switch Ethernet en cada microsegundo, cómo evitar negociaciones automáticas inseguras en enlaces entre switches (**DTP**) y por qué un descuido con el número de revisión de **VTP** puede borrar todas las VLANs de una empresa en cuestión de segundos. Estos mecanismos constituyen el núcleo operativo del Dominio 2.0 en CCNA 200-301 v1.1.
 
-## 1. Aprendizaje y Reenvío en la Tabla CAM
+## Aprendizaje, filtrado e inundación en la tabla CAM
 
-Todo switch Catalyst mantiene la tabla **CAM (Content Addressable Memory)** mapeando `VLAN + MAC -> Puerto`:
-1. **Learning (Aprendizaje)**: Al recibir una trama por `Gi0/1`, el switch inspecciona la **MAC de Origen** y registra `(VLAN, MAC Origen, Gi0/1)` con temporizador de 300s.
-2. **Lookup (Búsqueda)**: Inspecciona la **MAC de Destino**:
-   - **Known Unicast**: Si está en la tabla CAM en el mismo puerto de entrada → descarta (filtra); si está en otro puerto → reenvía únicamente por ese puerto (**Forward**).
-   - **Unknown Unicast / Broadcast (`FF:FF:FF:FF:FF:FF`) / Multicast**: Inunda (**Flood**) por todos los puertos de esa VLAN excepto el de origen.
+Un switch de Capa 2 mantiene en memoria de alta velocidad una **tabla MAC (CAM — Content Addressable Memory)** que asocia cada dirección MAC origen con el número de VLAN y el puerto físico donde fue escuchada:
 
-```cisco
-Switch# show mac address-table dynamic
-Switch# clear mac address-table dynamic
+1. **Learning (Aprendizaje)**: Al ingresar una trama por `Gi0/1` en la VLAN 10, el switch lee la **MAC de origen** y crea o renueva la entrada `(VLAN 10, MAC Origen -> Gi0/1)` con un temporizador de inactividad (**aging time**) predeterminado de **300 segundos**. Si un host cambia físicamente de puerto, el switch actualiza la entrada al recibir su siguiente trama.
+2. **Forwarding o Filtering (Reenvío o Filtrado)**: A continuación consulta la **MAC de destino**:
+   - **Known Unicast**: Si la MAC destino existe en la tabla para esa VLAN en un puerto distinto (`Gi0/5`), reenvía la trama exclusivamente por `Gi0/5` (**Forward**). Si la MAC figura asociada al mismo puerto de entrada (`Gi0/1`, típico al existir un hub antiguo detrás), descarta la trama (**Filter**).
+   - **Flooding (Inundación)**: Si la MAC destino no está en la tabla (**Unknown Unicast**), o si la trama es **Broadcast** (`FF:FF:FF:FF:FF:FF`) o **Multicast**, el switch replica la trama por todos los puertos activos de esa misma VLAN, **excepto el puerto de origen**.
+
+```text
+SW1# show mac address-table dynamic
+          Mac Address Table
+-------------------------------------------
+Vlan    Mac Address       Type        Ports
+----    -----------       --------    -----
+  10    0050.56aa.1001    DYNAMIC     Gi0/1
+  10    0050.56aa.1002    DYNAMIC     Gi0/2
+Total Mac Addresses for this criterion: 2
+
+SW1# mac address-table aging-time 600 vlan 10
+SW1# clear mac address-table dynamic interface GigabitEthernet0/1
 ```
 
-## 2. Dynamic Trunking Protocol (DTP)
+## Dynamic Trunking Protocol (DTP) y seguridad de enlaces
 
-DTP es un protocolo propietario de Cisco que negocia dinámicamente si un enlace opera como `access` o `trunk`:
+**DTP** es un protocolo propietario de Cisco habilitado por defecto en la mayoría de puertos Catalyst que negocia automáticamente si un enlace opera en modo `access` o `trunk`. Las combinaciones determinan el estado final del enlace:
 
-| Extremo A | Extremo B | Resultado |
-| :--- | :--- | :--- |
-| `dynamic auto` | `dynamic auto` | **Access** (ninguno inicia negociación) |
-| `dynamic auto` | `dynamic desirable` | **Trunk** |
-| `trunk` | `dynamic auto` | **Trunk** |
-| `access` | `trunk` | **Mismatch / Caído** |
+| Extremo A | Extremo B | Estado resultante | Observación operativa |
+| :--- | :--- | :--- | :--- |
+| `dynamic auto` | `dynamic auto` | **Access** | Ambos extremos son pasivos; ninguno inicia tramas DTP |
+| `dynamic auto` | `dynamic desirable` | **Trunk** | `desirable` inicia la negociación activamente |
+| `dynamic desirable` | `dynamic desirable` | **Trunk** | Ambos negocian activamente el troncal 802.1Q |
+| `trunk` | `dynamic auto` / `desirable` | **Trunk** | El modo `trunk` envía DTP y fuerza al vecino dinámico |
+| `trunk` | `access` | **Inconsistente / Caído** | Tramas etiquetadas frente a no etiquetadas |
 
-**Recomendación de seguridad Cisco**: Configurar troncales de forma manual y desactivar DTP:
-```cisco
-Switch(config-if)# switchport trunk encapsulation dot1q
-Switch(config-if)# switchport mode trunk
-Switch(config-if)# switchport nonegotiate
+Permitir DTP en puertos de acceso abre la puerta a ataques de **VLAN Hopping (Switch Spoofing)**, donde un atacante emula tramas DTP para formar un trunk y acceder a cualquier VLAN. Por ello, las mejores prácticas Cisco exigen configurar troncales y puertos de acceso de forma estática y desactivar DTP con `switchport nonegotiate`:
+
+```text
+! Enlace troncal endurecido entre switches (sin DTP)
+SW1(config)# interface GigabitEthernet0/24
+SW1(config-if)# switchport trunk encapsulation dot1q
+SW1(config-if)# switchport mode trunk
+SW1(config-if)# switchport nonegotiate
+SW1(config-if)# switchport trunk native vlan 99
+SW1(config-if)# switchport trunk allowed vlan 10,20,99
+
+! Puerto de usuario final (access desactiva DTP automáticamente)
+SW1(config)# interface range GigabitEthernet0/1 - 12
+SW1(config-if-range)# switchport mode access
+SW1(config-if-range)# switchport access vlan 10
 ```
 
-## 3. VLAN Trunking Protocol (VTP)
+## VLAN Trunking Protocol (VTP): modos y riesgo de revisión
 
-VTP replica la creación, renombrado y eliminación de VLANs desde un switch **Server** hacia switches **Client** dentro del mismo dominio.
-- **Server**: Crea/borra VLANs y propaga actualizaciones.
-- **Client**: Recibe y aplica actualizaciones, **pero no permite crear VLANs locales**.
-- **Transparent**: No aplica ni sincroniza las VLANs de VTP (gestiona las suyas localmente), pero reenvía paquetes VTPv2 a otros switches. **Nota**: Modo **VTP Off / Transparent** es el estándar actual recomendado en campus modernos para evitar borrados accidentales por número de revisión superior.
+**VTP** permite propagar la creación, renombrado y borrado de VLANs (almacenadas en `flash:vlan.dat`) a través de enlaces troncales dentro de un mismo **VTP Domain**. Opera en tres modos principales (más `Off` en VTPv3):
+
+- **VTP Server (predeterminado en muchos Catalyst)**: Crea, modifica y elimina VLANs, incrementa el **Configuration Revision Number** y anuncia el resumen cada 5 minutos o tras cada cambio.
+- **VTP Client**: No permite crear ni borrar VLANs localmente, pero sincroniza su `vlan.dat` con cualquier anuncio válido y también **reenvía su propio número de revisión** por los troncales.
+- **VTP Transparent**: Mantiene sus propias VLANs locales con revisión `0`, ignora las actualizaciones para sí mismo y en VTPv2 reenvía los anuncios recibidos a otros switches.
+
+El mayor peligro operativo de VTPv1/v2 ocurre al conectar un switch reutilizado de laboratorio en modo **Client** o **Server** con el mismo nombre de dominio y un **número de revisión superior** al de producción: toda la red confía ciegamente en el número de revisión más alto y sobrescribe su base de VLANs, provocando caídas masivas. Por eso, en campus modernos se recomienda **VTP Transparent** o **VTP Off** (o **VTPv3** con servidor primario único).
+
+```text
+SW1# show vtp status
+VTP Version capable             : 1 to 3
+VTP version running             : 2
+VTP Domain Name                 : CORP
+VTP Operating Mode              : Transparent
+Configuration Revision          : 0
+```
+
+## Errores comunes
+
+- **Conectar un switch usado sin reiniciar su revisión VTP**: Cambiar brevemente a `vtp mode transparent` y volver a `client` (o cambiar el nombre de dominio temporalmente) reinicia la revisión a `0` antes de conectarlo a producción.
+- **Dejar puertos sin usar en `dynamic auto`**: Un atacante puede enviar tramas DTP desde su portátil y convertir su puerto en trunk; asigna puertos sin uso a una VLAN aparcada en modo `access` y `shutdown`.
+- **Ejecutar `switchport nonegotiate` en un puerto dinámico**: IOS solo acepta `nonegotiate` cuando el puerto está fijado explícitamente en `mode trunk` o `mode access`.
+- **Creer que una tabla MAC aprende direcciones destino**: El switch **siempre** aprende únicamente la MAC de origen de las tramas entrantes.
+
+## Checklist antes de avanzar
+
+- [ ] Explico el ciclo completo Learning, Lookup, Forwarding, Filtering y Flooding en la tabla CAM.
+- [ ] Recuerdo el *aging time* predeterminado de 300 segundos en Cisco IOS.
+- [ ] Predigo el resultado de cualquier combinación de modos DTP (`auto`, `desirable`, `trunk`, `access`).
+- [ ] Configuro troncales manuales seguros deshabilitando DTP con `switchport nonegotiate`.
+- [ ] Diferencio VTP Server, Client y Transparent y comprendo cómo evitar sobrescrituras por número de revisión.

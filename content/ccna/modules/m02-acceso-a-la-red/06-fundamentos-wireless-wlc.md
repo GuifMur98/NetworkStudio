@@ -96,6 +96,38 @@ Los APs no tienen configuración local. Al encenderse, obtienen una IP por DHCP,
 - **WPA2/WPA3-Enterprise (802.1X / EAP)**: Cada usuario se autentica con su nombre de usuario y contraseña individual o certificado digital validado contra un servidor **RADIUS** (como Cisco ISE).
 - **WPA3**: Introduce **SAE (Simultaneous Authentication of Equals)** eliminando vulnerabilidades a ataques de diccionario offline y forzando cifrado de 192 bits en enterprise.
 
+## Proceso de Descubrimiento del WLC y Topologías WLAN (CCNA 2.6 / 2.7 / 2.9)
+
+En arquitecturas centralizadas Cisco, cuando un **Lightweight AP** recibe alimentación PoE e IP por DHCP, sigue una secuencia ordenada para encontrar al **WLC** y descargar su configuración (*Join Process*):
+
+1. **Broadcast L2/L3 CAPWAP** en la propia subred (si el WLC comparte VLAN).
+2. **IPs de WLC aprendidas previamente** guardadas en la NVRAM del AP (último primario/secundario).
+3. **Opción DHCP 43:** El servidor DHCP entrega la IP del controlador codificada en hexadecimal TLV (`f104.<hex-ip>`).
+4. **Resolución DNS:** Consulta el registro `cisco-capwap-controller.<dominio>` (o `cisco-lwapp-controller`).
+
+Una vez descubierto el WLC, el AP autentica su certificado X.509, establece el túnel de control **DTLS UDP/5246**, descarga la imagen/configuración del **WLAN Profile** y mapea cada **SSID** (nombre lógico de red) a una interfaz dinámica / **VLAN** del switch cableado mediante un puerto **Trunk 802.1Q** conectado al WLC.
+
+### Terminología y Conexión Física del WLC al Switch
+| Término Wireless | Definición Oficial IEEE 802.11 |
+| :--- | :--- |
+| **IBSS (Ad-Hoc)** | Comunicación directa punto a punto entre clientes sin Access Point |
+| **BSS (Basic Service Set)** | Un único AP dando cobertura a sus clientes asociados, identificado por su **BSSID** (MAC de radio) |
+| **ESS (Extended Service Set)** | Múltiples APs compartiendo el **mismo SSID** y superponiendo celdas (~15–20 %) para permitir **roaming** transparente |
+
+```cisco
+! Puerto del switch hacia el Controlador WLC (debe ser Trunk con todas las VLANs Wi-Fi)
+SW-Core(config)# interface GigabitEthernet0/10
+SW-Core(config-if)# description Uplink Trunk hacia WLC Management + Client VLANs
+SW-Core(config-if)# switchport trunk encapsulation dot1q
+SW-Core(config-if)# switchport mode trunk
+SW-Core(config-if)# switchport trunk allowed vlan 10,20,99
+! Puerto hacia un Lightweight AP en modo Local (solo requiere Access VLAN de gestión AP)
+SW-Acceso(config)# interface GigabitEthernet0/12
+SW-Acceso(config-if)# switchport mode access
+SW-Acceso(config-if)# switchport access vlan 99
+SW-Acceso(config-if)# spanning-tree portfast
+```
+
 ## Errores comunes
 
 - **Configurar canales superpuestos en 2.4 GHz (ej. canales 2, 3 o 4)**: Provoca colisiones masivas por interferencia de canal adyacente. En 2.4 GHz solo se deben planificar celdas con canales 1, 6 y 11.

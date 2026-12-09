@@ -25,3 +25,12 @@
 Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador automático verificará:
 - **FGT-EDGE**: `show firewall policy` *(50 pts)*
 - **SENSOR-IDS**: `sudo grep 1000101 /etc/suricata/rules/local.rules` *(50 pts)*
+
+## Preguntas de repaso
+
+1. **¿Qué diferencia de rol existe entre el sensor IPS de `FGT-EDGE` y `SENSOR-IDS` con Suricata en esta arquitectura Purple Team?**
+   *`FGT-EDGE` actúa en línea (*inline*) en el perímetro para inspeccionar y bloquear activamente tráfico malicioso antes de entrar a la DMZ, mientras `SENSOR-IDS` realiza detección profunda fuera de banda y registra alertas estructuradas (`eve.json` / `fast.log`) para análisis SOC.*
+2. **¿Qué significa el parámetro `flags:S;` en la regla Suricata `sid:1000101`?**
+   *Indica que la firma solo coincidirá con paquetes TCP que tengan activo el bit SYN (inicio de conexión o escaneo SYN hacia el puerto 23), evitando generar alertas por paquetes posteriores de la sesión.*
+3. **¿Para qué sirve ejecutar `sudo suricata -T` antes de reiniciar el servicio?**
+   *Realiza una comprobación de sintaxis y carga de reglas en modo prueba (*test mode*), garantizando que no existan errores de formato o `sid` duplicados que impidan arrancar el motor Suricata.*

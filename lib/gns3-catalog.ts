@@ -152,8 +152,23 @@ export function inferImagePreset(
   if (lower.includes("fgt") || lower.includes("forti")) {
     return { filename, suggestedName: "fortigate", suggestedCategory: "firewall", suggestedRam: 2048, suggestedAdapters: 4, consoleType: "telnet", symbol: ":/symbols/firewall.svg" };
   }
-  if (lower.includes("asav") || lower.includes("ftd") || lower.includes("fmc") || lower.includes("pfsense") || lower.includes("wlc") || lower.includes("vwlc")) {
-    return { filename, suggestedName: cleanSlug || "firewall", suggestedCategory: "firewall", suggestedRam: 2048, suggestedAdapters: 4, consoleType: "telnet", symbol: ":/symbols/firewall.svg" };
+  if (lower.includes("ftd")) {
+    return { filename, suggestedName: cleanSlug || "cisco-ftd", suggestedCategory: "firewall", suggestedRam: 8192, suggestedAdapters: 4, consoleType: "telnet", symbol: ":/symbols/firewall.svg" };
+  }
+  if (lower.includes("fmc")) {
+    return { filename, suggestedName: cleanSlug || "cisco-fmc", suggestedCategory: "firewall", suggestedRam: 8192, suggestedAdapters: 2, consoleType: "telnet", symbol: ":/symbols/server.svg" };
+  }
+  if (lower.includes("pfsense")) {
+    return { filename, suggestedName: cleanSlug || "pfsense", suggestedCategory: "firewall", suggestedRam: 1024, suggestedAdapters: 4, consoleType: "telnet", symbol: ":/symbols/firewall.svg" };
+  }
+  if (lower.includes("vwlc") || lower.includes("wlc")) {
+    return { filename, suggestedName: cleanSlug || "vwlc", suggestedCategory: "guest", suggestedRam: 2048, suggestedAdapters: 2, consoleType: "telnet", symbol: ":/symbols/wireless_router.svg" };
+  }
+  if (lower.includes("asav")) {
+    return { filename, suggestedName: "asav", suggestedCategory: "firewall", suggestedRam: 2048, suggestedAdapters: 4, consoleType: "telnet", symbol: ":/symbols/firewall.svg" };
+  }
+  if (lower.includes("ubuntu-wireless") || lower.includes("noble") || lower.includes("ubuntu") || lower.includes("kali")) {
+    return { filename, suggestedName: cleanSlug || "noble-linux", suggestedCategory: "guest", suggestedRam: 1024, suggestedAdapters: 2, consoleType: "telnet", symbol: ":/symbols/server.svg" };
   }
   if (lower.includes("win") || lower.includes("desktop")) {
     return { filename, suggestedName: cleanSlug || "desktop-vm", suggestedCategory: "guest", suggestedRam: 2048, suggestedAdapters: 1, consoleType: "vnc", symbol: ":/symbols/qemu_guest.svg" };

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Pipeline de Inspección Antivirus: Flow-Based vs Proxy-Based + FortiSandbox">
+  <defs>
+    <pattern id="noc-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#0d1628" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="hdr-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0d1b34"/>
+      <stop offset="100%" stop-color="#091121"/>
+    </linearGradient>
+    <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38f0c8"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+    </marker>
+    <marker id="arr-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="520" fill="#060b16"/>
+  <rect width="960" height="520" fill="url(#noc-grid)"/>
+
+  <!-- Header -->
+  <rect x="20" y="14" width="920" height="58" rx="12" fill="url(#hdr-grad)" stroke="#263653" stroke-width="1.2"/>
+  <circle cx="42" cy="43" r="6" fill="#38f0c8"/>
+  <text x="58" y="38" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">Pipeline de Inspección Antivirus: Flow-Based vs Proxy-Based + FortiSandbox</text>
+  <text x="58" y="57" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="11">Desempaquetado de archivos HTTP/SMTP/SMB, firma CPRL/Heurística y análisis Zero-Day</text>
+
+  
+  <rect x="26" y="108" width="134" height="58" rx="8" fill="#111c33" stroke="#94a3b8" stroke-width="1.3"/><text x="93" y="128" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Tráfico Entrada</text><text x="93" y="145" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="10">HTTP/FTP/SMTP</text>
+  <line x1="160" y1="137" x2="190" y2="137" stroke="#38f0c8" stroke-width="1.8" marker-end="url(#arr-cyan)"/>
+  <rect x="192" y="108" width="174" height="58" rx="8" fill="#111c33" stroke="#60a5fa" stroke-width="1.3"/><text x="279" y="128" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Decodificación L7</text><text x="279" y="145" text-anchor="middle" fill="#60a5fa" font-family="ui-monospace, Consolas, monospace" font-size="10">ZIP/PDF/Office/PE</text>
+  <line x1="366" y1="137" x2="396" y2="137" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr-emerald)"/>
+  <rect x="398" y="108" width="186" height="58" rx="8" fill="#111c33" stroke="#34d399" stroke-width="1.3"/><text x="491" y="128" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Base FortiGuard AV</text><text x="491" y="145" text-anchor="middle" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10">Normal + Extreme + AI</text>
+  <line x1="584" y1="137" x2="614" y2="137" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arr-amber)"/>
+  <rect x="616" y="108" width="166" height="58" rx="8" fill="#111c33" stroke="#fbbf24" stroke-width="1.3"/><text x="699" y="128" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Heurística &amp; CDR</text><text x="699" y="145" text-anchor="middle" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="10">Desarmado docs</text>
+  <line x1="782" y1="137" x2="812" y2="137" stroke="#fb7185" stroke-width="1.8" marker-end="url(#arr-rose)"/>
+  <rect x="814" y="108" width="122" height="58" rx="8" fill="#111c33" stroke="#fb7185" stroke-width="1.3"/><text x="875" y="128" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700">Veredicto</text><text x="875" y="145" text-anchor="middle" fill="#fb7185" font-family="ui-monospace, Consolas, monospace" font-size="10">Allow / Block</text>
+
+  <rect x="26" y="190" width="444" height="154" rx="10" fill="#0b1324" stroke="#38f0c8" stroke-width="1.4"/><rect x="26" y="190" width="444" height="28" rx="10" fill="#38f0c8" fill-opacity="0.14"/><line x1="26" y1="218" x2="470" y2="218" stroke="#38f0c8" stroke-opacity="0.35" stroke-width="1"/><text x="38" y="208" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Modo Flow-Based (Por Defecto)</text><text x="460" y="208" text-anchor="end" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">Alta Velocidad</text><text x="38" y="238" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Escaneo en tiempo real mientras fluyen paquetes TCP.</text><text x="38" y="256" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Menor latencia y uso mínimo de RAM (SPU CP9).</text><text x="38" y="274" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Si detecta malware al final del archivo, envía TCP RST</text><text x="38" y="292" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">  cortando el último fragmento del payload.</text><text x="38" y="310" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Limitación: no soporta CDR ni cuarentena completa.</text>
+
+  <rect x="488" y="190" width="446" height="154" rx="10" fill="#0b1324" stroke="#a78bfa" stroke-width="1.4"/><rect x="488" y="190" width="446" height="28" rx="10" fill="#a78bfa" fill-opacity="0.14"/><line x1="488" y1="218" x2="934" y2="218" stroke="#a78bfa" stroke-opacity="0.35" stroke-width="1"/><text x="500" y="208" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Modo Proxy-Based (Máxima Seguridad)</text><text x="924" y="208" text-anchor="end" fill="#a78bfa" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">Buffering Total</text><text x="500" y="238" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Almacena en buffer el archivo completo antes de enviar.</text><text x="500" y="256" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Habilita Content Disarm &amp; Reconstruction (CDR): limpia macros.</text><text x="500" y="274" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Soporta Quarantine y Outbreak Prevention (hashes nube).</text><text x="500" y="292" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Integración nativa con FortiSandbox: retiene archivo hasta</text><text x="500" y="310" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">  obtener veredicto de ejecución en VM aislada (Zero-Day).</text>
+
+  <rect x="26" y="362" width="908" height="106" rx="10" fill="#111c33" stroke="#fbbf24" stroke-width="1.2"/><text x="42" y="384" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="700">Oversized File Handling &amp; Conserve Mode:</text><text x="42" y="404" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">Archivos mayores al límite en RAM (10 MB por defecto en Proxy) se permiten o bloquean según 'oversize-limit'.</text><text x="42" y="422" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">Si la RAM libre cae y supera 88% de uso, FortiGate entra en Conserve Mode y aplica fail-open/close según</text><text x="42" y="440" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">'av-failopen' en system global para no colapsar el throughput del firewall.</text>
+
+
+  <!-- Footer -->
+  <line x1="24" y1="488" x2="936" y2="488" stroke="#263653" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="28" y="507" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NetworkStudio · Manual Técnico de Referencia</text>
+  <text x="932" y="507" text-anchor="end" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NOC Architecture Diagram</text>
+</svg>

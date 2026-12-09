@@ -23,3 +23,12 @@
 Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador automático verificará:
 - **R-TARGET**: `show snmp group` *(50 pts)*
 - **R-TARGET**: `show running-config | include snmp-server` *(50 pts)*
+
+## Preguntas de repaso
+
+1. **¿Por qué las comunidades SNMPv1/v2c (`public` o `private`) representan un riesgo crítico de seguridad?**
+   *Transmiten tanto la cadena de comunidad como toda la información de la MIB en texto plano sobre UDP/161, permitiendo que cualquier atacante enumere tablas de rutas, interfaces, versión de IOS y usuarios.*
+2. **¿Qué nivel de seguridad aporta SNMPv3 con `v3 priv` (`authPriv`) frente a `noAuthNoPriv` o `authNoPriv`?**
+   *`authPriv` combina autenticación e integridad de paquetes (por ejemplo mediante SHA) con cifrado simétrico de la carga útil (AES-128), protegiendo credenciales y datos de gestión frente a interceptación.*
+3. **¿Qué información permite extraer el script NSE `snmp-sysdescr` durante una auditoría?**
+   *Consulta el OID `sysDescr` para revelar fabricante, modelo de hardware, versión exacta de sistema operativo Cisco IOS y tiempo de actividad, datos clave para identificar vulnerabilidades.*

@@ -128,6 +128,30 @@ CEF Translated packets: 1420, CEF Punts: 0
 Router# clear ip nat translation *
 ```
 
+## Variantes Avanzadas Evaluadas en Examen: Pool Overload y Static PAT
+
+### 1. PAT usando un Pool de Múltiples IPs Públicas
+En salidas corporativas con miles de usuarios concurrentes, una sola IP pública podría agotar los ~65,535 puertos efímeros por destino. Combinar `pool` + `overload` distribuye las sesiones sobre un bloque entero de IPs públicas:
+
+```cisco
+Router(config)# ip nat pool CORP_POOL 203.0.113.20 203.0.113.23 netmask 255.255.255.248
+Router(config)# access-list 10 permit 10.10.0.0 0.0.255.255
+Router(config)# ip nat inside source list 10 pool CORP_POOL overload
+```
+
+### 2. Port Forwarding (Static PAT) para Publicar Servicios Puntuales
+Cuando solo dispones de una IP pública en `Gi0/0/0` pero necesitas publicar un servidor web interno (`192.168.1.10:8080`) y un servidor SSH distinto (`192.168.1.20:22`), puedes mapear puertos individuales:
+
+```cisco
+Router(config)# ip nat inside source static tcp 192.168.1.10 8080 interface GigabitEthernet0/0/0 443
+Router(config)# ip nat inside source static tcp 192.168.1.20 22 203.0.113.10 2222
+```
+
+### 3. Orden de Operaciones en Cisco IOS (Routing vs NAT)
+Comprender el orden en que el router evalúa **ACLs, Routing y NAT** evita horas de troubleshooting:
+- **Tráfico `Inside -> Outside` (saliente):** Primero valida ACL de entrada → **Consulta tabla de enrutamiento** (por eso debe existir ruta hacia Internet antes de traducir) → **Aplica NAT (Inside Local → Inside Global)** → ACL de salida.
+- **Tráfico `Outside -> Inside` (retorno/entrante):** Primero **Aplica traducción inversa NAT (Inside Global → Inside Local)** → Consulta tabla de enrutamiento hacia la IP privada real → ACL de salida hacia LAN.
+
 ## Errores comunes
 
 - **Olvidar declarar 'ip nat inside' o 'ip nat outside'**: Si falta este comando en alguna interfaz, el router enruta los paquetes con su IP privada intacta hacia el proveedor, donde son descartados por no ser enrutables en Internet.

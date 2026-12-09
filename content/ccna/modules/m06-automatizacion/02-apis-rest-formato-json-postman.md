@@ -7,6 +7,7 @@ objectives:
   - "Dominar los verbos HTTP principales (GET, POST, PUT, PATCH, DELETE) y códigos de estado HTTP."
   - "Interpretar, validar y estructurar datos en formatos JSON, XML y YAML, y probar llamadas con Postman."
 examTopics: ["6.4", "6.5"]
+lab: "lab-49-restconf-ansible-ios-xe"
 quiz:
   - q: "¿Cuál es el método o verbo HTTP utilizado para consultar y solicitar información a una API REST sin alterar el estado del recurso en el servidor?"
     options:

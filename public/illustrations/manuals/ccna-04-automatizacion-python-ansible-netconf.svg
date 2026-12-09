@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="Automatización Programable de Redes: Netmiko, Ansible, NETCONF y RESTCONF">
+  <defs>
+    <pattern id="noc-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#0d1628" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="hdr-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0d1b34"/>
+      <stop offset="100%" stop-color="#091121"/>
+    </linearGradient>
+    <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38f0c8"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+    </marker>
+    <marker id="arr-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="520" fill="#060b16"/>
+  <rect width="960" height="520" fill="url(#noc-grid)"/>
+
+  <!-- Header -->
+  <rect x="20" y="14" width="920" height="58" rx="12" fill="url(#hdr-grad)" stroke="#263653" stroke-width="1.2"/>
+  <circle cx="42" cy="43" r="6" fill="#38f0c8"/>
+  <text x="58" y="38" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">Automatización Programable de Redes: Netmiko, Ansible, NETCONF y RESTCONF</text>
+  <text x="58" y="57" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="11">Transición de CLI imperativa a infraestructura declarativa basada en modelos YANG</text>
+
+  
+  <rect x="26" y="98" width="222" height="260" rx="10" fill="#0b1324" stroke="#a78bfa" stroke-width="1.4"/><rect x="26" y="98" width="222" height="28" rx="10" fill="#a78bfa" fill-opacity="0.14"/><line x1="26" y1="126" x2="248" y2="126" stroke="#a78bfa" stroke-opacity="0.35" stroke-width="1"/><text x="38" y="116" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Orquestador NetDevOps</text><text x="38" y="146" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Python 3 + Jinja2</text><text x="38" y="164" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Ansible Playbooks YAML</text><text x="38" y="182" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Inventario Git / CI-CD</text><text x="38" y="200" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Validación Pre/Post</text><text x="38" y="228" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">cisco.ios.ios_config</text><text x="38" y="246" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">ConnectHandler(...)</text><text x="38" y="264" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">ansible-playbook site.yml</text>
+
+  <line x1="248" y1="138" x2="336" y2="138" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arr-amber)"/><rect x="253" y="119" width="78" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#fbbf24" stroke-opacity="0.25" stroke-width="0.7"/><text x="292" y="130" text-anchor="middle" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="10">SSH 22 CLI</text>
+  <line x1="248" y1="228" x2="336" y2="228" stroke="#38f0c8" stroke-width="1.8" marker-end="url(#arr-cyan)"/><rect x="249.8" y="209" width="84.4" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#38f0c8" stroke-opacity="0.25" stroke-width="0.7"/><text x="292" y="220" text-anchor="middle" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10">SSH 830 XML</text>
+  <line x1="248" y1="318" x2="336" y2="318" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr-emerald)"/><rect x="256.2" y="299" width="71.6" height="15" rx="4" fill="#060b16" fill-opacity="0.94" stroke="#34d399" stroke-opacity="0.25" stroke-width="0.7"/><text x="292" y="310" text-anchor="middle" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10">HTTPS 443</text>
+
+  <rect x="338" y="98" width="278" height="80" rx="10" fill="#0b1324" stroke="#fbbf24" stroke-width="1.4"/><rect x="338" y="98" width="278" height="28" rx="10" fill="#fbbf24" fill-opacity="0.14"/><line x1="338" y1="126" x2="616" y2="126" stroke="#fbbf24" stroke-opacity="0.35" stroke-width="1"/><text x="350" y="116" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Netmiko / Paramiko (CLI)</text><text x="606" y="116" text-anchor="end" fill="#fbbf24" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">Imperativo</text><text x="350" y="146" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">Screen-scraping + TextFSM</text><text x="350" y="164" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">send_config_set() / save</text>
+  <rect x="338" y="188" width="278" height="80" rx="10" fill="#0b1324" stroke="#38f0c8" stroke-width="1.4"/><rect x="338" y="188" width="278" height="28" rx="10" fill="#38f0c8" fill-opacity="0.14"/><line x1="338" y1="216" x2="616" y2="216" stroke="#38f0c8" stroke-opacity="0.35" stroke-width="1"/><text x="350" y="206" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">NETCONF (TCP 830)</text><text x="606" y="206" text-anchor="end" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">RFC 6241</text><text x="350" y="236" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">Transacciones: lock/edit/commit</text><text x="350" y="254" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">Datastores: candidate → running</text>
+  <rect x="338" y="278" width="278" height="80" rx="10" fill="#0b1324" stroke="#34d399" stroke-width="1.4"/><rect x="338" y="278" width="278" height="28" rx="10" fill="#34d399" fill-opacity="0.14"/><line x1="338" y1="306" x2="616" y2="306" stroke="#34d399" stroke-opacity="0.35" stroke-width="1"/><text x="350" y="296" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">RESTCONF (HTTPS 443)</text><text x="606" y="296" text-anchor="end" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">REST API</text><text x="350" y="326" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">Verbos GET/PUT/PATCH/POST/DEL</text><text x="350" y="344" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">application/yang-data+json</text>
+
+  <line x1="616" y1="138" x2="668" y2="182" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arr-amber)"/>
+  <line x1="616" y1="228" x2="668" y2="228" stroke="#38f0c8" stroke-width="1.8" marker-end="url(#arr-cyan)"/>
+  <line x1="616" y1="318" x2="668" y2="274" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr-emerald)"/>
+
+  <rect x="670" y="98" width="264" height="260" rx="10" fill="#0b1324" stroke="#60a5fa" stroke-width="1.4"/><rect x="670" y="98" width="264" height="28" rx="10" fill="#60a5fa" fill-opacity="0.14"/><line x1="670" y1="126" x2="934" y2="126" stroke="#60a5fa" stroke-opacity="0.35" stroke-width="1"/><text x="682" y="116" fill="#ffffff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="700">Nodo IOS-XE / NX-OS</text><text x="924" y="116" text-anchor="end" fill="#60a5fa" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="700">Target Node</text><text x="682" y="146" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">Modelos de Datos YANG:</text><text x="682" y="164" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• OpenConfig (multi-vendor)</text><text x="682" y="182" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• IETF (ietf-interfaces.yang)</text><text x="682" y="200" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">• Cisco Native (IOS-XE)</text><text x="682" y="228" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">Datastores Internos:</text><text x="682" y="246" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">candidate -&gt; running -&gt; startup</text><text x="682" y="264" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">Telemetry gRPC / gNMI</text>
+
+  <rect x="26" y="376" width="908" height="92" rx="10" fill="#111c33" stroke="#263653" stroke-width="1.2"/><text x="42" y="398" fill="#263653" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="700">Idempotencia (Regla de Oro NetDevOps):</text><text x="42" y="418" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">Ejecutar el mismo playbook Ansible o petición RESTCONF PUT/PATCH N veces produce exactamente</text><text x="42" y="436" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">el mismo estado objetivo en el router o switch sin duplicar líneas ni provocar flapping.</text>
+
+
+  <!-- Footer -->
+  <line x1="24" y1="488" x2="936" y2="488" stroke="#263653" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="28" y="507" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NetworkStudio · Manual Técnico de Referencia</text>
+  <text x="932" y="507" text-anchor="end" fill="#38f0c8" font-family="ui-monospace, Consolas, monospace" font-size="10.5">NOC Architecture Diagram</text>
+</svg>

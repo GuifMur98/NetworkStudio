@@ -1,19 +1,9 @@
 import { NextResponse } from "next/server";
 import { getGNS3Client } from "@/lib/gns3-client";
 import { getGns3HostMeta } from "@/lib/settings";
-import { runDeviceCommandsTelnet } from "@/lib/gns3-telnet";
+import { getBackupCommandForTemplate, runDeviceCommandsTelnet } from "@/lib/gns3-telnet";
 
 export const dynamic = "force-dynamic";
-
-function getBackupCommands(templateHint: string): string[] {
-  const hint = templateHint.toLowerCase();
-  if (hint.includes("vpcs")) return ["show ip"];
-  if (hint.includes("linux") || hint.includes("ubuntu") || hint.includes("noble") || hint.includes("kali")) {
-    return ["ip -brief addr", "ip route"];
-  }
-  if (hint.includes("forti")) return ["show full-configuration | grep -f ."];
-  return ["show running-config"];
-}
 
 export async function POST(req: Request) {
   try {
@@ -41,7 +31,8 @@ export async function POST(req: Request) {
     const results = await Promise.all(
       startedTelnet.map(async (n) => {
         const hint = `${n.name} ${n.node_type} ${n.properties?.hda_disk_image || ""}`;
-        const cmds = getBackupCommands(hint);
+        const cmd = getBackupCommandForTemplate(hint);
+        const cmds = cmd === "ip -brief addr && ip route" ? ["ip -brief addr", "ip route"] : [cmd];
         const outputs = await runDeviceCommandsTelnet(hostname, n.console!, hint, cmds, undefined, 1400);
         const config = cmds
           .map((c) => `# ${c}\n${(outputs[c] || "").trim()}`)

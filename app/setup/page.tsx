@@ -114,9 +114,15 @@ export default function SetupWizardPage() {
   const [hasGeminiKey, setHasGeminiKey] = useState(false);
   const [copiedOvaUrl, setCopiedOvaUrl] = useState(false);
 
-  // Final save
+  // Final save & live curriculum totals
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [catalogTotals, setCatalogTotals] = useState({
+    lessons: 143,
+    labs: 204,
+    manuals: 39,
+    examQuestions: 370,
+  });
 
   const refreshOvaInfo = async (dir?: string) => {
     try {
@@ -174,30 +180,26 @@ export default function SetupWizardPage() {
       })
       .catch(() => {});
 
+    fetch("/api/progress")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.overall) {
+          setCatalogTotals((prev) => ({
+            lessons: d.overall.totalLessons || prev.lessons,
+            labs: d.overall.totalLabs || prev.labs,
+            manuals: d.overall.totalManuals || prev.manuals,
+            examQuestions: d.overall.totalExamQuestions || prev.examQuestions,
+          }));
+        }
+      })
+      .catch(() => {});
+
     fetch("/api/assistant/config?discover=all")
       .then((r) => r.json())
       .then((d) => applyDiscovery(d))
       .catch(() => {});
 
     refreshOvaInfo();
-    fetch("/api/assistant/config?discover=all")
-      .then((r) => r.json())
-      .then((d) => {
-        if (typeof d.ollamaOnline === "boolean") {
-          setOllamaOnline(d.ollamaOnline);
-          const oList: string[] = Array.isArray(d.ollamaModels) ? d.ollamaModels : [];
-          setOllamaModels(oList);
-          if (d.ollamaOnline && oList.length > 0) {
-            setOllamaModel((prev) => prev || oList[0]);
-          }
-        }
-        if (Array.isArray(d.geminiModels) && d.geminiModels.length > 0) {
-          setGeminiModels(d.geminiModels);
-          setGeminiOnline(!!d.geminiOnline);
-          setGeminiError(d.geminiError || null);
-        }
-      })
-      .catch(() => {});
 
     const unsubOva = window.networkstudioDesktop?.onOvaProgress?.((payload) => {
       setOvaTransport("desktop");
@@ -540,12 +542,12 @@ export default function SetupWizardPage() {
             <div className="rounded-xl border border-slate-800 bg-[#05080f] p-4 space-y-1">
               <div className="text-slate-400">Currículo Cargado</div>
               <div className="font-bold text-emerald-300">
-                43 Lecciones · 120 Labs GNS3 · 26 Manuales
+                {catalogTotals.lessons} Lecciones · {catalogTotals.labs} Labs GNS3 · {catalogTotals.manuals} Manuales
               </div>
             </div>
             <div className="rounded-xl border border-slate-800 bg-[#05080f] p-4 space-y-1">
-              <div className="text-slate-400">Banco de Examen CCNA</div>
-              <div className="font-bold text-white">90 Preguntas Calibradas</div>
+              <div className="text-slate-400">Bancos de Examen</div>
+              <div className="font-bold text-white">{catalogTotals.examQuestions} Preguntas Calibradas</div>
             </div>
           </div>
 
@@ -884,14 +886,14 @@ export default function SetupWizardPage() {
                     </div>
                     <div className="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
                       <div
-                        className={`h-full transition-all duration-300 ${
+                        className={`h-full w-full origin-left transition-transform duration-200 ease-[var(--ease-out)] ${
                           ovaJob.status === "completed"
                             ? "bg-emerald-400"
                             : ovaJob.status === "error"
                               ? "bg-rose-400"
                               : "bg-indigo-400"
                         }`}
-                        style={{ width: `${Math.min(100, Math.max(0, ovaJob.percent))}%` }}
+                        style={{ transform: `scaleX(${Math.min(1, Math.max(0, ovaJob.percent / 100))})` }}
                       />
                     </div>
                     {ovaJob.savedPath && (

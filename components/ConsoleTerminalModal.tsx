@@ -220,7 +220,7 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
       }
       fitRef.current = null;
     };
-  }, [target]);
+  }, [target, viewMode]);
 
   useEffect(() => {
     if (minimized) return;
@@ -318,7 +318,7 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
         }`}
       >
         <div
-          className={`flex flex-col rounded-2xl border border-slate-700/90 bg-[#04070d] shadow-2xl overflow-hidden transition-all duration-200 ${
+          className={`flex flex-col rounded-2xl border border-slate-700/90 bg-[#04070d] shadow-2xl overflow-hidden transition-[opacity,transform] duration-200 ease-[var(--ease-out)] ${
             maximized ? "w-full h-full" : "w-full max-w-5xl h-[86vh] max-h-[860px]"
           }`}
         >
@@ -613,7 +613,7 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
           {/* Embedded VNC / Web Console Frame OR xterm.js Canvas */}
           {viewMode === "webvnc" ? (
             <div className="flex-1 min-h-0 w-full flex flex-col bg-[#03050a] overflow-hidden">
-              {target.webConsoleUrl && target.webConsoleUrl.startsWith("http") ? (
+              {target.webConsoleUrl && /^https?:\/\//i.test(target.webConsoleUrl) ? (
                 <div className="flex-1 min-h-0 flex flex-col">
                   <div className="shrink-0 flex items-center justify-between gap-2 border-b border-slate-800/80 bg-[#08101e] px-4 py-2 text-[11px] font-mono text-slate-300">
                     <span>
@@ -647,6 +647,7 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
                   <iframe
                     src={target.webConsoleUrl}
                     title={`Web Console ${target.deviceName}`}
+                    sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
                     className="flex-1 w-full h-full border-0 bg-black"
                     allow="clipboard-read; clipboard-write"
                   />

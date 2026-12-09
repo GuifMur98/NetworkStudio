@@ -216,8 +216,24 @@ if (fs.existsSync(TRACKS_DIR)) {
         if (!names.has(c.device)) fail(`${f}: check apunta a device inexistente ${c.device}`);
         if (typeof c.points !== "number" || c.points <= 0) fail(`${f}: check con puntos inválidos (${c.points})`);
       }
-      if (!fs.existsSync(path.join(tLabsDir, ld, "guide.md"))) fail(`${td}/${ld}: falta guide.md`);
-      if (!fs.existsSync(path.join(tLabsDir, ld, "solution.md"))) fail(`${td}/${ld}: falta solution.md`);
+      const tGuidePath = path.join(tLabsDir, ld, "guide.md");
+      const tSolPath = path.join(tLabsDir, ld, "solution.md");
+      if (!fs.existsSync(tGuidePath)) fail(`${td}/${ld}: falta guide.md`);
+      else {
+        const tg = fs.readFileSync(tGuidePath, "utf8");
+        for (const sec of ["## Objetivos", "## Topología", "## Direccionamiento", "## Tareas", "## Verificación", "## Preguntas de repaso"]) {
+          if (!tg.includes(sec)) fail(`${td}/${ld}: guide.md sin sección ${sec}`);
+        }
+        if (/\bTODO\b|\bTBD\b/.test(tg) || /Lorem ipsum|\[pendiente\]/i.test(tg)) {
+          fail(`${td}/${ld}: guide.md contiene texto marcador`);
+        }
+      }
+      if (!fs.existsSync(tSolPath)) fail(`${td}/${ld}: falta solution.md`);
+      else {
+        const ts = fs.readFileSync(tSolPath, "utf8");
+        const tsWords = ts.trim().split(/\s+/).filter(Boolean).length;
+        if (tsWords < 45) fail(`${td}/${ld}: solution.md demasiado corto (${tsWords} palabras)`);
+      }
       tLabSlugs.add(lab.slug);
       trackLabsCount++;
     }
@@ -248,7 +264,17 @@ if (fs.existsSync(TRACKS_DIR)) {
               }
             }
           }
-          if (body.trim().length < 250) fail(`${full}: contenido demasiado corto`);
+          const bodyWords = body.trim().split(/\s+/).filter(Boolean).length;
+          if (bodyWords < 700 || body.trim().length < 2500) fail(`${full}: contenido demasiado corto (${bodyWords} palabras)`);
+          if (!/## Errores comunes/.test(body) || !/## Checklist antes de avanzar/.test(body)) {
+            fail(`${full}: falta "## Errores comunes" o "## Checklist antes de avanzar"`);
+          }
+          if (!/\|.*\|/.test(body) || !/```/.test(body)) {
+            fail(`${full}: debe incluir al menos una tabla y un bloque de código`);
+          }
+          if (/\bTODO\b|\bTBD\b/.test(body) || /Lorem ipsum|\[pendiente\]/i.test(body)) {
+            fail(`${full}: contiene texto marcador sin completar`);
+          }
           if (data.lab && !tLabSlugs.has(data.lab)) {
             warnings.push(`${full}: referencia lab "${data.lab}" no encontrada en ${td}`);
           }
@@ -261,13 +287,44 @@ if (fs.existsSync(TRACKS_DIR)) {
 
 // Validar manuales y bancos de examen
 const MANUALS_DIR = path.resolve(process.cwd(), "content/manuals");
+const PUBLIC_DIR = path.resolve(process.cwd(), "public");
 let manualsCount = 0;
 if (fs.existsSync(MANUALS_DIR)) {
   for (const mf of fs.readdirSync(MANUALS_DIR).filter((f) => f.endsWith(".md"))) {
     const full = path.join(MANUALS_DIR, mf);
     const parsed = parseFrontmatter(fs.readFileSync(full, "utf8"));
-    if (!parsed || !parsed.data?.title || parsed.body.trim().length < 150) {
-      fail(`${full}: manual inválido o vacío`);
+    const body = parsed ? parsed.body : "";
+    const mWords = body.trim().split(/\s+/).filter(Boolean).length;
+    const tableCount = (body.match(/^\|[\s:-]+(?:\|[\s:-]+)+\|?$/gm) || []).length;
+    const fenceCount = (body.match(/```/g) || []).length;
+    const imgMatches = [...body.matchAll(/!\[[^\]]+\]\((\/illustrations\/manuals\/[^)\s]+\.svg)\)/g)];
+    let validIllustration = false;
+    for (const m of imgMatches) {
+      const svgFile = path.join(PUBLIC_DIR, m[1].replace(/^\/+/, ""));
+      if (!fs.existsSync(svgFile)) {
+        fail(`${full}: ilustración referenciada no encontrada (${m[1]})`);
+      } else {
+        const svgRaw = fs.readFileSync(svgFile, "utf8");
+        if (!/<svg[\s>]/i.test(svgRaw) || !/<\/svg>/i.test(svgRaw)) {
+          fail(`${full}: ilustración SVG inválida (${m[1]})`);
+        } else {
+          validIllustration = true;
+        }
+      }
+    }
+    if (
+      !parsed ||
+      !parsed.data?.title ||
+      mWords < 1250 ||
+      tableCount < 2 ||
+      fenceCount < 4 ||
+      !validIllustration
+    ) {
+      fail(
+        `${full}: manual incompleto (${mWords} palabras, ${tableCount} tablas, ${Math.floor(fenceCount / 2)} bloques código, ilustración SVG=${validIllustration}; requiere >=1250 palabras, >=2 tablas, >=2 códigos y >=1 SVG)`
+      );
+    } else if (/\bTODO\b|\bTBD\b/.test(body) || /Lorem ipsum|\[pendiente\]/i.test(body)) {
+      fail(`${full}: contiene texto marcador sin completar`);
     } else {
       manualsCount++;
     }

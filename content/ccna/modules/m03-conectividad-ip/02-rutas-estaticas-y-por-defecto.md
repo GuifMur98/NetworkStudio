@@ -49,12 +49,22 @@ Las **rutas estáticas** son entradas introducidas manualmente por el administra
 
 ## Tipos de Rutas Estáticas en Cisco IOS
 
+En Cisco IOS existen distintas formas de declarar una ruta estática según cómo deba resolverse el siguiente salto en la tabla de reenvío (**FIB - Forwarding Information Base**). Elegir la variante adecuada evita sobrecarga de CPU o tormentas ARP en redes Ethernet.
+
+| Tipo de ruta estática | Sintaxis de ejemplo | Uso recomendado | Comportamiento L2/L3 |
+| :--- | :--- | :--- | :--- |
+| **Recursiva** | `ip route 192.168.20.0 255.255.255.0 10.1.1.2` | Topologías con múltiples saltos o next-hop alcanzable por IGP | Requiere doble búsqueda (ruta + interfaz de salida hacia el next-hop) |
+| **Directamente conectada** | `ip route 192.168.20.0 255.255.255.0 Serial0/1/0` | Exclusivamente enlaces **punto a punto** (Serial, HDLC, PPP, túnel GRE) | En Ethernet obliga al router a enviar ARP por cada IP destino (Proxy ARP) |
+| **Completamente especificada** | `ip route 192.168.20.0 255.255.255.0 Gi0/0/0 10.1.1.2` | Enlaces **Ethernet / Multiacceso** compartidos | Elimina la búsqueda recursiva y resuelve ARP únicamente hacia `10.1.1.2` |
+| **Por defecto (Quad-Zero)** | `ip route 0.0.0.0 0.0.0.0 203.0.113.1` | Routers stub hacia un proveedor ISP o núcleo corporativo | Coincide con cualquier destino sin entrada más específica (LPM) |
+| **Flotante (Floating Static)** | `ip route 10.0.0.0 255.0.0.0 198.51.100.2 150` | Enlaces secundarios de respaldo ante caída de ruta primaria | Permanece oculta en la RIB mientras exista una ruta con menor AD |
+
 ```cisco
 ! 1. Ruta Estática Recursiva (especifica la IP del siguiente salto)
 Router(config)# ip route 192.168.20.0 255.255.255.0 10.1.1.2
 
 ! 2. Ruta Directamente Conectada (especifica solo la interfaz de salida)
-! ¡Cuidado! Usar solo en enlaces punto a punto (Serial o GRE)
+! Usar solo en enlaces punto a punto (Serial o GRE), nunca en Ethernet
 Router(config)# ip route 192.168.20.0 255.255.255.0 Serial0/1/0
 
 ! 3. Ruta Completamente Especificada (interfaz local + IP de siguiente salto)
@@ -62,29 +72,41 @@ Router(config)# ip route 192.168.20.0 255.255.255.0 Serial0/1/0
 Router(config)# ip route 192.168.20.0 255.255.255.0 GigabitEthernet0/0/0 10.1.1.2
 ```
 
-### Explicación de la recursión:
-En la opción 1 (recursiva), el router debe hacer una primera consulta para encontrar la ruta hacia `192.168.20.0/24`, la cual le dice que vaya a `10.1.1.2`. Luego, debe hacer una segunda consulta para saber por qué interfaz local alcanza a `10.1.1.2`. Con CEF habilitado, esta doble consulta se resuelve una sola vez al programar la FIB.
+### Explicación de la recursión y CEF:
+En la opción 1 (recursiva), el router debe hacer una primera consulta para encontrar la ruta hacia `192.168.20.0/24`, la cual le indica el siguiente salto `10.1.1.2`. Luego realiza una segunda consulta para determinar por qué interfaz física local alcanza a `10.1.1.2`. Con **Cisco Express Forwarding (CEF)** habilitado, esta doble consulta se precalcula una sola vez al programar la tabla FIB en hardware o memoria rápida, evitando penalizar paquete por paquete. Además, si la interfaz local hacia `10.1.1.2` cae, la ruta recursiva se retira automáticamente de la tabla de enrutamiento porque su siguiente salto deja de ser alcanzable.
 
-## Ruta por Defecto (Gateway of Last Resort)
+## Rutas Estáticas en IPv6 y Ruta por Defecto
 
-La **ruta por defecto** (Quad-Zero en IPv4) coincide con cualquier dirección IP de destino si no existe una entrada más específica en la tabla de rutas. Es fundamental para enviar tráfico hacia Internet.
+La **ruta por defecto** (`0.0.0.0/0` en IPv4 y `::/0` en IPv6) actúa como **Gateway of Last Resort**: coincide con cualquier dirección de destino cuando no existe un prefijo más específico en la tabla de enrutamiento por regla de **Longest Prefix Match (LPM)**.
+
+En IPv6 existen una particularidad crítica respecto a las direcciones **Link-Local (`fe80::/10`)**: como el mismo prefijo `fe80::/10` existe simultáneamente en todas las interfaces del router, una ruta estática IPv6 que apunte a la dirección Link-Local del vecino **debe ser obligatoriamente completamente especificada** (indicando tanto la interfaz local de salida como la dirección Link-Local del siguiente salto).
 
 ```cisco
-! IPv4: 0.0.0.0 con máscara 0.0.0.0
+! IPv4: Ruta por defecto 0.0.0.0 con máscara 0.0.0.0
 Router(config)# ip route 0.0.0.0 0.0.0.0 203.0.113.1
 
-! IPv6: Prefijo ::/0
+! IPv6: Habilitar enrutamiento unicast y definir ruta por defecto ::/0
 Router(config)# ipv6 unicast-routing
 Router(config)# ipv6 route ::/0 2001:db8:acad:1::1
+
+! IPv6: Ruta completamente especificada usando Link-Local como next-hop
+Router(config)# ipv6 route 2001:db8:acad:20::/64 GigabitEthernet0/0/0 fe80::2
 ```
 
-Verificación en la tabla:
+Verificación en la tabla IPv4 e IPv6:
 ```text
-Router# show ip route
+Router# show ip route static
 Gateway of last resort is 203.0.113.1 to network 0.0.0.0
 S*    0.0.0.0/0 [1/0] via 203.0.113.1
+S     192.168.20.0/24 [1/0] via 10.1.1.2, GigabitEthernet0/0/0
+
+Router# show ipv6 route static
+S   ::/0 [1/0]
+     via 2001:DB8:ACAD:1::1
+S   2001:DB8:ACAD:20::/64 [1/0]
+     via FE80::2, GigabitEthernet0/0/0
 ```
-El asterisco (`*`) indica que la ruta es candidata a ser el Gateway de Último Recurso.
+El asterisco (`*`) junto a la `S` indica que la ruta es candidata a ser el Gateway de Último Recurso, y el bloque `[1/0]` muestra la **Distancia Administrativa (1)** y la **métrica (0)**.
 
 ## Rutas Estáticas Flotantes (Floating Static Routes)
 

@@ -24,3 +24,11 @@
 Ejecuta **Evaluar Laboratorio** tras aplicar la configuración; el evaluador automático verificará:
 - **SW-NAC**: `show running-config | include dot1x` *(50 pts)*
 - **SW-NAC**: `show running-config interface GigabitEthernet0/1` *(50 pts)*
+
+## Preguntas de repaso
+1. **¿Qué hace `authentication order dot1x mab` en una interfaz de acceso?**
+   - Intenta primero la autenticación 802.1X vía EAPOL; si el dispositivo no responde (ej. impresora o teléfono IP sin suplicante), pasa automáticamente a MAC Authentication Bypass (MAB).
+2. **¿Por qué se requiere `dot1x system-auth-control` a nivel global antes de configurar puertos?**
+   - Habilita el motor de control de acceso basado en puertos IEEE 802.1X en todo el switch; sin él, las interfaces ignoran las tramas EAPOL.
+3. **¿Qué diferencia existe entre `authentication port-control auto` y `force-authorized`?**
+   - En `auto`, el puerto permanece bloqueado (solo permite EAPOL/CDP/STP) hasta autenticar al cliente; en `force-authorized`, el tráfico pasa sin autenticación.

@@ -45,41 +45,73 @@ quiz:
 
 ## Para qué sirve este tema
 
-Spanning Tree clásico (802.1D) tardaba entre 30 y 50 segundos en converger tras un cambio de enlace. **Rapid PVST+ (IEEE 802.1w por VLAN)** logra convergencia subsegundo mediante negociación síncrona *Proposal/Agreement*, mientras que **PortFast**, **BPDU Guard** y **Root Guard** protegen el perímetro de acceso.
+En topologías Ethernet con enlaces redundantes, un solo bucle de Capa 2 provoca tormentas de broadcast que saturan la CPU de los switches y tumban toda la LAN en segundos. Spanning Tree clásico (**IEEE 802.1D**) evitaba esos bucles, pero requería entre **30 y 50 segundos** de espera por temporizadores cada vez que cambiaba un enlace. **Rapid PVST+ (IEEE 802.1w por VLAN)** logra una convergencia inferior a un segundo mediante negociación activa *Proposal/Agreement*, mientras que **PortFast**, **BPDU Guard** y **Root Guard** blindan el borde de acceso y la jerarquía del núcleo.
 
-## 1. Comparativa 802.1D vs Rapid PVST+ (802.1w)
+## Comparativa: STP clásico (802.1D) frente a Rapid PVST+ (802.1w)
 
-| Característica | 802.1D Clásico (PVST+) | 802.1w (Rapid PVST+) |
+| Característica | PVST+ clásico (IEEE 802.1D) | Rapid PVST+ (IEEE 802.1w) |
 | :--- | :--- | :--- |
-| **Estados de Puerto** | Disabled, Blocking, Listening, Learning, Forwarding | **Discarding**, **Learning**, **Forwarding** |
-| **Roles de Puerto** | Root, Designated, Non-Designated | **Root**, **Designated**, **Alternate**, **Backup** |
-| **Convergencia** | Basada en timers (30–50s) | Negociación activa en enlaces P2P (**< 1s**) |
-| **Generación BPDUs** | Solo el Root Bridge origina BPDUs | Todos los switches envían BPDUs cada 2s |
+| **Estados de puerto** | `Disabled`, `Blocking`, `Listening`, `Learning`, `Forwarding` | **`Discarding`**, **`Learning`**, **`Forwarding`** |
+| **Roles de puerto** | `Root`, `Designated`, `Non-Designated` | **`Root`**, **`Designated`**, **`Alternate`**, **`Backup`** |
+| **Mecanismo de convergencia** | Pasivo basado en temporizadores (`Forward Delay` 15s + `Max Age` 20s) | Negociación síncrona punto a punto (`Proposal / Agreement` < 1s) |
+| **Generación de BPDUs** | Solo el Root Bridge origina BPDUs; los demás las reenvían | Cada switch envía sus propias BPDUs cada **2 segundos** (3 pérdidas = 6s) |
 
-## 2. PortFast y BPDU Guard (Puertos de Acceso)
+Rapid PVST+ simplifica los tres estados sin tráfico (`Disabled`, `Blocking` y `Listening`) en un único estado **`Discarding`** y define dos roles de respaldo inmediatos:
 
-Un puerto conectado a una estación de trabajo o impresora (**Edge Port**) no puede formar bucles con otros switches. **PortFast** omite los estados Discarding y Learning pasando directamente a **Forwarding**. Sin embargo, si alguien conecta un mini-switch por accidente en esa roseta, **BPDU Guard** deshabilita el puerto (`err-disabled`) al instante para impedir bucles L2:
+- **Alternate Port**: Recibe BPDUs mejores procedentes de **otro switch vecino** y actúa como ruta de respaldo lista para reemplazar inmediatamente al **Root Port** si este cae.
+- **Backup Port**: Recibe BPDUs mejores originadas por **otro puerto del propio switch** en un mismo segmento compartido (por ejemplo, detrás de un hub heredado); su uso en redes modernas conmutadas es residual.
 
-```cisco
-Switch(config)# spanning-tree mode rapid-pvst
-Switch(config)# interface range GigabitEthernet0/2 - 12
- Switch(config-if-range)# switchport mode access
- Switch(config-if-range)# spanning-tree portfast
- Switch(config-if-range)# spanning-tree bpduguard enable
+Además, RSTP clasifica automáticamente el tipo de enlace: **Point-to-Point** (puertos Full-Duplex hacia otro switch, aptos para convergencia rápida), **Shared** (Half-Duplex) y **Edge Port** (puertos con PortFast hacia hosts finales).
+
+## PortFast y BPDU Guard en puertos de acceso
+
+Cuando un usuario conecta un portátil o un servidor a un puerto de acceso normal, esperar 30 segundos en `Listening/Learning` retrasa DHCP y puede hacer que el sistema operativo aborte el arranque PXE o el acceso de red. **PortFast** declara ese puerto como **Edge Port** para que pase de `Discarding` a **`Forwarding` de forma instantánea**.
+
+Sin embargo, dejar PortFast habilitado sin protección entraña un riesgo severo: si un usuario conecta un mini-switch de escritorio con dos cables a la pared, podría formarse un bucle antes de detectar BPDUs. **BPDU Guard** soluciona este problema vigilando el puerto Edge: en el instante en que recibe cualquier trama **BPDU**, coloca el puerto en estado **`err-disabled`** (apagado lógico por seguridad), deteniendo el bucle de inmediato.
+
+```text
+! Activar Rapid PVST+ globalmente y definir este switch como Root Bridge principal
+SW1(config)# spanning-tree mode rapid-pvst
+SW1(config)# spanning-tree vlan 10,20 root primary
+
+! Endurecer puertos de acceso hacia PCs o impresoras
+SW1(config)# interface range GigabitEthernet0/2 - 12
+SW1(config-if-range)# switchport mode access
+SW1(config-if-range)# switchport access vlan 10
+SW1(config-if-range)# spanning-tree portfast
+SW1(config-if-range)# spanning-tree bpduguard enable
 ```
 
-## 3. Root Guard (Protección de Núcleo)
+También es posible aplicar ambas características globalmente en todos los puertos configurados en modo acceso mediante `spanning-tree portfast default` y `spanning-tree portfast bpduguard default`. Para recuperar un puerto bloqueado en `err-disabled` tras retirar el switch intruso, ejecuta `shutdown` seguido de `no shutdown` (o configura `errdisable recovery cause bpduguard`).
 
-En enlaces troncales hacia edificios secundarios o equipos no administrados por tu equipo central, **Root Guard** bloquea temporalmente (`root-inconsistent`) el puerto si el vecino intenta usurpar el rol de Root Bridge enviando BPDUs con prioridad inferior:
+## Root Guard y verificación de topología
 
-```cisco
-Switch(config-if)# spanning-tree guard root
+Mientras BPDU Guard protege puertos de acceso hacia hosts, **Root Guard** protege enlaces troncales hacia edificios secundarios, armarios remotos o switches de laboratorio que no deberían convertirse jamás en el **Root Bridge** de la red. Si un switch aguas abajo anuncia un Bridge ID inferior (prioridad más baja que el núcleo actual), el puerto protegido pasa a estado **`root-inconsistent`** (descarta tráfico de datos pero sigue escuchando BPDUs) y se recupera automáticamente en cuanto cesan las BPDUs superiores.
+
+```text
+! Enlace troncal del switch de núcleo hacia un switch de acceso remoto
+SW-Core(config)# interface GigabitEthernet0/1
+SW-Core(config-if)# spanning-tree guard root
+
+! Comandos esenciales de verificación y diagnóstico STP
+SW1# show spanning-tree summary
+SW1# show spanning-tree vlan 10
+SW1# show interfaces status err-disabled
 ```
 
-## 4. Comandos de Verificación
+En `show spanning-tree vlan 10`, revisa que el campo `Spanning tree enabled protocol` muestre **`rstp`** (indicador de Rapid PVST+ en IOS), confirma la prioridad y MAC del `Root ID`, y verifica los roles `Root`, `Desg` o `Altn` en cada interfaz.
 
-```cisco
-Switch# show spanning-tree summary
-Switch# show spanning-tree vlan 10
-Switch# show interfaces status err-disabled
-```
+## Errores comunes
+
+- **Habilitar `spanning-tree portfast` en un enlace entre switches sin querer**: Puede crear bucles temporales de Capa 2 antes de que lleguen las BPDUs; recuerda combinarlo siempre con `bpduguard enable` en acceso y no usarlo en troncales entre switches (salvo enlaces dedicados hacia servidores con virtualización sin STP).
+- **Confundir BPDU Guard con Root Guard**: BPDU Guard apaga el puerto (`err-disabled`) al recibir *cualquier* BPDU y exige intervención o temporizador de recuperación; Root Guard solo bloquea (`root-inconsistent`) si la BPDU entrante es *superior* y se autorrecupera.
+- **Olvidar configurar el modo `rapid-pvst` en todos los switches**: Si un switch permanece en `pvst` clásico, el enlace compartido entre ambos retrocede a los temporizadores lentos de 802.1D.
+- **No revisar `show interfaces status err-disabled`**: Tras una caída inexplicable en un puerto de usuario, verificar el motivo de `err-disabled` revela en segundos si actuó `bpduguard` o `psecure-violation`.
+
+## Checklist antes de avanzar
+
+- [ ] Diferencio los estados (`Discarding`, `Learning`, `Forwarding`) y roles (`Root`, `Designated`, `Alternate`, `Backup`) de 802.1w.
+- [ ] Explico cómo acelera la convergencia el mecanismo *Proposal/Agreement* en enlaces punto a punto.
+- [ ] Configuro `spanning-tree mode rapid-pvst` y prioridades de Root Bridge (`root primary` / `priority`).
+- [ ] Implemento `portfast` + `bpduguard` en puertos de acceso y `guard root` en troncales hacia bordes.
+- [ ] Diagnostico puertos en `err-disabled` o `root-inconsistent` con `show spanning-tree`.

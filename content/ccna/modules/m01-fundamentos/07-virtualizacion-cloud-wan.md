@@ -42,93 +42,95 @@ quiz:
     explain: "El autoservicio, el acceso amplio, la agrupación de recursos, la elasticidad y el servicio medido son características NIST."
 ---
 
-## Virtualización
+## Para qué sirve este tema
 
-Un **hipervisor** abstrae CPU, memoria, disco y red para ejecutar varias **máquinas virtuales (VM)**
-sobre un host físico. Cada VM tiene hardware virtual y un sistema operativo invitado independiente.
+Las infraestructuras actuales combinan virtualización de servidores, servicios en la nube y redes **WAN** heterogéneas. Un ingeniero CCNA debe diferenciar hipervisores, máquinas virtuales y contenedores, clasificar las responsabilidades de **IaaS**, **PaaS** y **SaaS**, y comparar opciones WAN como **MPLS**, **Metro Ethernet** y **VPN sobre Internet**, integrando además alimentación **PoE** en switches de acceso.
 
-- **Tipo 1 (bare-metal)**: se ejecuta directamente sobre el hardware. Ejemplos: VMware ESXi, KVM,
-  Microsoft Hyper-V. Menor overhead, usado en servidores y cloud.
-- **Tipo 2 (hosted)**: se instala sobre un SO anfitrión. Ejemplos: VirtualBox, VMware Workstation.
-  Cómodo para laboratorios y escritorios.
+## Virtualización: hipervisores, VMs y contenedores
 
-Componentes habituales:
+Un **hipervisor** abstrae CPU, memoria, disco y red para ejecutar múltiples **máquinas virtuales (VM)** independientes sobre un único servidor físico:
 
-- **vCPU, vRAM, vDisk**: recursos virtuales asignados a la VM.
-- **vSwitch**: switch virtual que conecta vNICs entre sí y con la red física.
-- **vNIC**: NIC virtual con su propia MAC.
-- **Snapshots**: captura del estado del disco para revertir cambios.
-- **Migración en vivo**: mover una VM entre hosts sin apagarla (vMotion, live migration).
+- **Hipervisor Tipo 1 (bare-metal)**: Se instala directamente sobre el hardware sin sistema operativo anfitrión (**VMware ESXi**, **KVM**, **Hyper-V**). Ofrece menor latencia y alto rendimiento en centros de datos.
+- **Hipervisor Tipo 2 (hosted)**: Se ejecuta como aplicación sobre Windows, Linux o macOS (**VirtualBox**, **VMware Workstation**). Resulta ideal para laboratorios locales.
 
-Los **contenedores** comparten el kernel del host y aíslan procesos. Son más livianos y arrancan más
-rápido que una VM, pero no ejecutan un kernel distinto. Docker es el ejemplo más común.
+Cada VM dispone de **vNICs** conectadas a un **vSwitch** (switch virtual) que enlaza con las tarjetas físicas del servidor mediante troncales 802.1Q, soportando **snapshots** y **migración en vivo** sin corte de servicio. En cambio, los **contenedores** (**Docker**) comparten el **kernel del host** y aíslan procesos y dependencias, logrando arranques en milisegundos y consumos muy inferiores.
 
-| Criterio | VM | Contenedor |
-|---|---|---|
-| Kernel | Propio | Compartido con el host |
-| Peso | GB | MB |
-| Arranque | Segundos/minutos | Milisegundos/segundos |
-| Aislamiento | Fuerte, hardware virtual | A nivel de proceso |
-| Caso de uso | SO distintos, labs | Microservicios, apps |
+| Criterio | Máquina Virtual (VM) | Contenedor |
+| :--- | :--- | :--- |
+| Kernel del SO | Propio en cada VM | Compartido con el host |
+| Tamaño habitual | Varios GB | Decenas de MB |
+| Arranque | Segundos a minutos | Milisegundos a segundos |
+| Aislamiento | Hardware virtualizado | Aislamiento de procesos |
+| Caso de uso | Sistemas operativos heterogéneos | Microservicios y CI/CD |
 
-## Cloud computing
+## Modelos de servicio y despliegue Cloud
 
-El modelo NIST define cinco características: **autoservicio bajo demanda**, **acceso amplio por
-red**, **agrupación de recursos**, **elasticidad rápida** y **servicio medido**. No todo lo que está
-virtualizado es cloud: falta el autoservicio y la elasticidad.
+El estándar **NIST** define la nube mediante cinco características: **autoservicio bajo demanda**, **acceso amplio por red**, **agrupación de recursos**, **elasticidad rápida** y **servicio medido**.
 
-Modelos de servicio:
+| Modelo | El cliente gestiona | El proveedor gestiona | Ejemplos |
+| :--- | :--- | :--- | :--- |
+| **IaaS** | SO, middleware, apps y datos | Virtualización, servidores, red, storage | AWS EC2, Azure VMs |
+| **PaaS** | Código de aplicación y datos | SO, runtime, middleware y escalado | App Service, Heroku |
+| **SaaS** | Configuración de usuarios y datos | Toda la pila completa | Microsoft 365, Webex |
 
-| Modelo | El cliente gestiona | El proveedor gestiona | Ejemplo |
-|---|---|---|---|
-| IaaS | SO, middleware, apps, datos | Virtualización, servidores, red, storage | VM en AWS EC2 |
-| PaaS | Apps y datos | SO, runtime, middleware | App Service, Heroku |
-| SaaS | Solo configuración y datos | Toda la pila | Microsoft 365, Webex |
+Los modelos de despliegue comprenden nube **pública** (multicliente), **privada** (dedicada), **híbrida** (integración entre ambas) y **comunitaria** (organizaciones con intereses compartidos). La conectividad empresarial hacia cloud utiliza túneles **IPsec VPN** sobre Internet o enlaces dedicados privados (**Direct Connect**, **ExpressRoute**).
 
-Modelos de despliegue: **privado** (un cliente), **público** (multicliente), **híbrido** (mezcla con
-orquestación) y **comunitario** (varias organizaciones con intereses comunes).
+## Arquitecturas WAN y PoE en el acceso
 
-La conectividad hacia cloud puede ser por Internet con VPN, por un **private WAN** contratado al
-proveedor, o por interconexión dedicada (Direct Connect, ExpressRoute).
+Para interconectar sedes geográficas se evalúan coste, latencia y acuerdos **SLA**:
 
-## Arquitecturas WAN
-
-- **Leased line**: circuito dedicado punto a punto. Latencia predecible, costo alto.
-- **Metro Ethernet**: el proveedor entrega Ethernet en la ciudad o región; velocidades desde 10 Mbps
-  hasta 10 Gbps o más.
-- **MPLS**: el proveedor conmuta por etiquetas. Soporta L3VPN con VRFs, QoS y SLA. El cliente ve una
-  red IP privada entre sedes; no ve la nube MPLS.
-- **Internet VPN**: IPsec sitio a sitio o DMVPN sobre Internet. Barato y flexible, sin SLA de extremo
-  a extremo.
-- **Broadband**: fibra, cable, DSL o 5G para sucursales pequeñas; se combina con VPN.
+- **Leased line**: Circuito punto a punto exclusivo de latencia predecible y costo elevado.
+- **Metro Ethernet**: Entrega Ethernet metropolitana desde decenas de Mbps hasta 100 Gbps.
+- **MPLS (Multiprotocol Label Switching)**: Conmuta por etiquetas y aísla clientes en **L3VPN** con **VRFs**, garantizando **QoS** y **SLA**.
+- **VPN sobre Internet y Broadband**: Fibra, cable o 5G cifrados con IPsec sitio a sitio; bajo coste sin SLA extremo a extremo.
 
 ```text
-Sede A --- CE --- PE === MPLS === PE --- CE --- Sede B
-                 (nube del proveedor, etiquetas y VRFs)
+Sede A --- [CE] --- [PE] === Nube MPLS (Routers P, etiquetas y VRFs) === [PE] --- [CE] --- Sede B
 ```
 
-En MPLS, **CE** es el router del cliente, **PE** el router del proveedor y **P** un router interno
-del proveedor.
+En MPLS, **CE** (*Customer Edge*) es el router del cliente, **PE** (*Provider Edge*) separa VRFs en el borde del operador y **P** (*Provider*) conmuta etiquetas en el núcleo. En el campus, los switches de acceso entregan **PoE** por UTP (**802.3af** 15.4 W, **802.3at** 30 W y **802.3bt** 60/90 W):
 
-## Diseño de campus y PoE
+```text
+SW-Acceso# show power inline
+Available:370.0(w)  Used:46.4(w)  Remaining:323.6(w)
+Interface Admin  Oper       Power   Device              Class Max
+--------- ------ ---------- ------- ------------------- ----- ----
+Gi0/1     auto   on         15.4    AIR-AP2802I         4     30.0
+Gi0/2     auto   on         31.0    C9120AXI-B          5     60.0
+```
 
-Las arquitecturas de campus ya vistas (dos niveles, tres niveles, spine-leaf) se eligen por tamaño,
-presupuesto y requisitos de redundancia. En el acceso, **PoE** alimenta APs, cámaras y teléfonos:
-802.3af hasta 15.4 W, 802.3at hasta 30 W y 802.3bt hasta 60/90 W. Verifica el presupuesto de energía
-del switch antes de conectar muchos dispositivos.
+## NFV, Overlays VXLAN en Data Center y Presupuesto PoE en Campus
+
+La virtualización moderna se extiende también a los propios dispositivos de red mediante **NFV (*Network Functions Virtualization*)**: routers virtuales (**CSR1000v / Catalyst 8000v**), firewalls (**ASAv / FortiGate-VM**) y controladores WLC virtuales ejecutan funciones L3–L7 como VMs o contenedores sobre servidores x86 estándar en lugar de requerir hardware dedicado por función.
+
+En centros de datos multi-inquilino y campus **SD-Access**, los switches crean **redes Overlay sobre VXLAN** (*Virtual Extensible LAN*, RFC 7348): encapsulan tramas Ethernet L2 dentro de datagramas UDP (**puerto 4789**) con un identificador de segmento de **24 bits (VNI)** —ampliando el límite de `4,094` VLANs de 802.1Q hasta **16 millones de segmentos aislados**— entre puntos de terminación **VTEP** sobre un núcleo IP Underlay estándar.
+
+### Comparativa Práctica: Conectividad WAN Tradicional vs SD-WAN Híbrida
+- **MPLS Privado:** Garantiza baja latencia, jitter acotado y QoS extremo a extremo mediante SLA contractual, pero resulta costoso por Mbps y lento de aprovisionar.
+- **SD-WAN Empresarial:** Combina múltiples transportes activos (MPLS + Fibra Internet + 5G/LTE) midiendo continuamente pérdida y latencia mediante sondas; mantiene túneles IPsec automáticos y conmuta aplicaciones críticas (VoIP/ERP) por el mejor enlace disponible en tiempo real.
+
+### Control y Diagnóstico PoE en Puertos de Acceso Cisco IOS
+En switches PoE, el puerto negocia potencia con el dispositivo alimentado (**PD**) mediante resistencia física IEEE o mensajes **CDP / LLDP-MED** (sin requerir configurar nada manualmente gracias al modo `auto`). Si necesitas reservar potencia fija o desactivar PoE en puertos hacia impresoras/servidores con fuente propia:
+
+```cisco
+SW-Acceso(config)# interface GigabitEthernet0/1
+SW-Acceso(config-if)# power inline auto            ! Negociación IEEE/CDP dinámica (defecto)
+SW-Acceso(config)# interface GigabitEthernet0/10
+SW-Acceso(config-if)# power inline never          ! Deshabilita entrega eléctrica PoE en el puerto
+```
 
 ## Errores comunes
 
-- Llamar “cloud” a cualquier VM local sin autoservicio ni elasticidad.
-- Confundir PaaS con IaaS: en PaaS no administras el sistema operativo.
-- Creer que un contenedor tiene su propio kernel.
-- Asumir que una VPN sobre Internet garantiza el mismo SLA que MPLS.
-- Ignorar el presupuesto PoE y sobrecargar el switch.
+- **Llamar cloud a cualquier VM local**: Sin autoservicio, elasticidad rápida y medición no cumple el modelo NIST.
+- **Confundir IaaS con PaaS**: En PaaS el cliente no administra ni parchea el sistema operativo.
+- **Creer que un contenedor tiene su propio kernel**: Comparte el kernel del sistema operativo anfitrión.
+- **Esperar SLA garantizado en VPN sobre Internet**: El cifrado IPsec protege los datos pero no controla la congestión pública.
+- **Ignorar el presupuesto PoE del switch**: Conectar demasiados APs o cámaras provoca apagados por falta de potencia.
 
 ## Checklist antes de avanzar
 
-- [ ] Distingo hipervisor tipo 1 y tipo 2.
-- [ ] Comparo VM y contenedor por kernel, peso y aislamiento.
-- [ ] Clasifico IaaS, PaaS y SaaS con ejemplos.
-- [ ] Nombro las cinco características NIST.
-- [ ] Comparo MPLS, Metro Ethernet e Internet VPN.
+- [ ] Distingo hipervisores Tipo 1 (bare-metal) y Tipo 2 (hosted), además de vSwitch y vNIC.
+- [ ] Comparo VMs y contenedores por kernel, tamaño, arranque y aislamiento.
+- [ ] Clasifico IaaS, PaaS y SaaS junto a las cinco características NIST.
+- [ ] Explico CE, PE y P en MPLS y lo comparo con Metro Ethernet e Internet VPN.
+- [ ] Verifico consumo y presupuesto PoE (`802.3af/at/bt`) con `show power inline`.

@@ -42,26 +42,74 @@ quiz:
     answer: 0
     explain: "Cada contenedor Podman corre como proceso hijo directo del usuario o systemd unit, reduciendo la superficie de ataque."
 ---
-## Contenedores OCI Seguros en Producción: Podman Rootless
-En plataformas Red Hat / Rocky / Ubuntu modernas, **Podman** reemplaza la necesidad de un demonio privilegiado corriendo como `root`. Un usuario estándar sin `sudo` puede operar servicios web en producción aislados con namespaces de usuario.
+## Para qué sirve este tema
 
-## Despliegue Paso a Paso de Servicio Contenerizado Persistente
+En plataformas Enterprise Linux modernas (RHEL 9, Rocky Linux 9, AlmaLinux 9 y Ubuntu 24.04), los contenedores OCI se despliegan con **Podman** sin necesidad de un demonio privilegiado corriendo como `root`. Un usuario estándar puede operar microservicios productivos aislados mediante *user namespaces*, con volúmenes persistentes etiquetados por SELinux y gestionados directamente por **`systemd --user`** para sobrevivir a reinicios completos. Además, dominar la integración de contenedores junto con redes, LVM, usuarios y SELinux constituye el cierre estratégico del examen **RHCSA EX200**.
+
+## 1. Podman Rootless, Registros OCI y Volúmenes Persistentes
+
+Antes de ejecutar una imagen desde un registro privado o público (`registry.redhat.io`, `quay.io`, `docker.io`), autentícate si es necesario con `podman login`, descarga la imagen con `podman pull` o construye una personalizada con `podman build -t miapp:1.0 .` a partir de un `Containerfile`.
+
+Cuando ejecutes el contenedor en modo **rootless** (iniciando sesión real del usuario vía SSH o `machinectl shell usuario@`, **nunca** mediante `su - usuario` porque `su` no inicializa correctamente la sesión `DBUS_SESSION_BUS_ADDRESS` ni `XDG_RUNTIME_DIR` para `systemd --user`), respeta dos reglas críticas:
+
+1. **Puertos no privilegiados:** El kernel impide a usuarios sin `root` enlazar puertos `< 1024`; mapea un puerto alto en el host (por ejemplo `-p 8080:80`) y abre `8080/tcp` en `firewalld`.
+2. **Etiquetado SELinux de volúmenes:** Añade **`:Z`** al final del montaje `-v /ruta/host:/ruta/contenedor:Z` para reetiquetar el directorio con el contexto MCS privado del contenedor (`container_file_t`), o `:z` si varios contenedores comparten ese volumen.
+
+## 2. Persistencia con `systemd --user`, Quadlet y `loginctl enable-linger`
+
+Por defecto, en cuanto un usuario cierra su última sesión SSH, `systemd` detiene su instancia `--user` y todos sus contenedores rootless se apagan. Para que un contenedor arranque automáticamente al encender el servidor sin que nadie haya iniciado sesión, debes activar **`loginctl enable-linger <usuario>`** (como `root`).
+
+| Enfoque de integración | Cómo se genera | Ventajas principales | Estado en RHEL 9 / RHCSA |
+| :--- | :--- | :--- | :--- |
+| **`podman generate systemd`** | `podman generate systemd --new --files --name web` | Genera archivos `.service` listos para copiar en `~/.config/systemd/user/` | Clásico y ampliamente evaluado en guías EX200 |
+| **Quadlet (`.container`)** | Archivo declarativo en `~/.config/containers/systemd/web.container` | Más limpio, mantenible y traducido automáticamente por un generador systemd | Estándar moderno recomendado en Podman >= 4.4 / RHEL 9.2+ |
+
+A continuación se muestra el flujo completo y comprobado para desplegar un contenedor web rootless persistente con `podman generate systemd` y `enable-linger`:
+
 ```bash
-# Como usuario estándar (ej. 'svc_web'), nunca como root:
+# 1. Como root, habilitar lingering para el usuario de servicio 'svc_web'
+sudo loginctl enable-linger svc_web
+loginctl show-user svc_web | grep Linger
+
+# 2. Entrar como 'svc_web' con sesión systemd completa (SSH o machinectl)
 mkdir -p ~/.config/systemd/user ~/site_data
 echo "RHCSA Podman OK" > ~/site_data/index.html
 
-podman run -d --name web-prod -p 8080:80 -v ~/site_data:/usr/share/nginx/html:Z docker.io/library/nginx:alpine
+# 3. Lanzar contenedor y generar unidad systemd con --new
+podman run -d --name web-prod -p 8080:80 \
+  -v ~/site_data:/usr/share/nginx/html:Z \
+  docker.io/library/nginx:alpine
+
 podman generate systemd --new --files --name web-prod
 mv container-web-prod.service ~/.config/systemd/user/
+
+# 4. Detener el contenedor manual y ceder control completo a systemd --user
+podman stop web-prod && podman rm web-prod
 systemctl --user daemon-reload
 systemctl --user enable --now container-web-prod.service
-
-# Habilitar persistencia tras reboot (como root o con sudo):
-sudo loginctl enable-linger svc_web
+systemctl --user status container-web-prod.service --no-pager
 ```
 
-## Checklist Final Estilo RHCSA EX200
-Antes de entregar un examen o servidor real:
-1. Reinicia el equipo completo (`reboot`) y verifica `mount -a`, `swapon --show`, `getenforce`, `ss -tulpn` y `curl http://localhost:8080`.
-2. Comprueba que todo usuario/grupo creado tenga el UID/GID y pertenencia (`id usuario`) solicitada.
+## 3. Estrategia de Simulacro Integral RHCSA EX200
+
+En un examen real o simulacro integrador de 3 horas, el criterio definitivo de aprobación es que **todo funcione automáticamente después de un reinicio limpio (`reboot`)**. Ordena tu trabajo para evitar bloqueos en cascada:
+
+1. **Acceso y Red:** Si no tienes clave `root`, aplica primero `rd.break` + `/.autorelabel`. Luego valida `nmcli con show`, hostname (`hostnamectl`) y repositorios (`dnf repolist`).
+2. **Almacenamiento:** Crea particiones, LVM, Swap y edita `/etc/fstab` con `UUID=`, ejecutando siempre `systemctl daemon-reload && mount -a` y `swapon -a`.
+3. **Usuarios, Permisos y SELinux:** Crea usuarios/grupos con sus UIDs/GIDs exactos, directorios `2770` con ACLs, servicios web con `semanage fcontext`/`port` y booleanos `setsebool -P`.
+4. **Servicios, Cron y Podman:** Configura unidades `systemd`, `crontab`, AutoFS y contenedores rootless con `enable-linger`.
+5. **Validación Post-Reboot:** Reinicia el servidor al menos 15 minutos antes del cierre y comprueba `getenforce`, `lsblk -f`, `mount -a`, `swapon --show`, `ss -tulnp`, `curl http://localhost:8080` y `id <usuario>`.
+
+## Errores comunes
+
+- Usar `su - svc_web` en lugar de SSH o `machinectl shell svc_web@` y recibir el error *Failed to connect to bus: No medium found* al ejecutar `systemctl --user`.
+- Olvidar `sudo loginctl enable-linger svc_web`: el servicio funciona mientras estás conectado, pero desaparece tras reiniciar el servidor.
+- Generar la unidad con `podman generate systemd` sin `--new` o sin eliminar el contenedor manual previo antes de activar el servicio `systemd --user`.
+- Confiar en que las configuraciones funcionan sin ejecutar una prueba real de `reboot` al finalizar el simulacro.
+
+## Checklist antes de avanzar
+
+- [ ] Despliego contenedores Podman rootless con puertos `>=1024` y volúmenes `:Z` compatibles con SELinux Enforcing.
+- [ ] Conozco tanto `podman generate systemd --new --files` como el modelo declarativo Quadlet (`.container`).
+- [ ] Habilito `loginctl enable-linger` y gestiono servicios con `systemctl --user enable --now`.
+- [ ] Verifico toda la infraestructura (red, `fstab`, swap, SELinux, firewall y contenedores) tras un `reboot` completo.
