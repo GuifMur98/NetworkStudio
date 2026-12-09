@@ -46,7 +46,7 @@ Todo el contenido reside en disco dentro de `content/` y se valida automáticame
 
 - **Framework Web:** Next.js `15.5.29` (App Router, SSR/Dinámico + `output: "standalone"`), React `19.1.0`, TypeScript `5.7.2`
 - **Aplicación Desktop Windows:** Electron `35.7.5` (`desktop/main.js`, `desktop/preload.js`, `electron-builder` NSIS + Portable) con Node runtime embebido, gestor de descargas `.ova` (`will-download`) y actualizaciones vía `electron-updater`
-- **Estilos e UI:** Tailwind CSS `3.4.17`, `lucide-react`, `react-markdown`, `remark-gfm`, `rehype-highlight`, fuentes auto-alojadas (`next/font/local` en `app/fonts/`) para compilación 100% offline
+- **Estilos e UI:** Tailwind CSS `3.4.17`, `lucide-react`, `react-markdown`, `remark-gfm`, `rehype-highlight`, fuentes auto-alojadas (`next/font/local` en `app/fonts/`), `39` diagramas técnicos SVG con lightbox ampliable (`public/illustrations/manuals/`) y sistema de movimiento/accesibilidad estilo **Sonner / Emil Kowalski** (`@starting-style`, curvas `--ease-out`/`--ease-drawer`, barras `scaleX` GPU, `prefers-reduced-motion` y cierre por teclado `Escape`).
 - **Terminal en Navegador:** `@xterm/xterm` (`6.0.0`) + `@xterm/addon-fit` conectado vía Server-Sent Events (SSE) / sockets Telnet TCP en Node.js (`net.Socket`)
 - **Análisis de Red:** Decodificador PCAP binario en TypeScript puro (`lib/pcap-parser.ts`) conectado al stream `/pcap` de GNS3 (`app/api/gns3/capture/route.ts`)
 - **Persistencia:** SQLite local mediante `better-sqlite3` (`data/networkstudio.db` en modo web o `%APPDATA%\NetworkStudio\data\networkstudio.db` en Desktop `.exe`)
@@ -249,10 +249,13 @@ D:\NetworkStudio\
 │   ├── pcap-parser.ts                   # Decodificador binario PCAP en TypeScript
 │   ├── subnet-utils.ts                  # Calculadoras IPv4/VLSM/CIDR/IPv6 EUI-64 y quizzes
 │   ├── security.ts                      # Validación de slugs, URLs HTTP, colores SVG y rutas OVA
+│   ├── sse-client.ts                    # Cliente lector de streams SSE progresivos con fallback JSON
 │   ├── markdown-toc.ts                  # Extractor de encabezados TOC y slugs Markdown
 │   ├── toast.ts                         # Bus de eventos de notificaciones toast en UI
 │   ├── desktop-bridge.ts                # Tipos compartidos del puente window.networkstudioDesktop
 │   └── ai-config.ts                     # Autodescubrimiento Ollama /api/tags + Google Gemini models
+├── public/illustrations/manuals/        # 39 diagramas arquitectónicos SVG (lightboxed & responsivos)
+├── middleware.ts                        # Guardia CSRF/Origin (Sec-Fetch-Site) en /api/* y cabeceras HTTP seguras
 ├── tests/
 │   └── core.test.mjs                    # 9 suites node --test (subnetting, PCAP, catálogo 143/204/370, gns3-catalog, telnet, SQLite)
 ├── scripts/
@@ -326,7 +329,7 @@ NetworkStudio is a hybrid Next.js App Router (`output: "standalone"`-capable) an
 ## Subdirectories & System Boundaries
 - `app`: [./app/README.md](./app/README.md) — Next.js App Router shell, NOC UI pages (`/`, `/ccna`, `/tracks`, `/sandbox`, `/exam/ccna`, `/manuals`, `/practice/subnetting`, `/calculators`, `/assistant`, `/progress`, `/catalog`, `/settings`, `/setup`), and all `/api/*` route handlers.
 - `components`: [./components/README.md](./components/README.md) — Client UI components including `AppShell`, `Gns3StudioCanvas`, `TopologyViewer`, `ConsoleTerminalModal`, `NodeConfigureModal`, `LinkFiltersModal`, `PacketCapturePanel`, `LabTutorDrawer`, `MarkdownRenderer`, `QuizWidget`, and `Calculators`.
-- `lib`: [./lib/README.md](./lib/README.md) — Core library layer: SQLite `db.ts`, runtime `settings.ts`, `content.ts`, `gns3-client.ts`, `gns3-catalog.ts`, `gns3-templates.ts`, `gns3-telnet.ts`, `pcap-parser.ts`, `subnet-utils.ts`, `ai-config.ts`, `markdown-toc.ts`, `external-console.ts`, `desktop-bridge.ts`, and `toast.ts`.
+- `lib`: [./lib/README.md](./lib/README.md) — Core library layer: SQLite `db.ts`, runtime `settings.ts`, `security.ts`, `sse-client.ts`, `content.ts`, `gns3-client.ts`, `gns3-catalog.ts`, `gns3-templates.ts`, `gns3-telnet.ts`, `pcap-parser.ts`, `subnet-utils.ts`, `ai-config.ts`, `markdown-toc.ts`, `external-console.ts`, `desktop-bridge.ts`, and `toast.ts`.
 - `desktop`: [./desktop/README.md](./desktop/README.md) — Electron desktop shell (`main.js`, `preload.js`, `package.json`) managing single-instance locking, bundled standalone server lifecycle, `electron-updater`, browser-assisted `.ova` downloads, and external console spawning.
 - `scripts`: [./scripts/README.md](./scripts/README.md) — Windows packaging automation (`build-exe.ps1`) assembling `desktop/staging` and `electron-builder` NSIS/Portable `.exe` installers.
 - `tools`: [./tools/README.md](./tools/README.md) — Content validation (`validate-content.mjs`), curriculum/lab generation ([./tools/data/README.md](./tools/data/README.md), Python builders), legacy GNS3 CLI provisioning ([./tools/gns3/README.md](./tools/gns3/README.md)), and GitFlow `release.ps1`.
