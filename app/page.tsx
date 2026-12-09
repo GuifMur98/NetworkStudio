@@ -23,9 +23,9 @@ export const dynamic = "force-dynamic";
 
 export default function HomePage() {
   const modules = getAllModules();
-  const labs = getAllLabs();
+  const labs = getAllLabs(false);
   const manuals = getAllManuals();
-  const tracks = getAllTracks();
+  const tracks = getAllTracks(false);
   const totals = getPlatformTotals();
 
   let completedLessonsCount = 0;
@@ -93,7 +93,7 @@ export default function HomePage() {
               <strong className="text-white tabular-nums">{totals.totalLabs} laboratorios</strong> listos para
               desplegar en tu servidor GNS3,{" "}
               <strong className="text-white tabular-nums">{manuals.length} manuales</strong> técnicos,
-              6 bancos de examen (<strong className="text-white tabular-nums">250P</strong>) y 8 calculadoras IP.
+              6 bancos de examen (<strong className="text-white tabular-nums">370P</strong>) y 8 calculadoras IP.
             </p>
 
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
@@ -117,7 +117,7 @@ export default function HomePage() {
                 className="inline-flex items-center gap-2 rounded-xl border border-slate-700/80 bg-ink-850 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-200 transition hover:border-amber-400/50 hover:text-white"
               >
                 <Award className="h-4 w-4 text-amber-400" />
-                Simulador (250P)
+                Simulador (370P)
               </Link>
             </div>
           </div>

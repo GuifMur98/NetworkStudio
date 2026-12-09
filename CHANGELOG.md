@@ -2,6 +2,26 @@
 
 Todos los cambios notables de **NetworkStudio** se documentan en este archivo siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/) y [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-08
+
+### Añadido
+- **Expansión Académica Completa — Fases A, B y C (`143` lecciones, `204` labs GNS3, `39` manuales ilustrados SVG, `370` preguntas de examen):**
+  - **CCNA 200-301 v1.1 (`56` lecciones / `49` labs / `90` preguntas):** Nuevas lecciones de medios físicos de cobre y cableado estructurado, fibra óptica y transceivers SFP/SFP+, verificación IP en clientes Windows/macOS/Linux, Spanning Tree MST (802.1s) y protección avanzada, arquitectura/seguridad DNS y automatización Python Netmiko + RESTCONF/Ansible (`lab-48`, `lab-49`), junto con 6 manuales completos de referencia CCNA e ilustraciones SVG técnicas.
+  - **CCNP ENCOR & SPCOR (`29` lecciones / `52` labs / `60` preguntas):** Nuevos módulos y laboratorios sobre IS-IS multiárea y wide metrics (`ccnp-52`), EIGRP Named Mode/Stub/SIA, redistribución y PBR, Cisco Meraki Dashboard, Cisco ACI (APIC, Tenants, EPG, Contratos), Cisco ISE arquitectura/802.1X/posture, Cisco SD-Access (LISP/VXLAN/CTS), Cisco NSO / IOS-XR RPL / SRv6, QoS avanzado (marking, policing, shaping, WRED), virtualización/NFV y automatización con EEM + IP SLA (`ccnp-51`).
+  - **Fortinet NSE4/FCP (`15` lecciones / `24` labs / `60` preguntas):** VDOMs multi-tenancy e inter-VDOM (`fg-23`), Virtual Wire Pair y hardening `local-in-policy` (`fg-24`), más manuales completos de SSL-VPN/Explicit Proxy (`fortigate-17`), FortiManager ADOMs (`fortigate-18`) y FortiAnalyzer SIEM/Playbooks (`fortigate-19`).
+  - **CCNA Security (`16` lecciones / `34` labs / `60` preguntas):** Cisco ISE NAC (`802.1X`/MAB), gestión de riesgo/GRC/CVSS/OWASP Top 10, seguridad de email/web (SPF/DKIM/DMARC/Proxy TLS, `sec-33`), Cloud Security/SASE/EDR-XDR y SOC/SIEM/Incident Response PICERL (`sec-34`), más manuales dedicados de FTD/FMC, ISE NAC y SecOps.
+  - **GNU/Linux RHCSA EX200 (`14` lecciones / `32` labs / `60` preguntas) & Kali Linux (`13` lecciones / `13` labs / `40` preguntas):** Bash Scripting, DNF/AppStreams/RPM, Chrony/Tuned/KVM, PowerShell 7 en Linux, explotación Metasploit (`kali-11`), cracking offline John/Hashcat (`kali-12`), Active Directory/Wireless/reporte pentest (`kali-13`) y manuales ilustrados extendidos.
+- **Seguridad, Middleware y Validación (`middleware.ts`, `lib/security.ts`, `lib/sse-client.ts`):**
+  - Verificación `Sec-Fetch-Site` y `Origin`/`Host` en rutas `/api/*` mutables y cabeceras HTTP defensivas (`X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`).
+  - Sanitización de slugs, URLs HTTP(S), colores SVG, rutas OVA y prevención de inyección de comandos en consola Telnet/backup CLI; suite ampliada a 9 bloques en `tests/core.test.mjs`.
+- **Documentación Arquitectónica por Directorios:** Archivos `README.md` estructurados para `app/`, `components/`, `lib/`, `scripts/`, `tools/` y `desktop/`.
+
+### Mejorado (UI/UX & Design Engineering)
+- **Motion System & Accesibilidad ([globals.css](file:///d:/NetworkStudio/app/globals.css)):** Curvas personalizadas (`--ease-out`, `--ease-in-out`, `--ease-drawer`), `panelReveal` ajustado a `200ms`, feedback táctil global en botones (`scale(0.97)` en `:active`), gating hover en `@media (hover: hover) and (pointer: fine)` (`.noc-hover-scale`), soporte `@starting-style` (`.ns-toast`, `.ns-modal-surface`, `.ns-popover-surface`, `.ns-drawer-right`) y degradación limpia bajo `@media (prefers-reduced-motion: reduce)`.
+- **Notificaciones estilo Sonner ([ToastContainer.tsx](file:///d:/NetworkStudio/components/ToastContainer.tsx)):** Transiciones CSS interrumpibles con `@starting-style`, puente de hover y pausa/reanudación de temporizadores ante hover o pérdida de visibilidad de pestaña (`document.hidden`).
+- **Drawer, Modales, Tablas e Ilustraciones ([LabTutorDrawer.tsx](file:///d:/NetworkStudio/components/LabTutorDrawer.tsx), [MarkdownRenderer.tsx](file:///d:/NetworkStudio/components/MarkdownRenderer.tsx), [QuizWidget.tsx](file:///d:/NetworkStudio/components/QuizWidget.tsx), [TopologyViewer.tsx](file:///d:/NetworkStudio/components/TopologyViewer.tsx)):** Cierre con `Escape` y atributos `role="dialog"`/`aria-modal="true"` en drawer y lightbox SVG, crossfade con blur en botón `Copiar` → `Copiado`, reemplazo de `alert()` en evaluaciones por toast no bloqueante, tablas Markdown y diagramas SVG corregidos sin desbordamientos de layout.
+- **Rendimiento GPU en Progreso ([AppShell.tsx](file:///d:/NetworkStudio/components/AppShell.tsx), [progress/page.tsx](file:///d:/NetworkStudio/app/progress/page.tsx), [setup/page.tsx](file:///d:/NetworkStudio/app/setup/page.tsx), [ConsoleTerminalModal.tsx](file:///d:/NetworkStudio/components/ConsoleTerminalModal.tsx)):** Eliminación de `transition-all` y migración de barras de progreso a `transform: scaleX(...)` con `origin-left`.
+
 ## [1.0.5] - 2026-12-03
 
 ### Mejorado (UI/UX "Precision NOC Cockpit")
