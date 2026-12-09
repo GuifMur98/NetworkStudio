@@ -68,8 +68,12 @@ export default async function ManualDetailPage({ params }: Props) {
       </div>
 
       {/* Markdown Content + TOC */}
-      <div className="flex flex-col xl:flex-row gap-6 items-start">
-        <article className="noc-panel rounded-2xl p-6 sm:p-8 flex-1 min-w-0 w-full">
+      <div
+        className={`grid grid-cols-1 gap-6 items-start ${
+          headings.length > 0 ? "xl:grid-cols-[minmax(0,1fr)_16rem]" : ""
+        }`}
+      >
+        <article className="noc-panel rounded-2xl p-6 sm:p-8 min-w-0 w-full overflow-hidden">
           <MarkdownRenderer content={manual.content} highlight />
         </article>
         <LessonOutlineClient headings={headings} title="Contenido del Manual" />

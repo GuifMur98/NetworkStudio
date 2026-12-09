@@ -263,8 +263,16 @@ export function Gns3StudioCanvas({
 
   const selectedSet = useMemo(() => new Set(selectedNodeIds), [selectedNodeIds]);
 
-  // Panning state
+  // Panning state & rAF throttling for pointermove
   const panDragRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
+  const moveRafRef = useRef<number>(0);
+  const latestPointerRef = useRef<{ clientX: number; clientY: number } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (moveRafRef.current) cancelAnimationFrame(moveRafRef.current);
+    };
+  }, []);
 
   // Rubber-band box selection state
   const [marquee, setMarquee] = useState<{
@@ -517,57 +525,69 @@ export function Gns3StudioCanvas({
   };
 
   const handleSvgPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (pendingCable) {
-      setCursorSvg(clientToSvg(e.clientX, e.clientY));
-    }
-
-    if (marquee) {
-      const pt = clientToSvg(e.clientX, e.clientY);
-      setMarquee((prev) => (prev ? { ...prev, currX: pt.x, currY: pt.y } : null));
+    if (!pendingCable && !marquee && !draggingGroup && !draggingDrawing && !panDragRef.current) {
       return;
     }
+    latestPointerRef.current = { clientX: e.clientX, clientY: e.clientY };
+    if (moveRafRef.current) return;
 
-    if (draggingGroup) {
-      const pt = clientToSvg(e.clientX, e.clientY);
-      const dx = pt.x - draggingGroup.startSvgX;
-      const dy = pt.y - draggingGroup.startSvgY;
-      setDraggingGroup((prev) =>
-        prev
-          ? {
-              ...prev,
-              dx,
-              dy,
-              moved: prev.moved || Math.abs(dx) > 3 || Math.abs(dy) > 3,
-            }
-          : null
-      );
-      return;
-    }
+    moveRafRef.current = requestAnimationFrame(() => {
+      moveRafRef.current = 0;
+      const latest = latestPointerRef.current;
+      if (!latest) return;
 
-    if (draggingDrawing) {
-      const pt = clientToSvg(e.clientX, e.clientY);
-      const dx = pt.x - draggingDrawing.startSvgX;
-      const dy = pt.y - draggingDrawing.startSvgY;
-      setDraggingDrawing((prev) =>
-        prev
-          ? {
-              ...prev,
-              currX: snapCoord(prev.origX + dx),
-              currY: snapCoord(prev.origY + dy),
-              moved: prev.moved || Math.abs(dx) > 3 || Math.abs(dy) > 3,
-            }
-          : null
-      );
-      return;
-    }
+      if (pendingCable) {
+        setCursorSvg(clientToSvg(latest.clientX, latest.clientY));
+      }
 
-    if (panDragRef.current && svgRef.current) {
-      const rect = svgRef.current.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const dx = ((e.clientX - panDragRef.current.x) / rect.width) * vbW;
-      const dy = ((e.clientY - panDragRef.current.y) / rect.height) * vbH;
-      setPan({ x: panDragRef.current.panX + dx, y: panDragRef.current.panY + dy });
-    }
+      if (marquee) {
+        const pt = clientToSvg(latest.clientX, latest.clientY);
+        setMarquee((prev) => (prev ? { ...prev, currX: pt.x, currY: pt.y } : null));
+        return;
+      }
+
+      if (draggingGroup) {
+        const pt = clientToSvg(latest.clientX, latest.clientY);
+        const dx = pt.x - draggingGroup.startSvgX;
+        const dy = pt.y - draggingGroup.startSvgY;
+        setDraggingGroup((prev) =>
+          prev
+            ? {
+                ...prev,
+                dx,
+                dy,
+                moved: prev.moved || Math.abs(dx) > 3 || Math.abs(dy) > 3,
+              }
+            : null
+        );
+        return;
+      }
+
+      if (draggingDrawing) {
+        const pt = clientToSvg(latest.clientX, latest.clientY);
+        const dx = pt.x - draggingDrawing.startSvgX;
+        const dy = pt.y - draggingDrawing.startSvgY;
+        setDraggingDrawing((prev) =>
+          prev
+            ? {
+                ...prev,
+                currX: snapCoord(prev.origX + dx),
+                currY: snapCoord(prev.origY + dy),
+                moved: prev.moved || Math.abs(dx) > 3 || Math.abs(dy) > 3,
+              }
+            : null
+        );
+        return;
+      }
+
+      if (panDragRef.current && svgRef.current) {
+        const rect = svgRef.current.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const dx = ((latest.clientX - panDragRef.current.x) / rect.width) * vbW;
+        const dy = ((latest.clientY - panDragRef.current.y) / rect.height) * vbH;
+        setPan({ x: panDragRef.current.panX + dx, y: panDragRef.current.panY + dy });
+      }
+    });
   };
 
   const handleSvgPointerUp = () => {

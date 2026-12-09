@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Bot, Send, Sparkles, X, Cpu } from "lucide-react";
 import type { LabAddressing } from "@/lib/content";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
+import { consumeAiTutorResponse } from "@/lib/sse-client";
 
 interface DrawerMessage {
   role: "user" | "assistant";
@@ -40,6 +41,15 @@ export function LabTutorDrawer({
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const sendMessage = async (textOverride?: string) => {
@@ -72,85 +82,46 @@ export function LabTutorDrawer({
         }),
       });
 
-      const contentType = res.headers.get("content-type") || "";
-      if (contentType.includes("text/event-stream") && res.body) {
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = "";
-        let accumulated = "";
-        let providerName = "";
-        let modelName = "";
-        let inserted = false;
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split("\n");
-          buffer = lines.pop() || "";
-
-          for (const rawLine of lines) {
-            const line = rawLine.trim();
-            if (!line.startsWith("data:")) continue;
-            try {
-              const evt = JSON.parse(line.slice(5).trim());
-              if (evt.provider) providerName = evt.provider;
-              if (evt.model) modelName = evt.model;
-              if (evt.delta) {
-                accumulated += evt.delta;
-                if (!inserted) {
-                  inserted = true;
-                  setMessages((prev) => [
-                    ...prev,
-                    {
-                      role: "assistant",
-                      content: accumulated,
-                      provider: providerName,
-                      model: modelName,
-                    },
-                  ]);
-                } else {
-                  setMessages((prev) => {
-                    const next = [...prev];
-                    const last = next[next.length - 1];
-                    if (last && last.role === "assistant") {
-                      next[next.length - 1] = {
-                        ...last,
-                        content: accumulated,
-                        provider: providerName || last.provider,
-                        model: modelName || last.model,
-                      };
-                    }
-                    return next;
-                  });
-                }
+      const result = await consumeAiTutorResponse(
+        res,
+        "No se pudo obtener respuesta del tutor.",
+        (accumulated, meta, isFirstChunk) => {
+          if (isFirstChunk) {
+            setMessages((prev) => [
+              ...prev,
+              {
+                role: "assistant",
+                content: accumulated,
+                provider: meta.provider,
+                model: meta.model,
+              },
+            ]);
+          } else {
+            setMessages((prev) => {
+              const next = [...prev];
+              const last = next[next.length - 1];
+              if (last && last.role === "assistant") {
+                next[next.length - 1] = {
+                  ...last,
+                  content: accumulated,
+                  provider: meta.provider || last.provider,
+                  model: meta.model || last.model,
+                };
               }
-            } catch {
-              // Ignorar fragmento SSE parcial
-            }
+              return next;
+            });
           }
         }
+      );
 
-        if (!inserted) {
-          setMessages((prev) => [
-            ...prev,
-            {
-              role: "assistant",
-              content: accumulated || "No se pudo obtener respuesta del tutor.",
-              provider: providerName || undefined,
-              model: modelName || undefined,
-            },
-          ]);
-        }
-      } else {
-        const data = await res.json();
+      if (!result.streamed) {
         setMessages((prev) => [
           ...prev,
           {
             role: "assistant",
-            content: data.reply || "No se pudo obtener respuesta del tutor.",
-            provider: data.provider,
-            model: data.model,
+            content: result.content,
+            provider: result.provider,
+            model: result.model,
           },
         ]);
       }
@@ -165,7 +136,17 @@ export function LabTutorDrawer({
   };
 
   return (
-    <div className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-slate-700 bg-[#060911]/95 shadow-2xl backdrop-blur-xl">
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-[2px] transition-opacity duration-200"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Tutor IA Contextual del Lab"
+        onClick={(e) => e.stopPropagation()}
+        className="ns-drawer-right flex h-full w-full max-w-md flex-col border-l border-slate-700 bg-[#060911]/95 shadow-2xl backdrop-blur-xl"
+      >
       {/* Header */}
       <div className="flex items-center justify-between border-b border-slate-800 bg-[#0a101d] px-4 py-3">
         <div className="flex items-center gap-2.5">
@@ -274,6 +255,7 @@ export function LabTutorDrawer({
           <Send className="h-4 w-4" />
         </button>
       </form>
+      </div>
     </div>
   );
 }

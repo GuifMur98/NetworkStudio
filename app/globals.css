@@ -8,13 +8,16 @@
   --bg-elevated: #0f1726;
   --border-subtle: rgba(148, 163, 184, 0.14);
   --signal-cyan: #38f0c8;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 body {
   background-color: var(--bg-ink);
   color: #e2e8f0;
   font-family: var(--font-sans), system-ui, sans-serif;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 h1, h2, h3, h4 {
@@ -103,7 +106,7 @@ h1, h2, h3, h4 {
 @keyframes panelReveal {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -112,7 +115,94 @@ h1, h2, h3, h4 {
 }
 
 .animate-reveal {
-  animation: panelReveal 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: panelReveal 200ms var(--ease-out) both;
+}
+
+/* Tactile Press & Origin-Aware Surfaces (Emil Kowalski Design Engineering) */
+button:not(:disabled):not([data-no-press]):active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .noc-hover-scale:hover {
+    transform: scale(1.05);
+  }
+}
+
+.ns-toast {
+  transition: transform 400ms ease, opacity 400ms ease;
+}
+
+@starting-style {
+  .ns-toast {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+.ns-modal-surface {
+  transform-origin: center;
+  transition: transform 220ms var(--ease-out), opacity 180ms var(--ease-out);
+}
+
+@starting-style {
+  .ns-modal-surface {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.ns-popover-surface {
+  transform-origin: top left;
+  transition: transform 150ms var(--ease-out), opacity 140ms var(--ease-out);
+}
+
+@starting-style {
+  .ns-popover-surface {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.ns-drawer-right {
+  transition: transform 320ms var(--ease-drawer), opacity 220ms var(--ease-out);
+}
+
+@starting-style {
+  .ns-drawer-right {
+    opacity: 0.4;
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-reveal,
+  .ns-toast,
+  .ns-modal-surface,
+  .ns-popover-surface,
+  .ns-drawer-right {
+    animation: fadeOnly 200ms ease both !important;
+    transition: opacity 200ms ease !important;
+    transform: none !important;
+  }
+
+  .animate-pulse,
+  .animate-ping {
+    animation: none !important;
+  }
+
+  button:not(:disabled):active {
+    transform: none !important;
+  }
+}
+
+@keyframes fadeOnly {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 /* Custom scrollbar */
@@ -234,6 +324,7 @@ h1, h2, h3, h4 {
   border: 1px solid rgba(56, 240, 200, 0.18);
   padding: 0.12rem 0.38rem;
   border-radius: 0.35rem;
+  overflow-wrap: anywhere;
 }
 
 .prose pre {
@@ -258,11 +349,10 @@ h1, h2, h3, h4 {
 
 .prose table {
   width: 100%;
+  min-width: 100%;
   border-collapse: collapse;
-  font-size: 0.85rem;
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  border-radius: 0.75rem;
-  overflow: hidden;
+  font-size: 0.84rem;
+  margin: 0;
 }
 
 .prose thead {
@@ -271,32 +361,36 @@ h1, h2, h3, h4 {
 
 .prose th {
   text-align: left;
-  padding: 0.75rem 1rem;
+  padding: 0.65rem 0.85rem;
   font-family: var(--font-mono), monospace;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: #38f0c8;
   border-bottom: 1px solid rgba(148, 163, 184, 0.2);
-  white-space: nowrap;
+  white-space: normal;
+  line-height: 1.35;
+  min-width: 6rem;
 }
 
 .prose td {
-  padding: 0.75rem 1rem;
+  padding: 0.65rem 0.85rem;
   border-bottom: 1px solid rgba(148, 163, 184, 0.1);
   color: #cbd5e1;
   vertical-align: top;
+  overflow-wrap: break-word;
 }
 
 .prose td:first-child {
-  min-width: 10.5rem;
+  min-width: 6.5rem;
   font-weight: 600;
   color: #f8fafc;
 }
 
 .prose td code,
 .prose th code {
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .prose tbody tr:hover {

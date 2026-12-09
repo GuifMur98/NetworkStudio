@@ -362,7 +362,7 @@ export function TopologyViewer({
                   stroke={isCapturing ? "#f43f5e" : isHovered ? "#38f0c8" : linkUp ? "#1e4e4a" : "#334155"}
                   strokeWidth={isCapturing ? 3.2 : isHovered ? 3 : 2}
                   strokeDasharray={isCapturing ? "6 4" : undefined}
-                  className="transition-all duration-200"
+                  className="transition-[stroke,stroke-width] duration-150"
                 />
 
                 {isCapturing && (
@@ -545,7 +545,7 @@ export function TopologyViewer({
         <div
           onClick={(e) => e.stopPropagation()}
           style={{ left: contextMenu.x, top: contextMenu.y }}
-          className="absolute z-40 w-64 rounded-xl border border-slate-700 bg-[#0a101d]/95 shadow-2xl backdrop-blur-md overflow-hidden text-xs"
+          className="ns-popover-surface absolute z-40 w-64 rounded-xl border border-slate-700 bg-[#0a101d]/95 shadow-2xl backdrop-blur-md overflow-hidden text-xs"
         >
           {/* Header del nodo */}
           <div className="flex items-center justify-between border-b border-slate-800 bg-[#060911] px-3.5 py-2.5">

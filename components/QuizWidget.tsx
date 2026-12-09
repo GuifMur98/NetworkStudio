@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, XCircle, HelpCircle, Award, RotateCcw } from "lucide-react";
 import { QuizQuestion } from "@/lib/content";
+import { notifyToast } from "@/lib/toast";
 
 interface QuizWidgetProps {
   quiz: QuizQuestion[];
@@ -59,7 +60,7 @@ export function QuizWidget({
 
   const handleSubmit = async () => {
     if (Object.keys(selectedAnswers).length < quiz.length) {
-      alert("Por favor responde todas las preguntas antes de enviar la evaluación.");
+      notifyToast("Responde todas las preguntas antes de enviar la evaluación.", "warning", 2800);
       return;
     }
 

@@ -15,6 +15,7 @@ import {
   KeyRound,
 } from "lucide-react";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
+import { consumeAiTutorResponse } from "@/lib/sse-client";
 
 interface Message {
   role: "user" | "assistant";
@@ -231,88 +232,48 @@ export default function AssistantPage() {
         }),
       });
 
-      const contentType = res.headers.get("content-type") || "";
-      if (contentType.includes("text/event-stream") && res.body) {
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = "";
-        let accumulated = "";
-        let providerName = "";
-        let modelName = "";
-        let inserted = false;
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split("\n");
-          buffer = lines.pop() || "";
-
-          for (const rawLine of lines) {
-            const line = rawLine.trim();
-            if (!line.startsWith("data:")) continue;
-            try {
-              const evt = JSON.parse(line.slice(5).trim());
-              if (evt.provider) providerName = evt.provider;
-              if (evt.model) modelName = evt.model;
-              if (evt.delta) {
-                accumulated += evt.delta;
-                if (!inserted) {
-                  inserted = true;
-                  setMessages((prev) => [
-                    ...prev,
-                    {
-                      role: "assistant",
-                      content: accumulated,
-                      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-                      provider: providerName || undefined,
-                      model: modelName || undefined,
-                    },
-                  ]);
-                } else {
-                  setMessages((prev) => {
-                    const next = [...prev];
-                    const last = next[next.length - 1];
-                    if (last && last.role === "assistant") {
-                      next[next.length - 1] = {
-                        ...last,
-                        content: accumulated,
-                        provider: providerName || last.provider,
-                        model: modelName || last.model,
-                      };
-                    }
-                    return next;
-                  });
-                }
+      const result = await consumeAiTutorResponse(
+        res,
+        "Lo siento, no pude procesar la consulta.",
+        (accumulated, meta, isFirstChunk) => {
+          if (isFirstChunk) {
+            setMessages((prev) => [
+              ...prev,
+              {
+                role: "assistant",
+                content: accumulated,
+                time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+                provider: meta.provider,
+                model: meta.model,
+              },
+            ]);
+          } else {
+            setMessages((prev) => {
+              const next = [...prev];
+              const last = next[next.length - 1];
+              if (last && last.role === "assistant") {
+                next[next.length - 1] = {
+                  ...last,
+                  content: accumulated,
+                  provider: meta.provider || last.provider,
+                  model: meta.model || last.model,
+                };
               }
-            } catch {
-              // Ignorar fragmento SSE parcial
-            }
+              return next;
+            });
           }
         }
+      );
 
-        if (!inserted) {
-          setMessages((prev) => [
-            ...prev,
-            {
-              role: "assistant",
-              content: accumulated || "Lo siento, no pude procesar la consulta.",
-              time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-              provider: providerName || undefined,
-              model: modelName || undefined,
-            },
-          ]);
-        }
-      } else {
-        const data = await res.json();
+      if (!result.streamed) {
         setMessages((prev) => [
           ...prev,
           {
             role: "assistant",
-            content: data.reply || "Lo siento, no pude procesar la consulta.",
+            content: result.content,
             time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-            provider: data.provider,
-            model: data.model,
+            provider: result.provider,
+            model: result.model,
           },
         ]);
       }
@@ -639,7 +600,7 @@ export default function AssistantPage() {
                     {isUser ? (
                       <p className="whitespace-pre-wrap break-words">{m.content}</p>
                     ) : (
-                      <article className="assistant-prose min-w-0 max-w-full text-xs sm:text-sm [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_code]:break-words">
+                      <article className="assistant-prose min-w-0 max-w-full overflow-hidden text-xs sm:text-sm [&_code]:break-words">
                         <MarkdownRenderer content={m.content} highlight />
                       </article>
                     )}

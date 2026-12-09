@@ -17,8 +17,8 @@ export const dynamic = "force-dynamic";
 
 export default function ProgressPage() {
   const modules = getAllModules();
-  const ccnaLabs = getAllLabs();
-  const tracks = getAllTracks();
+  const ccnaLabs = getAllLabs(false);
+  const tracks = getAllTracks(false);
   const db = getDb();
 
   const lessonRows = db.prepare("SELECT * FROM lesson_progress").all() as any[];
@@ -192,8 +192,8 @@ export default function ProgressPage() {
                   </div>
                   <div className="h-2 w-full rounded-full bg-[#05080f] overflow-hidden border border-slate-800/80">
                     <div
-                      className="h-full rounded-full bg-signal transition-all"
-                      style={{ width: `${pct}%` }}
+                      className="h-full w-full origin-left rounded-full bg-signal transition-transform duration-200 ease-[var(--ease-out)]"
+                      style={{ transform: `scaleX(${Math.max(0, Math.min(1, pct / 100))})` }}
                     />
                   </div>
                 </div>
@@ -214,14 +214,22 @@ export default function ProgressPage() {
 
           <div className="space-y-3">
             {tracks.map((t) => {
-              const done = t.labs.filter((l) => completedLabSet.has(l.slug)).length;
-              const pct = t.labs.length > 0 ? Math.round((done / t.labs.length) * 100) : 0;
+              const tLessons = t.modules.reduce((acc, m) => acc + (m.lessons?.length || 0), 0);
+              const tLessonsDone = t.modules.reduce(
+                (acc, m) =>
+                  acc + (m.lessons || []).filter((l) => completedLessonSet.has(`${m.slug}:${l.slug}`)).length,
+                0
+              );
+              const tLabsDone = t.labs.filter((l) => completedLabSet.has(l.slug)).length;
+              const tTotal = tLessons + t.labs.length;
+              const tDone = tLessonsDone + tLabsDone;
+              const pct = tTotal > 0 ? Math.round((tDone / tTotal) * 100) : 0;
               return (
                 <div
                   key={t.slug}
                   className="rounded-xl border border-slate-800 bg-[#05080f] p-3 space-y-2"
                 >
-                  <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center justify-between gap-2 text-xs">
                     <Link
                       href={`/tracks/${t.slug}`}
                       className="font-bold text-white hover:text-signal transition flex items-center gap-1.5"
@@ -229,8 +237,8 @@ export default function ProgressPage() {
                       <span>{t.title}</span>
                       <ArrowRight className="h-3 w-3 text-signal" />
                     </Link>
-                    <span className="font-mono text-[11px]" style={{ color: t.color }}>
-                      {done}/{t.labs.length} labs ({pct}%)
+                    <span className="font-mono text-[11px] tabular-nums" style={{ color: t.color }}>
+                      {tLessonsDone}/{tLessons} lecc · {tLabsDone}/{t.labs.length} labs ({pct}%)
                     </span>
                   </div>
                   <div className="h-1.5 w-full rounded-full bg-slate-900 overflow-hidden">
