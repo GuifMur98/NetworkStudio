@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
-import { getPlatformTotals } from "@/lib/content";
+import { getCCNAExam, getPlatformTotals, getTrackExams } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +11,14 @@ export async function GET() {
 
     const totalLessons = totals.totalLessons;
     const totalLabs = totals.totalLabs;
+    const totalManuals = totals.totalManuals;
     const totalItems = totalLessons + totalLabs;
+    const ccnaExamCount = Array.isArray(getCCNAExam()?.questions) ? getCCNAExam().questions.length : 0;
+    const trackExamCount = Object.values(getTrackExams() || {}).reduce(
+      (acc: number, ex: any) => acc + (Array.isArray(ex?.questions) ? ex.questions.length : 0),
+      0
+    );
+    const totalExamQuestions = ccnaExamCount + trackExamCount;
 
     // 1. Lecciones completadas
     const lessons = db.prepare("SELECT * FROM lesson_progress").all() as any[];
@@ -52,6 +59,8 @@ export async function GET() {
         totalLessons,
         labsCompleted,
         totalLabs,
+        totalManuals,
+        totalExamQuestions,
       },
       lessons,
       labs,
@@ -66,12 +75,23 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const { type, payload } = body;
+    let body: any;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
+    const { type, payload } = body ?? {};
+    if (!payload || typeof payload !== "object") {
+      return NextResponse.json({ error: "payload object is required" }, { status: 400 });
+    }
     const db = getDb();
 
     if (type === "lesson") {
       const { lessonSlug, moduleSlug, completed, quizScore, quizTotal = 4 } = payload;
+      if (typeof lessonSlug !== "string" || !lessonSlug || typeof moduleSlug !== "string" || !moduleSlug) {
+        return NextResponse.json({ error: "lessonSlug and moduleSlug are required" }, { status: 400 });
+      }
       db.prepare(`
         INSERT INTO lesson_progress (module_slug, lesson_slug, completed, quiz_score, quiz_total, updated_at)
         VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
@@ -87,6 +107,9 @@ export async function POST(req: Request) {
 
     if (type === "lab_tasks") {
       const { labSlug, tasksChecked } = payload;
+      if (typeof labSlug !== "string" || !labSlug) {
+        return NextResponse.json({ error: "labSlug is required" }, { status: 400 });
+      }
       db.prepare(`
         INSERT INTO lab_progress (lab_slug, status, tasks_checked, updated_at)
         VALUES (?, 'in_progress', ?, CURRENT_TIMESTAMP)
@@ -101,6 +124,9 @@ export async function POST(req: Request) {
 
     if (type === "subnet") {
       const { isCorrect } = payload;
+      if (typeof isCorrect !== "boolean") {
+        return NextResponse.json({ error: "isCorrect boolean is required" }, { status: 400 });
+      }
       const stats = (db.prepare("SELECT * FROM subnet_stats WHERE id = 1").get() as any) || {
         total_attempted: 0,
         correct_count: 0,
@@ -137,6 +163,9 @@ export async function POST(req: Request) {
 
     if (type === "exam") {
       const { examSlug = "ccna-practice", score, maxScore, passed, timeSeconds, domainScores } = payload;
+      if (typeof score !== "number" || typeof maxScore !== "number") {
+        return NextResponse.json({ error: "score and maxScore numbers are required" }, { status: 400 });
+      }
       const percentage = maxScore > 0 ? Math.round((score / maxScore) * 1000) / 10 : 0;
       db.prepare(`
         INSERT INTO exam_attempts (exam_id, score, max_score, percentage, passed, time_spent_seconds, domain_scores)

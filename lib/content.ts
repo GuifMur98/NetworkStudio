@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
+import { isSafeSlug } from "@/lib/security";
 
 export interface QuizQuestion {
   q: string;
@@ -138,8 +139,14 @@ interface ContentCacheBucket {
   loadedAt: number;
   modules?: Module[];
   labs?: Lab[];
+  labsMeta?: Lab[];
   tracks?: Track[];
+  tracksMeta?: Track[];
   manuals?: Manual[];
+  lessonByKey?: Map<string, Lesson | null>;
+  labBySlug?: Map<string, Lab | null>;
+  ccnaExam?: any;
+  trackExams?: Record<string, any>;
 }
 
 const CACHE_KEY = "__networkstudio_content_cache__";
@@ -252,8 +259,16 @@ export function getAllModules(): Module[] {
 }
 
 export function getLesson(moduleSlug: string, lessonSlug: string): Lesson | null {
-  const modDir = path.join(resolveContentDir(), "ccna", "modules", moduleSlug);
-  return readLessonFile(modDir, moduleSlug, lessonSlug);
+  if (!isSafeSlug(moduleSlug) || !isSafeSlug(lessonSlug)) return null;
+  const bucket = getCacheBucket();
+  if (!bucket.lessonByKey) bucket.lessonByKey = new Map();
+  const key = `ccna:${moduleSlug}:${lessonSlug}`;
+  if (bucket.lessonByKey.has(key)) return bucket.lessonByKey.get(key) ?? null;
+
+  const modDir = path.join(bucket.contentDir, "ccna", "modules", moduleSlug);
+  const res = readLessonFile(modDir, moduleSlug, lessonSlug);
+  bucket.lessonByKey.set(key, res);
+  return res;
 }
 
 function readLabDir(labDir: string, trackSlug?: string, includeDocs = true): Lab | null {
@@ -276,9 +291,14 @@ function readLabDir(labDir: string, trackSlug?: string, includeDocs = true): Lab
   };
 }
 
-export function getAllLabs(): Lab[] {
+export function getAllLabs(includeDocs = true): Lab[] {
   const bucket = getCacheBucket();
-  if (bucket.labs) return bucket.labs;
+  if (includeDocs && bucket.labs) return bucket.labs;
+  if (!includeDocs && bucket.labsMeta) return bucket.labsMeta;
+  if (!includeDocs && bucket.labs) {
+    bucket.labsMeta = bucket.labs.map((l) => ({ ...l, guide: "", solution: "" }));
+    return bucket.labsMeta;
+  }
 
   const labsDir = path.join(bucket.contentDir, "ccna", "labs");
   if (!fs.existsSync(labsDir)) return [];
@@ -289,19 +309,28 @@ export function getAllLabs(): Lab[] {
 
   const labs: Lab[] = [];
   for (const dir of dirs) {
-    const lab = readLabDir(path.join(labsDir, dir), "ccna", true);
+    const lab = readLabDir(path.join(labsDir, dir), "ccna", includeDocs);
     if (lab) labs.push(lab);
   }
 
   labs.sort((a, b) => a.order - b.order);
-  bucket.labs = labs;
+  if (includeDocs) bucket.labs = labs;
+  else bucket.labsMeta = labs;
   return labs;
 }
 
 export function getLab(slug: string): Lab | null {
-  const root = resolveContentDir();
+  if (!isSafeSlug(slug)) return null;
+  const bucket = getCacheBucket();
+  if (!bucket.labBySlug) bucket.labBySlug = new Map();
+  if (bucket.labBySlug.has(slug)) return bucket.labBySlug.get(slug) ?? null;
+
+  const root = bucket.contentDir;
   const ccnaLab = readLabDir(path.join(root, "ccna", "labs", slug), "ccna", true);
-  if (ccnaLab) return ccnaLab;
+  if (ccnaLab) {
+    bucket.labBySlug.set(slug, ccnaLab);
+    return ccnaLab;
+  }
 
   const tracksDir = path.join(root, "tracks");
   if (fs.existsSync(tracksDir)) {
@@ -310,13 +339,17 @@ export function getLab(slug: string): Lab | null {
       .filter((d) => fs.statSync(path.join(tracksDir, d)).isDirectory());
     for (const td of trackDirs) {
       const candidate = readLabDir(path.join(tracksDir, td, "labs", slug), td, true);
-      if (candidate) return candidate;
+      if (candidate) {
+        bucket.labBySlug.set(slug, candidate);
+        return candidate;
+      }
     }
   }
+  bucket.labBySlug.set(slug, null);
   return null;
 }
 
-function buildTrack(trackDir: string, trackSlug: string): Track | null {
+function buildTrack(trackDir: string, trackSlug: string, includeDocs = true): Track | null {
   const metaPath = path.join(trackDir, "track.json");
   if (!fs.existsSync(metaPath)) return null;
 
@@ -329,7 +362,7 @@ function buildTrack(trackDir: string, trackSlug: string): Track | null {
       .readdirSync(labsDir)
       .filter((d) => fs.statSync(path.join(labsDir, d)).isDirectory());
     for (const ld of labDirs) {
-      const lab = readLabDir(path.join(labsDir, ld), trackSlug, true);
+      const lab = readLabDir(path.join(labsDir, ld), trackSlug, includeDocs);
       if (lab) labs.push(lab);
     }
     labs.sort((a, b) => a.order - b.order);
@@ -355,9 +388,17 @@ function buildTrack(trackDir: string, trackSlug: string): Track | null {
   };
 }
 
-export function getAllTracks(): Track[] {
+export function getAllTracks(includeDocs = true): Track[] {
   const bucket = getCacheBucket();
-  if (bucket.tracks) return bucket.tracks;
+  if (includeDocs && bucket.tracks) return bucket.tracks;
+  if (!includeDocs && bucket.tracksMeta) return bucket.tracksMeta;
+  if (!includeDocs && bucket.tracks) {
+    bucket.tracksMeta = bucket.tracks.map((t) => ({
+      ...t,
+      labs: t.labs.map((l) => ({ ...l, guide: "", solution: "" })),
+    }));
+    return bucket.tracksMeta;
+  }
 
   const tracksDir = path.join(bucket.contentDir, "tracks");
   if (!fs.existsSync(tracksDir)) return [];
@@ -368,26 +409,36 @@ export function getAllTracks(): Track[] {
 
   const tracks: Track[] = [];
   for (const dir of dirs) {
-    const t = buildTrack(path.join(tracksDir, dir), dir);
+    const t = buildTrack(path.join(tracksDir, dir), dir, includeDocs);
     if (t) tracks.push(t);
   }
   tracks.sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
-  bucket.tracks = tracks;
+  if (includeDocs) bucket.tracks = tracks;
+  else bucket.tracksMeta = tracks;
   return tracks;
 }
 
-export function getTrack(trackSlug: string): Track | null {
-  const cached = getAllTracks().find((t) => t.slug === trackSlug);
+export function getTrack(trackSlug: string, includeDocs = true): Track | null {
+  if (!isSafeSlug(trackSlug)) return null;
+  const cached = getAllTracks(includeDocs).find((t) => t.slug === trackSlug);
   if (cached) return cached;
-  return buildTrack(path.join(resolveContentDir(), "tracks", trackSlug), trackSlug);
+  return buildTrack(path.join(resolveContentDir(), "tracks", trackSlug), trackSlug, includeDocs);
 }
 
 export function getTrackLab(trackSlug: string, labSlug: string): Lab | null {
-  return readLabDir(
-    path.join(resolveContentDir(), "tracks", trackSlug, "labs", labSlug),
+  if (!isSafeSlug(trackSlug) || !isSafeSlug(labSlug)) return null;
+  const bucket = getCacheBucket();
+  if (!bucket.labBySlug) bucket.labBySlug = new Map();
+  const key = `${trackSlug}:${labSlug}`;
+  if (bucket.labBySlug.has(key)) return bucket.labBySlug.get(key) ?? null;
+
+  const lab = readLabDir(
+    path.join(bucket.contentDir, "tracks", trackSlug, "labs", labSlug),
     trackSlug,
     true
   );
+  bucket.labBySlug.set(key, lab);
+  return lab;
 }
 
 export function getTrackLesson(
@@ -395,8 +446,16 @@ export function getTrackLesson(
   moduleSlug: string,
   lessonSlug: string
 ): Lesson | null {
-  const dir = path.join(resolveContentDir(), "tracks", trackSlug, "lessons", moduleSlug);
-  return readLessonFile(dir, moduleSlug, lessonSlug);
+  if (!isSafeSlug(trackSlug) || !isSafeSlug(moduleSlug) || !isSafeSlug(lessonSlug)) return null;
+  const bucket = getCacheBucket();
+  if (!bucket.lessonByKey) bucket.lessonByKey = new Map();
+  const key = `${trackSlug}:${moduleSlug}:${lessonSlug}`;
+  if (bucket.lessonByKey.has(key)) return bucket.lessonByKey.get(key) ?? null;
+
+  const dir = path.join(bucket.contentDir, "tracks", trackSlug, "lessons", moduleSlug);
+  const res = readLessonFile(dir, moduleSlug, lessonSlug);
+  bucket.lessonByKey.set(key, res);
+  return res;
 }
 
 export function getAllManuals(): Manual[] {
@@ -430,6 +489,7 @@ export function getAllManuals(): Manual[] {
 }
 
 export function getManual(slug: string): Manual | null {
+  if (!isSafeSlug(slug)) return null;
   const cached = getAllManuals().find((m) => m.slug === slug);
   if (cached) return cached;
   const file = path.join(resolveContentDir(), "manuals", `${slug}.md`);
@@ -449,8 +509,8 @@ export function getManual(slug: string): Manual | null {
 
 export function getPlatformTotals() {
   const modules = getAllModules();
-  const ccnaLabs = getAllLabs();
-  const tracks = getAllTracks();
+  const ccnaLabs = getAllLabs(false);
+  const tracks = getAllTracks(false);
   const manuals = getAllManuals();
 
   const ccnaLessons = modules.reduce((acc, m) => acc + m.lessons.length, 0);
@@ -472,13 +532,20 @@ export function getPlatformTotals() {
 }
 
 export function getCCNAExam(): any {
-  const examFile = path.join(resolveContentDir(), "exams", "ccna-practice.json");
+  const bucket = getCacheBucket();
+  if (bucket.ccnaExam !== undefined) return bucket.ccnaExam;
+  const examFile = path.join(bucket.contentDir, "exams", "ccna-practice.json");
   if (!fs.existsSync(examFile)) return null;
-  return JSON.parse(fs.readFileSync(examFile, "utf8"));
+  bucket.ccnaExam = JSON.parse(fs.readFileSync(examFile, "utf8"));
+  return bucket.ccnaExam;
 }
 
 export function getTrackExams(): Record<string, any> {
-  const file = path.join(resolveContentDir(), "exams", "tracks-practice.json");
+  const bucket = getCacheBucket();
+  if (bucket.trackExams !== undefined) return bucket.trackExams;
+  const file = path.join(bucket.contentDir, "exams", "tracks-practice.json");
   if (!fs.existsSync(file)) return {};
-  return JSON.parse(fs.readFileSync(file, "utf8"));
+  const parsed = JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, any>;
+  bucket.trackExams = parsed;
+  return parsed;
 }

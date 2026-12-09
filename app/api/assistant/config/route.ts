@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { readAiConfig, discoverOllama, discoverGemini } from "@/lib/ai-config";
+import { isSafeHttpUrl } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +46,9 @@ export async function GET(req: Request) {
 
     if (discover) {
       const targetUrl = (customUrl || config.ollamaBaseUrl).replace(/\/+$/, "");
+      if (!isSafeHttpUrl(targetUrl)) {
+        return NextResponse.json({ error: "URL de Ollama inválida" }, { status: 400 });
+      }
       const probe = await runDiscovery(discover, targetUrl);
       return NextResponse.json({
         ...config,
@@ -65,6 +69,9 @@ export async function POST(req: Request) {
     if (body.action === "discover") {
       const { geminiApiKey: savedKey, ...config } = readAiConfig();
       const targetUrl = (body.ollamaBaseUrl || config.ollamaBaseUrl).replace(/\/+$/, "");
+      if (!isSafeHttpUrl(targetUrl)) {
+        return NextResponse.json({ error: "URL de Ollama inválida" }, { status: 400 });
+      }
       const keyOverride =
         typeof body.geminiApiKey === "string" && body.geminiApiKey.trim().length > 0
           ? body.geminiApiKey.trim()

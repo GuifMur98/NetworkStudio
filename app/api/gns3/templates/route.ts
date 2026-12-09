@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { GNS3Client, getGNS3Client } from "@/lib/gns3-client";
-import { getRuntimeConfig } from "@/lib/settings";
+import { isSafeHttpUrl, isSameOriginUrl } from "@/lib/security";
+import { getRuntimeConfig, normalizeHostUrl } from "@/lib/settings";
 import { provisionAndVerifyGns3Templates } from "@/lib/gns3-templates";
 
 export const dynamic = "force-dynamic";
@@ -21,17 +22,19 @@ export async function POST(req: Request) {
 
     if (body.gns3Host) {
       const current = getRuntimeConfig();
-      const rawHost = String(body.gns3Host).trim();
-      const testHost =
-        rawHost.startsWith("http://") || rawHost.startsWith("https://")
-          ? rawHost
-          : `http://${rawHost}`;
+      const testHost = normalizeHostUrl(String(body.gns3Host));
+      if (!isSafeHttpUrl(testHost)) {
+        return NextResponse.json({ online: false, results: [], error: "URL de GNS3 inválida" }, { status: 400 });
+      }
       const testUser =
         typeof body.gns3User === "string" ? body.gns3User.trim() : current.gns3User;
+      const sameTargetOrigin = isSameOriginUrl(testHost, current.gns3Host);
       const testPass =
         typeof body.gns3Pass === "string" && body.gns3Pass.length > 0
           ? body.gns3Pass
-          : current.gns3Pass;
+          : sameTargetOrigin
+          ? current.gns3Pass
+          : "";
       client = new GNS3Client(testHost, testUser, testPass);
     }
 

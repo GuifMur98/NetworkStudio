@@ -181,6 +181,15 @@ export async function POST(req: Request) {
       if (!(file instanceof File)) {
         return NextResponse.json({ error: "Archivo de imagen requerido" }, { status: 400 });
       }
+      const MAX_IMAGE_UPLOAD_BYTES = 1500 * 1024 * 1024;
+      if (file.size > MAX_IMAGE_UPLOAD_BYTES) {
+        return NextResponse.json(
+          {
+            error: `La imagen supera el límite de subida HTTP de 1.5 GB (${(file.size / 1024 ** 3).toFixed(2)} GB). Cópiala directamente en el servidor GNS3.`,
+          },
+          { status: 413 }
+        );
+      }
       const bytes = Buffer.from(await file.arrayBuffer());
       await client.uploadEmulatorImage(emulator, file.name, bytes, computeId);
 

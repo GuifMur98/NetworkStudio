@@ -37,9 +37,10 @@ jobs:
       - name: Install desktop dependencies
         run: npm --prefix desktop install --no-audit --no-fund
 
-      - name: Validate content & TypeScript
+      - name: Validate content, tests & TypeScript
         run: |
           npm run validate
+          npm test
           npx tsc --noEmit
 
       - name: Build Windows Setup & Portable Executables

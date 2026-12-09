@@ -380,10 +380,13 @@ async function callGemini(
   ];
 
   const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${apiKey}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
       signal: AbortSignal.timeout(30000),
       body: JSON.stringify({ contents }),
     }
@@ -428,10 +431,12 @@ async function streamOllamaToSse(
     { role: "user", content: message },
   ];
 
+  const controllerAbort = new AbortController();
+  const timeoutId = setTimeout(() => controllerAbort.abort(), 45000);
   const res = await fetch(`${baseUrl}/api/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    signal: AbortSignal.timeout(45000),
+    signal: controllerAbort.signal,
     body: JSON.stringify({
       model: targetModel,
       messages,
@@ -440,7 +445,10 @@ async function streamOllamaToSse(
     }),
   });
 
-  if (!res.ok || !res.body) return null;
+  if (!res.ok || !res.body) {
+    clearTimeout(timeoutId);
+    return null;
+  }
 
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
@@ -474,9 +482,19 @@ async function streamOllamaToSse(
         controller.enqueue(
           encoder.encode(`data: ${JSON.stringify({ delta: "", provider: "ollama", model: targetModel, done: true })}\n\n`)
         );
+      } catch {
+        // upstream aborted or closed
       } finally {
-        controller.close();
+        clearTimeout(timeoutId);
+        try {
+          controller.close();
+        } catch {}
       }
+    },
+    cancel() {
+      clearTimeout(timeoutId);
+      controllerAbort.abort();
+      reader.cancel().catch(() => {});
     },
   });
 
@@ -499,17 +517,25 @@ async function streamGeminiToSse(
     { role: "user", parts: [{ text: message }] },
   ];
 
+  const controllerAbort = new AbortController();
+  const timeoutId = setTimeout(() => controllerAbort.abort(), 30000);
   const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${apiKey}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: AbortSignal.timeout(30000),
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
+      signal: controllerAbort.signal,
       body: JSON.stringify({ contents }),
     }
   );
 
-  if (!res.ok || !res.body) return null;
+  if (!res.ok || !res.body) {
+    clearTimeout(timeoutId);
+    return null;
+  }
 
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
@@ -544,9 +570,19 @@ async function streamGeminiToSse(
         controller.enqueue(
           encoder.encode(`data: ${JSON.stringify({ delta: "", provider: "gemini", model, done: true })}\n\n`)
         );
+      } catch {
+        // upstream aborted or closed
       } finally {
-        controller.close();
+        clearTimeout(timeoutId);
+        try {
+          controller.close();
+        } catch {}
       }
+    },
+    cancel() {
+      clearTimeout(timeoutId);
+      controllerAbort.abort();
+      reader.cancel().catch(() => {});
     },
   });
 

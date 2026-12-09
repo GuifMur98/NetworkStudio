@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { NextRequest, NextResponse } from "next/server";
+import { isAllowedOvaTargetDir, isSafeHttpUrl } from "@/lib/security";
 import { getRuntimeConfig } from "@/lib/settings";
 
 export const runtime = "nodejs";
@@ -265,7 +266,14 @@ export async function GET(req: NextRequest) {
 
   // Default: action === "info"
   const cfg = getRuntimeConfig();
-  const targetDir = (req.nextUrl.searchParams.get("targetDir") || "").trim() || getDefaultTargetDir();
+  const requestedDir = (req.nextUrl.searchParams.get("targetDir") || "").trim();
+  if (requestedDir && !isAllowedOvaTargetDir(requestedDir)) {
+    return NextResponse.json(
+      { ok: false, error: "Directorio destino fuera de las ubicaciones permitidas." },
+      { status: 400 }
+    );
+  }
+  const targetDir = requestedDir ? path.resolve(requestedDir) : getDefaultTargetDir();
   const space = getDiskSpaceInfo(targetDir);
   const localOvas = listLocalOvas();
 
@@ -300,6 +308,11 @@ async function runBackgroundDownload(
   const isAppend = initialResponse.status === 206 && resumeOffset > 0;
   const flags = isAppend ? "a" : "w";
   const fileStream = fs.createWriteStream(partPath, { flags });
+  let streamError: Error | null = null;
+  fileStream.on("error", (err) => {
+    streamError = err;
+    runtimeJob.controller?.abort();
+  });
   const reader = initialResponse.body?.getReader();
   if (!reader) {
     fileStream.close();
@@ -315,11 +328,27 @@ async function runBackgroundDownload(
 
   try {
     while (true) {
+      if (streamError) throw streamError;
       const { done, value } = await reader.read();
       if (done) break;
       if (value && value.byteLength > 0) {
         if (!fileStream.write(Buffer.from(value))) {
-          await new Promise<void>((resolve) => fileStream.once("drain", resolve));
+          await new Promise<void>((resolve, reject) => {
+            const onDrain = () => {
+              cleanup();
+              resolve();
+            };
+            const onErr = (err: Error) => {
+              cleanup();
+              reject(err);
+            };
+            const cleanup = () => {
+              fileStream.off("drain", onDrain);
+              fileStream.off("error", onErr);
+            };
+            fileStream.once("drain", onDrain);
+            fileStream.once("error", onErr);
+          });
         }
         downloaded += value.byteLength;
         const now = Date.now();
@@ -343,9 +372,14 @@ async function runBackgroundDownload(
       }
     }
 
+    if (streamError) throw streamError;
     await new Promise<void>((resolve, reject) => {
+      if (streamError) {
+        reject(streamError);
+        return;
+      }
+      fileStream.once("error", reject);
       fileStream.end(() => resolve());
-      fileStream.on("error", reject);
     });
 
     if (fs.existsSync(finalPath)) {
@@ -456,6 +490,13 @@ export async function POST(req: NextRequest) {
       ? `${req.nextUrl.origin}${rawUrl}`
       : rawUrl;
 
+    if (!isSafeHttpUrl(resolvedUrl)) {
+      return NextResponse.json(
+        { ok: false, error: "La URL proporcionada para la OVA no es válida o está bloqueada." },
+        { status: 400 }
+      );
+    }
+
     try {
       const parsed = new URL(resolvedUrl);
       const host = parsed.hostname.toLowerCase();
@@ -482,7 +523,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const targetDir = path.resolve((body.targetDir || "").trim() || getDefaultTargetDir());
+    const requestedTargetDir = (body.targetDir || "").trim();
+    if (requestedTargetDir && !isAllowedOvaTargetDir(requestedTargetDir)) {
+      return NextResponse.json(
+        { ok: false, error: "Directorio destino fuera de las ubicaciones permitidas." },
+        { status: 400 }
+      );
+    }
+    const targetDir = requestedTargetDir ? path.resolve(requestedTargetDir) : getDefaultTargetDir();
     fs.mkdirSync(targetDir, { recursive: true });
 
     const space = getDiskSpaceInfo(targetDir);

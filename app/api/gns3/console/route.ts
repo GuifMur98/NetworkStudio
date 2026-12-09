@@ -232,6 +232,9 @@ async function waitForReady(session: TelnetSession, timeoutMs = 1500): Promise<v
       if (done) return;
       done = true;
       clearTimeout(timer);
+      session.socket.off("connect", finish);
+      session.socket.off("error", finish);
+      session.socket.off("close", finish);
       resolve();
     };
     const timer = setTimeout(finish, timeoutMs);
@@ -241,13 +244,24 @@ async function waitForReady(session: TelnetSession, timeoutMs = 1500): Promise<v
   });
 }
 
+function escapeTelnetIac(text: string): Buffer {
+  const buf = Buffer.from(text, "utf8");
+  if (!buf.includes(0xff)) return buf;
+  const out: number[] = [];
+  for (const byte of buf) {
+    out.push(byte);
+    if (byte === 0xff) out.push(0xff);
+  }
+  return Buffer.from(out);
+}
+
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const port = Number(searchParams.get("port"));
   const stream = searchParams.get("stream") === "1";
 
-  if (!port || Number.isNaN(port)) {
-    return NextResponse.json({ error: "Puerto Telnet requerido" }, { status: 400 });
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    return NextResponse.json({ error: "Puerto Telnet inválido (debe ser 1–65535)" }, { status: 400 });
   }
 
   const session = getOrCreateSession(port);
@@ -269,6 +283,16 @@ export async function GET(req: Request) {
   const encoder = new TextEncoder();
   let listenerRef: (() => void) | null = null;
   let heartbeat: NodeJS.Timeout | null = null;
+  const cleanupStream = () => {
+    if (listenerRef) {
+      session.listeners.delete(listenerRef);
+      listenerRef = null;
+    }
+    if (heartbeat) {
+      clearInterval(heartbeat);
+      heartbeat = null;
+    }
+  };
 
   const sseStream = new ReadableStream({
     start(controller) {
@@ -284,7 +308,10 @@ export async function GET(req: Request) {
           raw: session.rawOutput,
         });
         controller.enqueue(encoder.encode(`data: ${initPayload}\n\n`));
-      } catch {}
+      } catch {
+        cleanupStream();
+        return;
+      }
 
       listenerRef = () => {
         try {
@@ -299,7 +326,9 @@ export async function GET(req: Request) {
             delta,
           });
           controller.enqueue(encoder.encode(`data: ${payload}\n\n`));
-        } catch {}
+        } catch {
+          cleanupStream();
+        }
       };
 
       session.listeners.add(listenerRef);
@@ -307,12 +336,13 @@ export async function GET(req: Request) {
       heartbeat = setInterval(() => {
         try {
           controller.enqueue(encoder.encode(": keepalive\n\n"));
-        } catch {}
+        } catch {
+          cleanupStream();
+        }
       }, 15000);
     },
     cancel() {
-      if (listenerRef) session.listeners.delete(listenerRef);
-      if (heartbeat) clearInterval(heartbeat);
+      cleanupStream();
     },
   });
 
@@ -375,7 +405,7 @@ export async function POST(req: Request) {
       const lines = rawLines.slice(0, 500);
       for (const line of lines) {
         if (session.socket.destroyed) break;
-        session.socket.write(`${line}\r\n`);
+        session.socket.write(escapeTelnetIac(`${line}\r\n`));
         await new Promise((r) => setTimeout(r, 50));
       }
       session.lastActivity = Date.now();
@@ -383,10 +413,13 @@ export async function POST(req: Request) {
     }
 
     if (action === "input") {
+      if (typeof data !== "string") {
+        return NextResponse.json({ error: "data debe ser una cadena de texto" }, { status: 400 });
+      }
       if (session.socket.destroyed || !session.connected) {
         return NextResponse.json({ error: "Sesión Telnet no conectada" }, { status: 409 });
       }
-      session.socket.write(data);
+      session.socket.write(escapeTelnetIac(data));
       session.lastActivity = Date.now();
       return NextResponse.json({ success: true, connected: session.connected });
     }

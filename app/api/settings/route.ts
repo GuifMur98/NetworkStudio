@@ -1,10 +1,16 @@
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import crypto from "node:crypto";
+import Database from "better-sqlite3";
 import { NextResponse } from "next/server";
-import { getDb, getDbPath } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { GNS3Client, resetGNS3ClientCache } from "@/lib/gns3-client";
+import { isSafeHttpUrl, isSameOriginUrl } from "@/lib/security";
 import {
   getPublicRuntimeConfig,
   getRuntimeConfig,
+  normalizeHostUrl,
   resetSettingsToEnvDefaults,
   saveRuntimeConfig,
 } from "@/lib/settings";
@@ -18,17 +24,36 @@ export async function GET(req: Request) {
 
     if (download === "db") {
       const db = getDb();
+      const tmpPath = path.join(os.tmpdir(), `networkstudio-backup-${crypto.randomUUID()}.db`);
       try {
-        db.pragma("wal_checkpoint(TRUNCATE)");
-      } catch {}
-      const buf = fs.readFileSync(getDbPath());
-      return new Response(new Uint8Array(buf), {
-        headers: {
-          "Content-Type": "application/octet-stream",
-          "Content-Disposition": 'attachment; filename="networkstudio-backup.db"',
-          "Cache-Control": "no-store",
-        },
-      });
+        try {
+          db.pragma("wal_checkpoint(TRUNCATE)");
+        } catch {}
+        await db.backup(tmpPath);
+        // Redact plaintext secrets before exporting SQLite backup
+        const exportDb = new Database(tmpPath);
+        try {
+          exportDb
+            .prepare("DELETE FROM user_settings WHERE key IN ('gns3_pass', 'gemini_api_key')")
+            .run();
+        } finally {
+          exportDb.close();
+        }
+        const buf = await fs.promises.readFile(tmpPath);
+        return new Response(new Uint8Array(buf), {
+          headers: {
+            "Content-Type": "application/octet-stream",
+            "Content-Disposition": 'attachment; filename="networkstudio-backup.db"',
+            "Cache-Control": "no-store",
+          },
+        });
+      } finally {
+        for (const ext of ["", "-wal", "-shm"]) {
+          try {
+            await fs.promises.unlink(`${tmpPath}${ext}`);
+          } catch {}
+        }
+      }
     }
 
     if (download === "env") {
@@ -69,16 +94,20 @@ export async function POST(req: Request) {
 
     if (action === "test_gns3") {
       const current = getRuntimeConfig();
-      const rawHost = (body.gns3Host || current.gns3Host || "").trim();
-      const testHost =
-        rawHost.startsWith("http://") || rawHost.startsWith("https://")
-          ? rawHost
-          : `http://${rawHost}`;
+      const testHost = normalizeHostUrl(
+        typeof body.gns3Host === "string" && body.gns3Host.trim()
+          ? body.gns3Host
+          : current.gns3Host
+      );
+      if (!isSafeHttpUrl(testHost)) {
+        return NextResponse.json({ online: false, error: "URL de GNS3 inválida" }, { status: 400 });
+      }
       const testUser = typeof body.gns3User === "string" ? body.gns3User.trim() : current.gns3User;
+      const sameTargetOrigin = isSameOriginUrl(testHost, current.gns3Host);
       const testPass =
         typeof body.gns3Pass === "string" && body.gns3Pass.length > 0
           ? body.gns3Pass
-          : body.clearGns3Pass
+          : body.clearGns3Pass || !sameTargetOrigin
           ? ""
           : current.gns3Pass;
 
