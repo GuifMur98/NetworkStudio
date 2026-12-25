@@ -457,6 +457,7 @@ export default function SetupWizardPage() {
       });
       const data = await res.json();
       if (!res.ok || data.error) throw new Error(data.error || "Error al guardar");
+      window.dispatchEvent(new Event("ns:settings-updated"));
       router.push("/");
       router.refresh();
     } catch (e: any) {

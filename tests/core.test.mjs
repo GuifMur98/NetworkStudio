@@ -489,8 +489,10 @@ test("db & settings: inicialización SQLite aislada, redacción de secretos y re
   const os = require("node:os");
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ns-test-db-"));
   const prevDbPath = process.env.DATABASE_PATH;
+  const prevGns3Host = process.env.GNS3_HOST;
   const prevGlobalDb = globalThis.__networkstudio_db;
   process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
+  delete process.env.GNS3_HOST;
   delete globalThis.__networkstudio_db;
 
   let db;
@@ -507,11 +509,14 @@ test("db & settings: inicialización SQLite aislada, redacción de secretos y re
     assert.ok(tables.includes("subnet_stats"));
 
     const settings = loadTsModule("lib/settings.ts");
+    assert.equal(settings.getPublicRuntimeConfig().needsSetup, true);
+
     settings.saveRuntimeConfig({
       gns3Host: "192.168.56.10:3080",
       gns3Pass: "SuperSecretPass!",
       geminiApiKey: "AIzaFakeTestKey123",
       githubRepo: "GuifMur98/NetworkStudio",
+      setupCompleted: true,
       syncEnvFile: false,
     });
 
@@ -519,12 +524,14 @@ test("db & settings: inicialización SQLite aislada, redacción de secretos y re
     assert.equal(pub.gns3Host, "http://192.168.56.10:3080");
     assert.equal(pub.hasGns3Pass, true);
     assert.equal(pub.hasGeminiKey, true);
+    assert.equal(pub.needsSetup, false);
     assert.equal("gns3Pass" in pub, false);
     assert.equal("geminiApiKey" in pub, false);
 
     settings.resetSettingsToEnvDefaults();
     const runtimeAfterReset = settings.getRuntimeConfig();
     assert.notEqual(runtimeAfterReset.gns3Pass, "SuperSecretPass!");
+    assert.equal(settings.getPublicRuntimeConfig().needsSetup, true);
   } finally {
     try {
       db?.close();
@@ -533,6 +540,8 @@ test("db & settings: inicialización SQLite aislada, redacción de secretos y re
     if (prevGlobalDb) globalThis.__networkstudio_db = prevGlobalDb;
     if (prevDbPath === undefined) delete process.env.DATABASE_PATH;
     else process.env.DATABASE_PATH = prevDbPath;
+    if (prevGns3Host === undefined) delete process.env.GNS3_HOST;
+    else process.env.GNS3_HOST = prevGns3Host;
     try {
       fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
     } catch {}
