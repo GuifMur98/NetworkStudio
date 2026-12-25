@@ -1,13 +1,14 @@
 # Components
 
 ## Overview
-Client and shared UI component library for NetworkStudio. Covers the persistent NOC application shell (`AppShell`, `CommandPalette`, `ToastContainer`), curriculum study tools (`MarkdownRenderer`, `LessonOutlineClient`, `AudioPlayer`, `QuizWidget`), AI tutoring and infrastructure diagnostics (`LabTutorDrawer`, `InfraHealthCard`), and the GNS3 topology/console/packet-capture workspace (`Gns3StudioCanvas`, `TopologyViewer`, `NetworkNodeGlyph`, `ConsoleTerminalModal`, `NodeConfigureModal`, `LinkFiltersModal`, `PacketCapturePanel`), plus the subnetting calculator suite in `./Calculators/README.md`.
+Client and shared UI component library for NetworkStudio. Covers reusable NOC UI primitives (`ui/Button`, `ui/Badge`, `ui/Panel`, `ui/Modal`, `ui/EmptyState`, `ui/FormField`), the persistent NOC application shell (`AppShell`, `CommandPalette`, `ToastContainer`), curriculum study tools (`MarkdownRenderer`, `LessonOutlineClient`, `AudioPlayer`, `QuizWidget`), AI tutoring and infrastructure diagnostics (`LabTutorDrawer`, `InfraHealthCard`), and the GNS3 topology/console/packet-capture workspace (`Gns3StudioCanvas`, `TopologyViewer`, `NetworkNodeGlyph`, `ConsoleTerminalModal`, `NodeConfigureModal`, `LinkFiltersModal`, `PacketCapturePanel`), plus the subnetting calculator suite in `./Calculators/README.md`.
 
 ## Interface
+- `./ui/index.ts` (`[ui/Button.tsx:Button]`, `[ui/Badge.tsx:Badge]`, `[ui/Panel.tsx:Panel]`, `[ui/Modal.tsx:Modal]`, `[ui/EmptyState.tsx:EmptyState]`, `[ui/FormField.tsx:FieldLabel/TextInput/SelectInput]`): Reusable accessible NOC UI primitive library with `role="dialog"`/`aria-modal="true"` focus trapping & restoration (`Modal`), `useId()` label wiring (`FormField`), and consistent `focus-visible` rings.
 - `./Calculators/README.md` (`[Calculators/NetworkCalculators.tsx:NetworkCalculators]`): 8-tab IPv4/IPv6 subnetting, VLSM, CIDR, wildcard, route summarization, EUI-64, binary, and reference table suite.
-- `[AppShell.tsx:AppShell]`: Persistent desktop sidebar / mobile drawer shell with top context bar, `Ctrl+K`/`Cmd+K` search trigger, GNS3 health polling, global progress meter, `/setup` banner, `CommandPalette`, and `ToastContainer`.
+- `[AppShell.tsx:AppShell]`: Persistent desktop sidebar / mobile drawer shell (`100dvh`, `#main-content` skip-link, `aria-current="page"`) with top context bar, `Ctrl+K`/`Cmd+K` search trigger, GNS3 health polling, GPU `scaleX` global progress meter, `/setup` banner, `CommandPalette`, and `ToastContainer`.
 - `[AudioPlayer.tsx:AudioPlayer]`: Web Speech API (`speechSynthesis`) text-to-speech narrator with markdown stripping and `1.0x`/`1.25x`/`1.5x` speed cycling.
-- `[CommandPalette.tsx:CommandPalette]`: `Ctrl+K` modal search palette across lessons, labs, manuals, and tools fetched from `/api/search`.
+- `[CommandPalette.tsx:CommandPalette]`: Accessible `Ctrl+K` modal search palette (`role="combobox"`/`listbox`/`option`, `Escape` & focus trap via `Modal`) across lessons, labs, manuals, and tools fetched from `/api/search`.
 - `[ConsoleTerminalModal.tsx:ConsoleTerminalModal]`, `[ConsoleTerminalModal.tsx:ConsoleTarget]`: Multi-device VT100 (`@xterm/xterm`) and embedded Web/VNC console modal with SSE Telnet streaming, bulk line paste, `.log` export, minimize dock, and external console launch.
 - `[Gns3StudioCanvas.tsx:Gns3StudioCanvas]`, `[Gns3StudioCanvas.tsx:StudioNode]`, `[Gns3StudioCanvas.tsx:StudioLink]`, `[Gns3StudioCanvas.tsx:StudioLinkFilters]`, `[Gns3StudioCanvas.tsx:StudioDrawing]`, `[Gns3StudioCanvas.tsx:CanvasToolMode]`, `[Gns3StudioCanvas.tsx:SingleNodeAction]`, `[Gns3StudioCanvas.tsx:BatchNodeAction]`, `[Gns3StudioCanvas.tsx:StudioLinkAction]`: Interactive SVG sandbox canvas supporting drag-and-drop template placement, multi-node marquee selection, grid snapping, port-level cable wiring, annotations (`note`/`rect`/`ellipse`/`line`), and node/link/drawing context menus.
 - `[InfraHealthCard.tsx:InfraHealthCard]`: Dual status card reporting GNS3 server/templates health and Ollama/Gemini AI configuration.
@@ -19,7 +20,7 @@ Client and shared UI component library for NetworkStudio. Covers the persistent 
 - `[NodeConfigureModal.tsx:NodeConfigureModal]`: Tabbed GNS3 node configuration modal (`general`, `network`, `hardware`) for QEMU hardware/adapters, Ethernet switch VLAN/dot1q/QinQ ports, hub ports, Cloud UDP tunnels, and node metadata.
 - `[PacketCapturePanel.tsx:PacketCapturePanel]`, `[PacketCapturePanel.tsx:CaptureTarget]`: Live PCAP frame inspector table with protocol/address/info filtering, stop control, and `.pcap` download.
 - `[QuizWidget.tsx:QuizWidget]`: Per-lesson multiple-choice comprehension quiz with score grading, saved best-record lookup, and progress persistence.
-- `[ToastContainer.tsx:ToastContainer]`: Floating bottom-right toast stack listening to `"ns:toast"` window events.
+- `[ToastContainer.tsx:ToastContainer]`: Floating bottom-right `aria-live` (`status`/`alert`) toast stack listening to `"ns:toast"` window events.
 - `[TopologyViewer.tsx:TopologyViewer]`, `[TopologyViewer.tsx:ActiveDeviceInfo]`, `[TopologyViewer.tsx:ActiveLinkInfo]`: Read-only lab topology SVG viewer with zoom/pan, live node/link status, node/link context menus, and collapsible IP addressing table.
 
 ## Invariants
@@ -53,7 +54,7 @@ Client and shared UI component library for NetworkStudio. Covers the persistent 
 - `[MarkdownRenderer.tsx:CodeBlockFrame]`: Copies code block text to `navigator.clipboard`, dispatches a toast via `notifyToast`, and runs an `1800` ms `setTimeout`.
 - `[NodeConfigureModal.tsx:NodeConfigureModal]`: Invokes async `onStopNode` and `onSaveConfig` callbacks to mutate GNS3 node state.
 - `[PacketCapturePanel.tsx:PacketCapturePanel]`: Polls `/api/gns3/capture` (`mode=inspect`) every `3500` ms via `setInterval` and invokes `onStopCapture`.
-- `[QuizWidget.tsx:QuizWidget]`: Reads and posts `/api/progress`, triggers `window.alert` on incomplete submit, dispatches `window` `"ns:progress-updated"` event, and invokes `onCompleted`.
+- `[QuizWidget.tsx:QuizWidget]`: Reads and posts `/api/progress`, notifies incomplete submit via non-blocking `notifyToast`, dispatches `window` `"ns:progress-updated"` event, and invokes `onCompleted`.
 - `[ToastContainer.tsx:ToastContainer]`: Subscribes to `window` `"ns:toast"` events and schedules per-toast auto-dismiss timers via `setTimeout`.
 - `[TopologyViewer.tsx:TopologyViewer]`: Registers `window` `"click"` and `"keydown"` listeners, copies `telnet` commands to `navigator.clipboard` with a `1500` ms `setTimeout`, launches external consoles via `launchExternalConsole`, and invokes parent action callbacks.
 

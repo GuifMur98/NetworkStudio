@@ -1,6 +1,6 @@
 {
     "name":  "network-studio-desktop",
-    "version":  "1.1.0",
+    "version":  "1.2.0",
     "description":  "NetworkStudio Desktop - Entorno NOC y Laboratorios GNS3",
     "main":  "main.js",
     "private":  true,
@@ -19,6 +19,8 @@
     "build":  {
                   "appId":  "com.networkstudio.app",
                   "productName":  "NetworkStudio",
+                  "copyright":  "Copyright © 2026 NetworkStudio",
+                  "executableName":  "NetworkStudio",
                   "directories":  {
                                       "output":  "../dist",
                                       "buildResources":  "build"
@@ -26,9 +28,19 @@
                   "files":  [
                                 "main.js",
                                 "preload.js",
+                                "server-bootstrap.cjs",
                                 "package.json"
                             ],
                   "extraResources":  [
+                                         {
+                                             "from":  "build",
+                                             "to":  "icons",
+                                             "filter":  [
+                                                            "icon.ico",
+                                                            "icon.png",
+                                                            "tray-icon.png"
+                                                        ]
+                                         },
                                          {
                                              "from":  "staging/standalone",
                                              "to":  "standalone",
@@ -60,6 +72,8 @@
                               ],
                   "win":  {
                               "icon":  "build/icon.ico",
+                              "legalTrademarks":  "NetworkStudio",
+                              "requestedExecutionLevel":  "asInvoker",
                               "target":  [
                                              {
                                                  "target":  "nsis",

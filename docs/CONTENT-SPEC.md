@@ -131,11 +131,11 @@ Los tracks adicionales siguen el mismo formato bajo `content/tracks/<track-slug>
 6. `## Verificación` (comandos show esperados)
 7. `## Preguntas de repaso` (3-5 preguntas con respuesta breve)
 
-`solution.md` incluye la configuración completa de cada equipo y la explicación de por qué cumple.
+`solution.md` incluye la configuración completa de cada equipo y la explicación de por qué cumple (mínimo estricto **70 palabras** validado por `tools/validate-content.mjs` tanto en CCNA como en tracks).
 
 Los checks se ejecutan por consola y deben basarse en salidas reales del sistema operativo (`vios-l3`, `vios-l2`, `fortigate`, `asav`, `noble-linux`). Un check soporta:
 - `contains`: lista de cadenas que deben aparecer **todas** (case-insensitive).
-- `regex` *(opcional)*: expresión regular multilínea (`im`) verificada contra la salida CLI capturada.
+- `regex` *(opcional, `string | string[]`)*: expresión regular o arreglo de expresiones regulares multilínea (`im`) verificadas contra la salida CLI capturada.
 - `anyOf` *(opcional)*: lista donde basta con que al menos **una** cadena aparezca (case-insensitive).
 
 No usar checks sobre laboratorios WLC o automatización si la consola no es CLI; en ese caso `"checks": []` y `"level": "Guiado"`.
