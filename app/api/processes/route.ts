@@ -7,9 +7,9 @@ export const dynamic = "force-dynamic";
 function readVersion(): string {
   try {
     const pkg = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "package.json"), "utf8"));
-    return pkg.version || "1.2.0";
+    return pkg.version || "1.2.1";
   } catch {
-    return "1.2.0";
+    return "1.2.1";
   }
 }
 
