@@ -176,7 +176,10 @@ export function saveRuntimeConfig(input: UpdateRuntimeConfigInput): {
   `);
 
   if (typeof input.gns3Host === "string" && input.gns3Host.trim()) {
-    upsert.run("gns3_host", normalizeHostUrl(input.gns3Host));
+    const normalizedGns3 = normalizeHostUrl(input.gns3Host);
+    if (isSafeHttpUrl(normalizedGns3)) {
+      upsert.run("gns3_host", normalizedGns3);
+    }
   }
   if (typeof input.gns3User === "string") {
     upsert.run("gns3_user", input.gns3User.trim() || "admin");
@@ -203,10 +206,10 @@ export function saveRuntimeConfig(input: UpdateRuntimeConfigInput): {
     );
   }
   if (typeof input.ollamaBaseUrl === "string") {
-    upsert.run(
-      "ollama_base_url",
-      normalizeHostUrl(input.ollamaBaseUrl || "http://localhost:11434")
-    );
+    const normalizedOllama = normalizeHostUrl(input.ollamaBaseUrl || "http://localhost:11434");
+    if (isSafeHttpUrl(normalizedOllama)) {
+      upsert.run("ollama_base_url", normalizedOllama);
+    }
   }
   if (typeof input.ollamaModel === "string") {
     upsert.run("ollama_model", input.ollamaModel.trim());

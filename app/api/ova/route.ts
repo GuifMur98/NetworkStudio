@@ -3,7 +3,8 @@ import os from "node:os";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { NextRequest, NextResponse } from "next/server";
-import { isAllowedOvaTargetDir, isSafeHttpUrl } from "@/lib/security";
+import { isAllowedOvaTargetDir, isPathInside, isSafeHttpUrl } from "@/lib/security";
+import { parseJsonBody } from "@/lib/api-validation";
 import { getRuntimeConfig } from "@/lib/settings";
 
 export const runtime = "nodejs";
@@ -208,7 +209,14 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const fullPath = path.join(getLocalOvaDir(), targetInfo.name);
+    const localOvaDir = getLocalOvaDir();
+    const fullPath = path.join(localOvaDir, targetInfo.name);
+    if (!isPathInside(fullPath, localOvaDir)) {
+      return NextResponse.json(
+        { ok: false, error: "Ruta de archivo .ova inválida." },
+        { status: 400 }
+      );
+    }
     const total = targetInfo.sizeBytes;
     const rangeHeader = req.headers.get("range");
     const safeDisposition = `attachment; filename="${targetInfo.name.replace(/"/g, "")}"`;
@@ -432,12 +440,14 @@ async function runBackgroundDownload(
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as {
+    const parsedBody = await parseJsonBody<{
       action?: string;
       url?: string;
       targetDir?: string;
       filename?: string;
-    };
+    }>(req);
+    if (!parsedBody.ok) return parsedBody.response;
+    const body = parsedBody.data;
 
     const action = body.action || "start_download";
     const runtimeJob = getJobRuntime();
@@ -562,12 +572,45 @@ export async function POST(req: NextRequest) {
       headers["Range"] = `bytes=${resumeOffset}-`;
     }
 
-    const res = await fetch(resolvedUrl, {
-      method: "GET",
-      headers,
-      redirect: "follow",
-      signal: controller.signal,
-    });
+    const MAX_REDIRECTS = 5;
+    let currentUrl = resolvedUrl;
+    let res: Response | null = null;
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      if (!isSafeHttpUrl(currentUrl)) {
+        runtimeJob.controller = null;
+        return NextResponse.json(
+          { ok: false, error: "Redirección bloqueada hacia destino no permitido." },
+          { status: 400 }
+        );
+      }
+      res = await fetch(currentUrl, {
+        method: "GET",
+        headers,
+        redirect: "manual",
+        signal: controller.signal,
+      });
+      if (res.status >= 300 && res.status < 400) {
+        const location = res.headers.get("location");
+        try {
+          await res.body?.cancel();
+        } catch {}
+        if (!location) break;
+        currentUrl = new URL(location, currentUrl).toString();
+        if (hop === MAX_REDIRECTS) {
+          runtimeJob.controller = null;
+          return NextResponse.json(
+            { ok: false, error: "Demasiadas redirecciones al descargar la OVA." },
+            { status: 502 }
+          );
+        }
+        continue;
+      }
+      break;
+    }
+    if (!res) {
+      runtimeJob.controller = null;
+      return NextResponse.json({ ok: false, error: "No se obtuvo respuesta del servidor." }, { status: 502 });
+    }
 
     const contentType = (res.headers.get("content-type") || "").toLowerCase();
     if (contentType.includes("text/html")) {

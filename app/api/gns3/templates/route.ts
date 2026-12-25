@@ -3,6 +3,7 @@ import { GNS3Client, getGNS3Client } from "@/lib/gns3-client";
 import { isSafeHttpUrl, isSameOriginUrl } from "@/lib/security";
 import { getRuntimeConfig, normalizeHostUrl } from "@/lib/settings";
 import { provisionAndVerifyGns3Templates } from "@/lib/gns3-templates";
+import { parseJsonBody } from "@/lib/api-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,15 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json().catch(() => ({}));
+    const rawText = await req.text();
+    let body: Record<string, any> = {};
+    if (rawText.trim()) {
+      const parsed = await parseJsonBody<Record<string, any>>(
+        new Request(req.url, { method: "POST", body: rawText, headers: req.headers })
+      );
+      if (!parsed.ok) return parsed.response;
+      body = parsed.data;
+    }
     let client = getGNS3Client();
 
     if (body.gns3Host) {

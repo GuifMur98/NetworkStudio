@@ -1,8 +1,15 @@
 import { NextResponse } from "next/server";
 import { readAiConfig } from "@/lib/ai-config";
 import { getDb } from "@/lib/db";
+import { isSafeSlug } from "@/lib/security";
+import { parseJsonBody } from "@/lib/api-validation";
 
 export const dynamic = "force-dynamic";
+
+const MAX_MESSAGE_CHARS = 8000;
+const MAX_SESSION_ID_CHARS = 64;
+const MAX_HISTORY_ENTRIES = 20;
+const MAX_HISTORY_ENTRY_CHARS = 4000;
 
 function saveTurnToDb(
   sessionId: string | undefined,
@@ -84,6 +91,9 @@ export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const sessionId = searchParams.get("sessionId") || "main-assistant";
+    if (sessionId.length > MAX_SESSION_ID_CHARS || !isSafeSlug(sessionId)) {
+      return NextResponse.json({ error: "Invalid sessionId" }, { status: 400 });
+    }
     const db = getDb();
     const rows = db
       .prepare(
@@ -100,6 +110,9 @@ export async function DELETE(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const sessionId = searchParams.get("sessionId") || "main-assistant";
+    if (sessionId.length > MAX_SESSION_ID_CHARS || !isSafeSlug(sessionId)) {
+      return NextResponse.json({ error: "Invalid sessionId" }, { status: 400 });
+    }
     const db = getDb();
     db.prepare("DELETE FROM ai_conversations WHERE session_id = ?").run(sessionId);
     return NextResponse.json({ ok: true, sessionId });
@@ -269,7 +282,7 @@ Para resolver este desafío paso a paso con éxito:
 ¡Hola! Estoy listo para asistirte en cualquier tema de tu preparación CCNA, CCNP, FortiGate o Linux:
 
 - **Dudas conceptuales**: Modelos OSI/TCP-IP, IPv4/IPv6, STP, OSPF, EIGRP, ACLs, NAT, QoS, SDN, REST APIs.
-- **Pistas en Laboratorios**: Si estás realizando alguno de los 28 labs prácticos en GNS3, dime en qué paso te encuentras y analizaremos la configuración.
+- **Pistas en Laboratorios**: Si estás realizando cualquiera de los laboratorios prácticos en GNS3, dime en qué paso te encuentras y analizaremos la configuración.
 - **Explicación de Comandos**: Sintaxis de Cisco IOS, flags de verificación y análisis de salidas \`show\`.
 
 ¿Qué tema o laboratorio deseas repasar hoy?`;
@@ -625,16 +638,39 @@ function createLocalSseStream(reply: string): ReadableStream<Uint8Array> {
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const message: string = body.message || body.prompt || "";
-    const wantStream = body.stream === true;
-    const sessionId: string | undefined =
-      typeof body.sessionId === "string" && body.sessionId.trim() ? body.sessionId.trim() : undefined;
-    const { labContext, conversationHistory = [] } = body;
-
-    if (!message) {
+    const parsed = await parseJsonBody<Record<string, any>>(req);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.data;
+    const rawMessage = body.message ?? body.prompt;
+    if (typeof rawMessage !== "string" || !rawMessage.trim()) {
       return NextResponse.json({ error: "Message is required" }, { status: 400 });
     }
+    if (rawMessage.length > MAX_MESSAGE_CHARS) {
+      return NextResponse.json(
+        { error: `Message exceeds ${MAX_MESSAGE_CHARS} characters` },
+        { status: 400 }
+      );
+    }
+    const message = rawMessage.trim();
+    const wantStream = body.stream === true;
+    let sessionId: string | undefined;
+    if (typeof body.sessionId === "string" && body.sessionId.trim()) {
+      const trimmedSession = body.sessionId.trim();
+      if (trimmedSession.length > MAX_SESSION_ID_CHARS || !isSafeSlug(trimmedSession)) {
+        return NextResponse.json({ error: "Invalid sessionId" }, { status: 400 });
+      }
+      sessionId = trimmedSession;
+    }
+
+    const rawHistory = Array.isArray(body.conversationHistory) ? body.conversationHistory : [];
+    const conversationHistory = rawHistory
+      .slice(-MAX_HISTORY_ENTRIES)
+      .filter((entry: any) => entry && typeof entry === "object" && typeof entry.text === "string")
+      .map((entry: any) => ({
+        sender: entry.sender === "user" ? "user" : "assistant",
+        text: entry.text.slice(0, MAX_HISTORY_ENTRY_CHARS),
+      }));
+    const { labContext } = body;
 
     const config = readAiConfig();
     const ctxText = formatLabContext(labContext);

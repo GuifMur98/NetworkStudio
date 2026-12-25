@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getGNS3Client } from "@/lib/gns3-client";
 import { evaluateTemplatesCatalog, inferImagePreset } from "@/lib/gns3-catalog";
+import { isValidGns3Id, parseJsonBody, sanitizeUploadFilename } from "@/lib/api-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -181,6 +182,13 @@ export async function POST(req: Request) {
       if (!(file instanceof File)) {
         return NextResponse.json({ error: "Archivo de imagen requerido" }, { status: 400 });
       }
+      if (!isValidGns3Id(computeId)) {
+        return NextResponse.json({ error: "computeId inválido" }, { status: 400 });
+      }
+      const cleanName = sanitizeUploadFilename(file.name);
+      if (!cleanName.ok) {
+        return NextResponse.json({ error: cleanName.error }, { status: 400 });
+      }
       const MAX_IMAGE_UPLOAD_BYTES = 1500 * 1024 * 1024;
       if (file.size > MAX_IMAGE_UPLOAD_BYTES) {
         return NextResponse.json(
@@ -191,37 +199,46 @@ export async function POST(req: Request) {
         );
       }
       const bytes = Buffer.from(await file.arrayBuffer());
-      await client.uploadEmulatorImage(emulator, file.name, bytes, computeId);
+      await client.uploadEmulatorImage(emulator, cleanName.filename, bytes, computeId);
 
       let template = null;
       if (autoRegister) {
         const payload = buildTemplatePayload({
-          filename: file.name,
+          filename: cleanName.filename,
           emulator,
           computeId,
         });
         template = await client.createTemplate(payload).catch(() => null);
       }
-      return NextResponse.json({ success: true, filename: file.name, emulator, template });
+      return NextResponse.json({ success: true, filename: cleanName.filename, emulator, template });
     }
 
-    const body = await req.json();
+    const parsed = await parseJsonBody<Record<string, any>>(req);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.data;
     const action = body.action || "register";
 
     if (action === "update_template") {
-      const { templateId, ...rest } = body;
-      if (!templateId) {
-        return NextResponse.json({ error: "templateId requerido" }, { status: 400 });
+      const { templateId } = body;
+      if (!isValidGns3Id(templateId)) {
+        return NextResponse.json({ error: "templateId inválido o faltante" }, { status: 400 });
       }
-      delete rest.action;
-      const updated = await client.updateTemplate(templateId, rest);
+      const allowedPayload: Record<string, any> = {};
+      if (typeof body.name === "string" && body.name.trim()) allowedPayload.name = body.name.trim();
+      if (typeof body.category === "string" && body.category.trim()) allowedPayload.category = body.category.trim();
+      if (typeof body.ram === "number" && Number.isFinite(body.ram)) allowedPayload.ram = Math.round(body.ram);
+      if (typeof body.adapters === "number" && Number.isFinite(body.adapters)) allowedPayload.adapters = Math.round(body.adapters);
+      if (typeof body.console_type === "string" && body.console_type.trim()) allowedPayload.console_type = body.console_type.trim();
+      if (typeof body.symbol === "string" && body.symbol.trim()) allowedPayload.symbol = body.symbol.trim();
+      if (typeof body.hda_disk_interface === "string" && body.hda_disk_interface.trim()) allowedPayload.hda_disk_interface = body.hda_disk_interface.trim();
+      const updated = await client.updateTemplate(templateId, allowedPayload);
       return NextResponse.json({ success: true, template: updated });
     }
 
     if (action === "delete_template") {
       const { templateId } = body;
-      if (!templateId) {
-        return NextResponse.json({ error: "templateId requerido" }, { status: 400 });
+      if (!isValidGns3Id(templateId)) {
+        return NextResponse.json({ error: "templateId inválido o faltante" }, { status: 400 });
       }
       await client.deleteTemplate(templateId);
       return NextResponse.json({ success: true });
@@ -236,10 +253,15 @@ export async function POST(req: Request) {
       const errors = [];
       for (const item of items) {
         try {
+          const itemCid = item?.computeId || "local";
+          if (!isValidGns3Id(itemCid) || typeof item?.filename !== "string" || !item.filename.trim()) {
+            errors.push({ filename: String(item?.filename || ""), error: "Parámetros de imagen inválidos" });
+            continue;
+          }
           const payload = buildTemplatePayload({
             filename: item.filename,
             emulator: item.emulator || "qemu",
-            computeId: item.computeId || "local",
+            computeId: itemCid,
             name: item.suggestedName,
             category: item.suggestedCategory,
             ram: item.suggestedRam,
@@ -271,6 +293,9 @@ export async function POST(req: Request) {
 
     if (!filename || typeof filename !== "string") {
       return NextResponse.json({ error: "Se requiere el nombre del archivo de imagen" }, { status: 400 });
+    }
+    if (!isValidGns3Id(computeId)) {
+      return NextResponse.json({ error: "computeId inválido" }, { status: 400 });
     }
 
     const emu =
