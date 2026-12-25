@@ -100,6 +100,12 @@ export function getPublicRuntimeConfig(): PublicRuntimeConfig {
     return "default";
   };
 
+  const hasGns3Configured =
+    cfg.setupCompleted ||
+    sqliteKeys.has("gns3_host") ||
+    Boolean(process.env.GNS3_HOST && process.env.GNS3_HOST.trim().length > 0) ||
+    cfg.gns3Host !== "http://localhost:80";
+
   return {
     gns3Host: cfg.gns3Host,
     gns3User: cfg.gns3User,
@@ -112,10 +118,7 @@ export function getPublicRuntimeConfig(): PublicRuntimeConfig {
     hasGeminiKey: cfg.geminiApiKey.trim().length > 0,
     githubRepo: cfg.githubRepo,
     setupCompleted: cfg.setupCompleted,
-    needsSetup:
-      !cfg.setupCompleted &&
-      !process.env.GNS3_HOST &&
-      cfg.gns3Host === "http://localhost:80",
+    needsSetup: !hasGns3Configured,
     dbPath: getDbPath(),
     isPackaged: process.env.NETWORKSTUDIO_PACKAGED === "1",
     sources: {
@@ -265,7 +268,7 @@ export function resetSettingsToEnvDefaults(): PublicRuntimeConfig {
     `DELETE FROM user_settings WHERE key IN (
       'gns3_host', 'gns3_user', 'gns3_pass', 'ova_download_url',
       'ai_provider', 'ollama_base_url', 'ollama_model',
-      'gemini_model', 'gemini_api_key', 'github_repo'
+      'gemini_model', 'gemini_api_key', 'github_repo', 'setup_completed'
     )`
   ).run();
   return getPublicRuntimeConfig();
