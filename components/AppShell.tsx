@@ -135,13 +135,19 @@ export function AppShell({
     } catch {}
   };
 
+  const refreshSettingsState = async () => {
+    try {
+      const res = await fetch("/api/settings", { cache: "no-store" });
+      if (!res.ok) return;
+      const d = await res.json();
+      setNeedsSetup(!!d.needsSetup);
+    } catch {}
+  };
+
   useEffect(() => {
     checkGns3();
     fetchStats();
-    fetch("/api/settings")
-      .then((r) => r.json())
-      .then((d) => setNeedsSetup(!!d.needsSetup))
-      .catch(() => {});
+    refreshSettingsState();
     fetch("/api/updates")
       .then((r) => r.json())
       .then((u) => {
@@ -151,6 +157,10 @@ export function AppShell({
     const onProgressUpdated = () => {
       fetchStats();
     };
+    const onSettingsUpdated = () => {
+      refreshSettingsState();
+      checkGns3();
+    };
     const onGlobalKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -158,17 +168,20 @@ export function AppShell({
       }
     };
     window.addEventListener("ns:progress-updated", onProgressUpdated);
+    window.addEventListener("ns:settings-updated", onSettingsUpdated);
     window.addEventListener("keydown", onGlobalKey);
     const interval = setInterval(checkGns3, 30000);
     return () => {
       clearInterval(interval);
       window.removeEventListener("ns:progress-updated", onProgressUpdated);
+      window.removeEventListener("ns:settings-updated", onSettingsUpdated);
       window.removeEventListener("keydown", onGlobalKey);
     };
   }, []);
 
   useEffect(() => {
     setMobileOpen(false);
+    refreshSettingsState();
   }, [pathname]);
 
   const navGroups: { title: string; items: NavItem[] }[] = [
@@ -562,6 +575,17 @@ export function AppShell({
     );
   };
 
+  if (pathname.startsWith("/monitor")) {
+    return (
+      <div className="min-h-dvh bg-[#05080f] text-slate-100 noc-canvas">
+        <main id="main-content" tabIndex={-1} className="min-h-dvh w-full focus:outline-none">
+          {children}
+        </main>
+        <ToastContainer />
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen bg-ink-950 text-slate-100">
       <a
@@ -703,7 +727,7 @@ export function AppShell({
         </header>
 
         {/* Setup Onboarding Banner if unconfigured */}
-        {needsSetup && !pathname.startsWith("/setup") && !pathname.startsWith("/settings") && (
+        {needsSetup && !gns3Status.online && !pathname.startsWith("/setup") && !pathname.startsWith("/settings") && (
           <div className="border-b border-signal/30 bg-signal/10 px-6 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-slate-200">
               <Rocket className="h-4 w-4 text-signal shrink-0" />

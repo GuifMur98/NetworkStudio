@@ -18,6 +18,7 @@ Next.js App Router application root defining the global layout, self-hosted typo
 - `./ccna/README.md` — CCNA 200-301 curriculum hub (`/ccna`), study modules, and GNS3 labs.
 - `./exam/README.md` — Certification exam and flashcard simulators (`/exam/ccna`).
 - `./manuals/README.md` — Technical manuals library and Markdown reader (`/manuals`).
+- `./monitor/page.tsx` — Standalone live Process & Server Console Monitor window (`/monitor`).
 - `./practice/README.md` — Interactive practice drills (`/practice/subnetting`).
 - `./progress/README.md` — Global study analytics and infrastructure health (`/progress`).
 - `./sandbox/README.md` — Visual GNS3 Studio IDE (`/sandbox`).

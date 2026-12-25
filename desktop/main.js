@@ -349,7 +349,7 @@ function openProcessMonitorWindow() {
     processMonitorWindow = null;
   });
 
-  processMonitorWindow.loadURL(`${appLocalUrl}/settings#procesos`).catch(() => {});
+  processMonitorWindow.loadURL(`${appLocalUrl}/monitor`).catch(() => {});
 }
 
 function refreshTrayMenu() {
@@ -499,6 +499,20 @@ function setupUpdaterHandlers() {
     if (!assertLocalIpcSender(event)) return { ok: false };
     openProcessMonitorWindow();
     return { ok: true };
+  });
+
+  ipcMain.handle("ns:focus-main", async (event, route) => {
+    if (!assertLocalIpcSender(event)) return { ok: false };
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+      if (typeof route === "string" && route.startsWith("/") && appLocalUrl) {
+        await mainWindow.loadURL(`${appLocalUrl}${route}`).catch(() => {});
+      }
+      return { ok: true };
+    }
+    return { ok: false };
   });
 
   ipcMain.handle("ns:quit-all", async (event) => {
