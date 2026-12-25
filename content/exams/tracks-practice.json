@@ -3249,9 +3249,9 @@
   },
   "kali-linux": {
     "id": "kali-linux",
-    "title": "Simulacro Auditoría Ética, Kali Linux & Blue Team",
-    "description": "Banco oficial de 40 preguntas estilo examen práctico sobre Nmap NSE, ataques L2 vs DAI/BPDU Guard, auditoría Web/TLS, Hydra vs Fail2ban, Pivoting, PCAP Forensics y Suricata IDS.",
-    "durationMinutes": 55,
+    "title": "Simulacro Auditoría Ética, Kali Linux (KLCP) & Blue Team",
+    "description": "Banco oficial de 60 preguntas estilo examen práctico sobre KLCP PEN-103 (apt/dpkg/FHS/live-build/hardening), Nmap NSE, ataques L2 vs DAI/BPDU Guard, auditoría Web/TLS, Hydra vs Fail2ban, Pivoting, PCAP Forensics y Suricata IDS.",
+    "durationMinutes": 75,
     "passingScore": 700,
     "maxScore": 1000,
     "domains": [
@@ -3796,6 +3796,266 @@
         ],
         "answer": 0,
         "explanation": "El modo IPS protege activamente bloqueando ataques inline, pero exige diseño de alta disponibilidad/bypass para no cortar producción."
+      },
+      {
+        "id": "k41",
+        "domain": "K1.0",
+        "question": "Según el currículo oficial KLCP (PEN-103), ¿por qué Kali Linux deshabilita por defecto los servicios de red (`ssh`, `apache2`, `postgresql`) incluso inmediatamente después de instalarlos?",
+        "options": [
+          "Porque el kernel de Kali no soporta sockets TCP entrantes",
+          "Para minimizar la superficie de ataque del equipo auditor al conectarse a redes desconocidas mediante `policy-rc.d`",
+          "Porque systemd está eliminado en Kali Rolling",
+          "Para impedir el arranque de herramientas gráficas"
+        ],
+        "answer": 1,
+        "explanation": "Kali bloquea el autoinicio de demonios de red en paquetes Debian vía `/usr/sbin/policy-rc.d` hasta que el operador los habilite explícitamente."
+      },
+      {
+        "id": "k42",
+        "domain": "K1.0",
+        "question": "¿Qué línea de repositorio en `/etc/apt/sources.list` corresponde a una instalación oficial y estable de **Kali Linux**?",
+        "options": [
+          "`deb http://archive.ubuntu.com/ubuntu noble main universe`",
+          "`deb http://http.kali.org/kali kali-bleeding-edge-only main`",
+          "`deb http://http.kali.org/kali kali-rolling main contrib non-free non-free-firmware`",
+          "`deb http://deb.debian.org/debian experimental main`"
+        ],
+        "answer": 2,
+        "explanation": "Mezclar repositorios de Debian Sid o PPAs de Ubuntu con `kali-rolling` rompe dependencias críticas (`libc6`/Python) generando un sistema inestable."
+      },
+      {
+        "id": "k43",
+        "domain": "K1.0",
+        "question": "Al actualizar una instalación *rolling release* de Kali Linux, ¿qué comando garantiza que las dependencias nuevas o reemplazadas se resuelvan por completo sin dejar paquetes retenidos?",
+        "options": [
+          "`sudo apt update && sudo apt full-upgrade -y`",
+          "`sudo dpkg --configure -a` únicamente",
+          "`sudo apt-get clean`",
+          "`sudo apt hold all`"
+        ],
+        "answer": 0,
+        "explanation": "`apt full-upgrade` (equivalente a `dist-upgrade`) gestiona cambios de dependencias entre versiones de paquetes, algo habitual en `kali-rolling`."
+      },
+      {
+        "id": "k44",
+        "domain": "K1.0",
+        "question": "¿Qué comando `dpkg` identifica exactamente qué paquete Debian instaló el binario `/usr/bin/hydra`?",
+        "options": [
+          "`dpkg -L /usr/bin/hydra`",
+          "`dpkg -i /usr/bin/hydra`",
+          "`dpkg -S /usr/bin/hydra`",
+          "`dpkg -P hydra`"
+        ],
+        "answer": 2,
+        "explanation": "`dpkg -S` busca el paquete propietario de un archivo dado, mientras `dpkg -L <paquete>` lista todos los archivos instalados por ese paquete."
+      },
+      {
+        "id": "k45",
+        "domain": "K1.0",
+        "question": "Dentro de la jerarquía estándar FHS en Kali Linux, ¿dónde se almacenan por defecto los diccionarios como `rockyou.txt.gz` y las herramientas clonadas manualmente de GitHub?",
+        "options": [
+          "`/boot/` y `/proc/` respectivamente",
+          "`/usr/share/wordlists/` y `/opt/` respectivamente",
+          "`/dev/shm/` y `/sys/` respectivamente",
+          "`/var/spool/` y `/mnt/` respectivamente"
+        ],
+        "answer": 1,
+        "explanation": "Según FHS y PEN-103, los datos compartidos estáticos de arquitectura independiente residen en `/usr/share/` y el software de terceros no empaquetado en `/opt/`."
+      },
+      {
+        "id": "k46",
+        "domain": "K2.0",
+        "question": "¿Qué herramienta oficial de Kali Linux permite compilar una imagen ISO Live personalizada con paquetes preinstalados, scripts hook y claves SSH públicas integradas?",
+        "options": [
+          "`live-build` (`live-build-config` + `./build.sh`)",
+          "`kali-tweaks --iso`",
+          "`dpkg-buildpackage --live`",
+          "`dd if=/dev/zero of=kali.iso`"
+        ],
+        "answer": 0,
+        "explanation": "KLCP enseña a personalizar listas de paquetes (`package-lists`), `includes.chroot` y `hooks` mediante `live-build`."
+      },
+      {
+        "id": "k47",
+        "domain": "K2.0",
+        "question": "¿Qué metapaquete de Kali instala únicamente el sistema base mínimo sin las herramientas ofensivas gráficas ni diccionarios pesados?",
+        "options": [
+          "`kali-linux-everything`",
+          "`kali-linux-core`",
+          "`kali-tools-passwords`",
+          "`kali-desktop-kde`"
+        ],
+        "answer": 1,
+        "explanation": "`kali-linux-core` provee el núcleo mínimo de Kali sobre el que pueden añadirse metapaquetes selectivos (`kali-tools-top10`, `kali-tools-web`, etc.)."
+      },
+      {
+        "id": "k48",
+        "domain": "K2.0",
+        "question": "¿Qué comando de auditoría local en Kali Linux revisa endurecimiento del kernel (`sysctl`), permisos SSH, servicios activos y genera un índice de hardening?",
+        "options": [
+          "`gobuster audit`",
+          "`sudo lynis audit system`",
+          "`hydra -l root -P /usr/share/wordlists/rockyou.txt localhost`",
+          "`airmon-ng check`"
+        ],
+        "answer": 1,
+        "explanation": "`lynis` realiza auditorías defensivas de postura del host Linux verificando controles del sistema, sysctl, permisos y demonios."
+      },
+      {
+        "id": "k49",
+        "domain": "K2.0",
+        "question": "¿Qué instrucción bloquea un paquete concreto en `apt` para que NO sea actualizado automáticamente durante `apt full-upgrade`?",
+        "options": [
+          "`sudo apt-mark hold <paquete>`",
+          "`sudo dpkg --purge <paquete>`",
+          "`sudo apt autoremove <paquete>`",
+          "`sudo chmod 000 /usr/bin/<paquete>`"
+        ],
+        "answer": 0,
+        "explanation": "`apt-mark hold` fija la versión instalada actual hasta que se libere con `apt-mark unhold`."
+      },
+      {
+        "id": "k50",
+        "domain": "K2.0",
+        "question": "Durante una prueba presencial en oficinas de un cliente con un portátil Kali, ¿qué medida protege los datos capturados y evidencias si el equipo físico es sustraído?",
+        "options": [
+          "Cambiar el shell `zsh` por `sh`",
+          "Cifrado de disco completo con **LUKS** desde el instalador",
+          "Deshabilitar el servidor DNS local",
+          "Borrar `/etc/apt/sources.list`"
+        ],
+        "answer": 1,
+        "explanation": "LUKS protege en reposo credenciales, hashes, reportes y capturas PCAP confidenciales ante robo físico."
+      },
+      {
+        "id": "k51",
+        "domain": "K3.0",
+        "question": "En una auditoría de Active Directory desde Linux, ¿qué técnica solicita tickets de servicio TGS para cuentas con SPN registrado y los crackea offline con Hashcat?",
+        "options": [
+          "ARP Poisoning",
+          "Kerberoasting (ej. `impacket-GetUserSPNs`)",
+          "DNS Zone Transfer AXFR",
+          "VLAN Double Tagging"
+        ],
+        "answer": 1,
+        "explanation": "Cualquier usuario autenticado de dominio puede pedir un TGS cifrado con el hash NTLM de la cuenta de servicio para romperlo offline sin generar bloqueos de cuenta."
+      },
+      {
+        "id": "k52",
+        "domain": "K3.0",
+        "question": "¿Qué tipo de credenciales permite **Pass-the-Hash (PtH)** sin necesidad de conocer la contraseña en texto claro del usuario objetivo?",
+        "options": [
+          "El hash NT (NTLM) obtenido de SAM/LSASS/NTDS.dit",
+          "El certificado público TLS del servidor web",
+          "El hash SHA-256 de `/etc/fstab`",
+          "La dirección MAC de la tarjeta de red"
+        ],
+        "answer": 0,
+        "explanation": "En protocolos NTLM sobre SMB/WinRM, el hash NT equivale a la credencial de autenticación directa."
+      },
+      {
+        "id": "k53",
+        "domain": "K3.0",
+        "question": "¿Qué defensa arquitectónica detiene eficazmente ataques de escalada y movimiento lateral basados en **BloodHound** y credenciales administrativas compartidas?",
+        "options": [
+          "Habilitar SMBv1 en todos los servidores",
+          "Implementar modelo de administración por niveles (**Tiering**), contraseñas únicas por host (LAPS) y restringir cuentas Domain Admin de estaciones de trabajo",
+          "Guardar contraseñas en scripts SYSVOL",
+          "Desactivar el registro de eventos de Windows"
+        ],
+        "answer": 1,
+        "explanation": "LAPS + Tiering rompen los caminos de ataque entre estaciones de usuario comprometidas y controladores de dominio."
+      },
+      {
+        "id": "k54",
+        "domain": "K3.0",
+        "question": "En escalada de privilegios Linux, ¿qué comando enumera qué binarios o scripts puede ejecutar el usuario actual con `sudo` sin conocer la clave de `root` o con permisos elevados?",
+        "options": [
+          "`sudo -l`",
+          "`cat /etc/shadow`",
+          "`lsblk -f`",
+          "`ss -tulnp`"
+        ],
+        "answer": 0,
+        "explanation": "`sudo -l` lista las reglas `sudoers` aplicables al usuario actual (por ejemplo permisos `NOPASSWD:` sobre intérpretes o utilidades GTFOBins)."
+      },
+      {
+        "id": "k55",
+        "domain": "K3.0",
+        "question": "Al crackear contraseñas con **Hashcat**, ¿qué modo `-m` corresponde a hashes **NTLM** de Windows y cuál a **Kerberos 5 TGS-REP etype 23**?",
+        "options": [
+          "`-m 0` (MD5) y `-m 100` (SHA1)",
+          "`-m 1000` (NTLM) y `-m 13100` (Kerberoasting TGS-REP)",
+          "`-m 1800` (sha512crypt) y `-m 22000` (WPA2)",
+          "`-m 3200` (bcrypt) y `-m 500` (md5crypt)"
+        ],
+        "answer": 1,
+        "explanation": "Conocer los códigos frecuentes (`1000` NTLM, `1800` Linux sha512crypt, `13100` TGS-REP, `22000` WPA-PBKDF2) agiliza auditorías offline."
+      },
+      {
+        "id": "k56",
+        "domain": "K4.0",
+        "question": "¿Cuál es la diferencia práctica entre una **Bind Shell** y una **Reverse Shell** al atravesar un firewall corporativo perimetral?",
+        "options": [
+          "En una Reverse Shell la víctima inicia la conexión saliente hacia el puerto donde escucha el auditor (evadiendo bloqueos entrantes del firewall); en Bind Shell la víctima abre el puerto de escucha",
+          "En Bind Shell la víctima se conecta hacia el equipo Kali",
+          "Reverse Shell solo funciona sobre ICMP",
+          "No existe diferencia de dirección TCP"
+        ],
+        "answer": 0,
+        "explanation": "Los firewalls suelen bloquear conexiones entrantes hacia la DMZ/LAN pero permiten tráfico saliente hacia puertos 80/443."
+      },
+      {
+        "id": "k57",
+        "domain": "K4.0",
+        "question": "Al usar `proxychains4` junto con un túnel SOCKS5 (`ssh -D 1080`), ¿por qué los escaneos `nmap -sS` o ICMP ping fallan a través del proxy?",
+        "options": [
+          "Porque SOCKS5 sobre `proxychains` únicamente encapsula conexiones TCP completas (`-sT -Pn`) y no paquetes raw ICMP/SYN ni UDP arbitrario",
+          "Porque `proxychains4` cifra únicamente tráfico UDP",
+          "Porque SSH bloquea todos los puertos mayores a 1024",
+          "Porque Nmap no admite argumentos `-p`"
+        ],
+        "answer": 0,
+        "explanation": "A través de SOCKS5 debes ejecutar `proxychains4 nmap -sT -Pn` desactivando descubrimiento ICMP y escaneos raw SYN."
+      },
+      {
+        "id": "k58",
+        "domain": "K4.0",
+        "question": "¿Qué comando `tcpdump` captura únicamente paquetes con destino u origen puerto `445` en la interfaz `eth0` escribiendo las tramas completas en `/tmp/smb.pcap`?",
+        "options": [
+          "`tcpdump -i eth0 -s 0 -w /tmp/smb.pcap port 445`",
+          "`tcpdump -r /tmp/smb.pcap -c 445`",
+          "`tshark -D port 445`",
+          "`nmap -oA /tmp/smb.pcap -p 445`"
+        ],
+        "answer": 0,
+        "explanation": "`-s 0` evita truncar paquetes y `-w` guarda la captura binaria íntegra para análisis posterior en Wireshark/tshark."
+      },
+      {
+        "id": "k59",
+        "domain": "K4.0",
+        "question": "Desde el punto de vista Blue Team (SOC), ¿qué evento en `/var/log/suricata/eve.json` o en **Sysmon/auditd** delata un intento de pivoting o ejecución anómala tras explotar un servicio web?",
+        "options": [
+          "Un proceso hijo del servidor web (`www-data` / `nginx` / `apache2`) invocando `/bin/sh`, `curl`, `nc` o `ssh -D` hacia una IP interna o externa no autorizada",
+          "Una petición HTTP `GET /favicon.ico` con respuesta `200 OK`",
+          "La rotación diaria de `logrotate` a medianoche",
+          "La renovación DHCP legítima del servidor DNS"
+        ],
+        "answer": 0,
+        "explanation": "La correlación padre-hijo de procesos (`www-data -> bash/sh/python/ssh`) y conexiones salientes inesperadas es un indicador de alta fidelidad en detección SOC."
+      },
+      {
+        "id": "k60",
+        "domain": "K4.0",
+        "question": "¿Cuál es la finalidad principal de la sección **Executive Summary** frente a los **Technical Findings** en un informe profesional de pentesting?",
+        "options": [
+          "El Executive Summary traduce el riesgo técnico a impacto de negocio y prioridades estratégicas para dirección; Technical Findings detalla evidencia reproducible, CVSS y remediación paso a paso para ingeniería",
+          "El Executive Summary contiene exclusivamente volcados hexadecimales PCAP",
+          "Technical Findings omite los comandos y capturas de prueba",
+          "Ambos apartados se envían sin recomendaciones de mitigación"
+        ],
+        "answer": 0,
+        "explanation": "Un reporte útil comunica claramente el riesgo financiero/operativo a la gerencia y entrega pasos verificables de corrección al equipo técnico."
       }
     ]
   }

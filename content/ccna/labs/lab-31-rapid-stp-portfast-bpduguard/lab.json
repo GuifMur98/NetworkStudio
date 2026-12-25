@@ -2,10 +2,10 @@
   "slug": "lab-31-rapid-stp-portfast-bpduguard",
   "order": 31,
   "module": "m02-acceso-a-la-red",
-  "title": "Rapid PVST+, PortFast, BPDU Guard y Root Guard",
+  "title": "Rapid PVST+, PortFast, BPDU Guard, Root Guard, Loop Guard y BPDU Filter",
   "level": "Intermedio",
-  "duration": 45,
-  "summary": "Migra una topología redundante de tres switches a Rapid PVST+ (802.1w), protege los puertos de acceso con PortFast y BPDU Guard, y blinda el enlace troncal con Root Guard.",
+  "duration": 50,
+  "summary": "Migra una topología redundante de tres switches a Rapid PVST+ (802.1w), protege los puertos de acceso con PortFast/BPDU Guard, blinda el Core con Root Guard, y añade Loop Guard y BPDU Filter (CCNA 2.5.d).",
   "examTopics": ["2.5"],
   "credentials": { "enable": "class", "line": "cisco" },
   "devices": [
@@ -31,12 +31,15 @@
     "Habilitar 'spanning-tree mode rapid-pvst' en los tres switches.",
     "Designar a SW-CORE como Root Bridge primario de VLAN 1 y VLAN 10.",
     "En SW-ACC1, configurar Gi0/2 en modo acceso VLAN 10 con 'spanning-tree portfast' y 'spanning-tree bpduguard enable'.",
-    "En SW-CORE, activar 'spanning-tree guard root' en Gi0/0 y Gi0/1 para evitar secuestros del Root Bridge."
+    "En SW-CORE, activar 'spanning-tree guard root' en Gi0/0 y Gi0/1 para evitar secuestros del Root Bridge.",
+    "En SW-ACC1 y SW-ACC2, habilitar 'spanning-tree guard loop' en los puertos troncales (Gi0/0-1) para prevenir bucles por enlaces unidireccionales.",
+    "En SW-ACC2, configurar Gi0/2 (borde administrativo externo) con 'spanning-tree bpdufilter enable' comprendiendo su diferencia frente a BPDU Guard."
   ],
   "checks": [
     { "device": "SW-CORE", "command": "show spanning-tree summary", "contains": ["rapid-pvst"], "points": 20 },
     { "device": "SW-CORE", "command": "show spanning-tree vlan 10", "contains": ["This bridge is the root"], "points": 15 },
-    { "device": "SW-ACC1", "command": "show running-config", "contains": ["spanning-tree portfast", "spanning-tree bpduguard enable"], "points": 15 }
+    { "device": "SW-ACC1", "command": "show running-config", "contains": ["spanning-tree portfast", "spanning-tree bpduguard enable", "spanning-tree guard loop"], "points": 35 },
+    { "device": "SW-ACC2", "command": "show running-config", "contains": ["spanning-tree guard loop", "spanning-tree bpdufilter enable"], "points": 30 }
   ],
   "guide": "guide.md",
   "solution": "solution.md"
