@@ -136,9 +136,11 @@ export function AudioPlayer({ title, textToRead }: AudioPlayerProps) {
       {/* Controles */}
       <div className="flex items-center gap-2 self-end sm:self-auto">
         <button
+          type="button"
           onClick={toggleRate}
           className="flex items-center gap-1 rounded border border-ink-700 bg-ink-800 px-2.5 py-1 text-xs font-mono text-slate-300 transition hover:border-signal hover:text-signal"
           title="Velocidad de reproducción"
+          aria-label={`Velocidad de reproducción ${rate}x`}
         >
           <FastForward className="h-3 w-3" />
           {rate}x
@@ -146,6 +148,7 @@ export function AudioPlayer({ title, textToRead }: AudioPlayerProps) {
 
         {isPlaying ? (
           <button
+            type="button"
             onClick={handlePause}
             className="flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20"
           >
@@ -154,6 +157,7 @@ export function AudioPlayer({ title, textToRead }: AudioPlayerProps) {
           </button>
         ) : (
           <button
+            type="button"
             onClick={handlePlay}
             className="flex items-center gap-1.5 rounded-lg border border-signal/40 bg-signal/10 px-3 py-1.5 text-xs font-semibold text-signal transition hover:bg-signal/20"
           >
@@ -164,9 +168,11 @@ export function AudioPlayer({ title, textToRead }: AudioPlayerProps) {
 
         {(isPlaying || isPaused) && (
           <button
+            type="button"
             onClick={handleStop}
             className="flex items-center rounded-lg border border-ink-700 bg-ink-800 p-1.5 text-slate-400 transition hover:border-rose-500 hover:text-rose-400"
             title="Detener audio"
+            aria-label="Detener audio"
           >
             <Square className="h-4 w-4" />
           </button>

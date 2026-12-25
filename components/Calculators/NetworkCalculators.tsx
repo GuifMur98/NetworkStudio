@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import {
   Calculator,
   Binary,
@@ -26,6 +26,7 @@ import {
 } from "@/lib/subnet-utils";
 
 export function NetworkCalculators() {
+  const baseId = useId();
   const [activeTab, setActiveTab] = useState<
     | "subnet"
     | "vlsm"
@@ -121,8 +122,11 @@ export function NetworkCalculators() {
             </h3>
 
             <div>
-              <label className="text-xs text-slate-400 font-medium">Dirección IP</label>
+              <label htmlFor={`${baseId}-subnet-ip`} className="text-xs text-slate-300 font-medium">
+                Dirección IP
+              </label>
               <input
+                id={`${baseId}-subnet-ip`}
                 type="text"
                 value={subnetIp}
                 onChange={(e) => setSubnetIp(e.target.value)}
@@ -132,11 +136,12 @@ export function NetworkCalculators() {
             </div>
 
             <div>
-              <div className="flex items-center justify-between text-xs text-slate-400 font-medium">
-                <span>Prefijo CIDR:</span>
+              <div className="flex items-center justify-between text-xs text-slate-300 font-medium">
+                <label htmlFor={`${baseId}-subnet-cidr`}>Prefijo CIDR:</label>
                 <span className="font-mono text-signal font-bold">/{subnetCidr}</span>
               </div>
               <input
+                id={`${baseId}-subnet-cidr`}
                 type="range"
                 min="8"
                 max="30"
@@ -232,8 +237,11 @@ export function NetworkCalculators() {
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-400 font-medium">Bloque Base Mayor:</span>
+              <label htmlFor={`${baseId}-vlsm-base`} className="text-xs text-slate-300 font-medium">
+                Bloque Base Mayor:
+              </label>
               <input
+                id={`${baseId}-vlsm-base`}
                 type="text"
                 value={vlsmBase}
                 onChange={(e) => setVlsmBase(e.target.value)}
@@ -254,6 +262,7 @@ export function NetworkCalculators() {
                   <div className="space-y-0.5">
                     <input
                       type="text"
+                      aria-label={`Nombre de subred ${idx + 1}`}
                       value={req.name}
                       onChange={(e) => {
                         const copy = [...vlsmReqs];
@@ -263,8 +272,9 @@ export function NetworkCalculators() {
                       className="bg-transparent text-xs font-medium text-white focus:outline-none"
                     />
                     <div className="flex items-center gap-1 text-[11px] text-slate-400">
-                      <span>Hosts:</span>
+                      <label htmlFor={`${baseId}-vlsm-hosts-${req.id}`}>Hosts:</label>
                       <input
+                        id={`${baseId}-vlsm-hosts-${req.id}`}
                         type="number"
                         min="2"
                         value={req.hostsNeeded}
@@ -278,8 +288,10 @@ export function NetworkCalculators() {
                     </div>
                   </div>
                   <button
+                    type="button"
+                    aria-label={`Eliminar subred ${req.name}`}
                     onClick={() => setVlsmReqs(vlsmReqs.filter((_, i) => i !== idx))}
-                    className="text-slate-500 hover:text-rose-400"
+                    className="text-slate-400 hover:text-rose-400"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -358,10 +370,13 @@ export function NetworkCalculators() {
 
           <div className="max-w-md space-y-3">
             <div className="flex items-center justify-between text-xs font-mono">
-              <span className="text-slate-400">Prefijo Seleccionado:</span>
+              <label htmlFor={`${baseId}-cidr-range`} className="text-slate-300">
+                Prefijo Seleccionado:
+              </label>
               <span className="text-signal text-lg font-bold">/{subnetCidr}</span>
             </div>
             <input
+              id={`${baseId}-cidr-range`}
               type="range"
               min="0"
               max="32"
@@ -408,8 +423,11 @@ export function NetworkCalculators() {
           </p>
 
           <div className="max-w-md">
-            <label className="text-xs text-slate-400 font-medium">Máscara de Subred:</label>
+            <label htmlFor={`${baseId}-wildcard-mask`} className="text-xs text-slate-300 font-medium">
+              Máscara de Subred:
+            </label>
             <input
+              id={`${baseId}-wildcard-mask`}
               type="text"
               value={wildcardMask}
               onChange={(e) => setWildcardMask(e.target.value)}
@@ -440,8 +458,11 @@ export function NetworkCalculators() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="text-xs text-slate-400 font-medium">Subredes a sumarizar:</label>
+              <label htmlFor={`${baseId}-summary-list`} className="text-xs text-slate-300 font-medium">
+                Subredes a sumarizar:
+              </label>
               <textarea
+                id={`${baseId}-summary-list`}
                 rows={6}
                 value={summaryInput}
                 onChange={(e) => setSummaryInput(e.target.value)}
@@ -487,8 +508,11 @@ export function NetworkCalculators() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-xs text-slate-400 font-medium">Dirección MAC de 48 bits:</label>
+              <label htmlFor={`${baseId}-mac-input`} className="text-xs text-slate-300 font-medium">
+                Dirección MAC de 48 bits:
+              </label>
               <input
+                id={`${baseId}-mac-input`}
                 type="text"
                 value={macInput}
                 onChange={(e) => setMacInput(e.target.value)}
@@ -496,8 +520,11 @@ export function NetworkCalculators() {
               />
             </div>
             <div>
-              <label className="text-xs text-slate-400 font-medium">Prefijo IPv6 /64:</label>
+              <label htmlFor={`${baseId}-ipv6-prefix`} className="text-xs text-slate-300 font-medium">
+                Prefijo IPv6 /64:
+              </label>
               <input
+                id={`${baseId}-ipv6-prefix`}
                 type="text"
                 value={ipv6Prefix}
                 onChange={(e) => setIpv6Prefix(e.target.value)}
@@ -528,8 +555,11 @@ export function NetworkCalculators() {
           </h3>
 
           <div className="max-w-md">
-            <label className="text-xs text-slate-400 font-medium">Dirección IPv4:</label>
+            <label htmlFor={`${baseId}-binary-ip`} className="text-xs text-slate-300 font-medium">
+              Dirección IPv4:
+            </label>
             <input
+              id={`${baseId}-binary-ip`}
               type="text"
               value={binaryIp}
               onChange={(e) => setBinaryIp(e.target.value)}

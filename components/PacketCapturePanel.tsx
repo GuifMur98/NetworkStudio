@@ -104,6 +104,7 @@ export function PacketCapturePanel({ target, onStopCapture, onClose }: Props) {
             <Filter className="pointer-events-none absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-500" />
             <input
               type="text"
+              aria-label="Filtrar paquetes por protocolo, origen o destino"
               value={protoFilter}
               onChange={(e) => setProtoFilter(e.target.value)}
               placeholder="Filtro: icmp, ospf, arp..."

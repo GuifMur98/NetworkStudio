@@ -32,6 +32,7 @@ import { ConsoleTerminalModal, ConsoleTarget } from "@/components/ConsoleTermina
 import { PacketCapturePanel, CaptureTarget } from "@/components/PacketCapturePanel";
 import { LabTutorDrawer } from "@/components/LabTutorDrawer";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
+import { notifyToast } from "@/lib/toast";
 
 interface Props {
   lab: Lab;
@@ -410,7 +411,7 @@ export function LabClientStudio({
       setActiveTab("eval");
       window.dispatchEvent(new Event("ns:progress-updated"));
     } catch (e: any) {
-      alert(`Error de evaluación: ${e.message}`);
+      notifyToast(`Error de evaluación: ${e.message}`, "error", 4200);
     } finally {
       setEvaluating(false);
     }
@@ -751,29 +752,39 @@ export function LabClientStudio({
         {/* Right Pane: Guía / Evaluación / Solución */}
         <div className={splitView ? "xl:col-span-6 space-y-5 min-w-0" : "space-y-6"}>
       {/* Tab bar inferior: Guía / Evaluación / Solución */}
-      <div className="flex border-b border-ink-800 text-xs font-semibold">
+      <div
+        role="tablist"
+        aria-label="Secciones del laboratorio"
+        className="flex flex-wrap overflow-x-auto border-b border-ink-800 text-xs font-semibold"
+      >
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "guide"}
           onClick={() => setActiveTab("guide")}
-          className={`flex items-center gap-2 border-b-2 px-5 py-3 transition ${
+          className={`flex items-center gap-2 border-b-2 px-3.5 sm:px-5 py-3 whitespace-nowrap transition ${
             activeTab === "guide"
               ? "border-signal text-signal font-bold"
               : "border-transparent text-slate-400 hover:text-white"
           }`}
         >
-          <Terminal className="h-4 w-4" />
-          Guía de Laboratorio & Tareas
+          <Terminal className="h-4 w-4 shrink-0" />
+          <span>Guía de Laboratorio &amp; Tareas</span>
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "eval"}
           onClick={() => setActiveTab("eval")}
-          className={`flex items-center gap-2 border-b-2 px-5 py-3 transition ${
+          className={`flex items-center gap-2 border-b-2 px-3.5 sm:px-5 py-3 whitespace-nowrap transition ${
             activeTab === "eval"
               ? "border-signal text-signal font-bold"
               : "border-transparent text-slate-400 hover:text-white"
           }`}
         >
-          <CheckCircle2 className="h-4 w-4" />
-          Evaluación de Comprobaciones ({lab.checks.length})
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span>Evaluación ({lab.checks.length})</span>
           {evalResult && (
             <span
               className={`rounded-full px-1.5 py-0.2 text-[10px] font-mono ${
@@ -788,15 +799,18 @@ export function LabClientStudio({
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "solution"}
           onClick={() => setActiveTab("solution")}
-          className={`flex items-center gap-2 border-b-2 px-5 py-3 transition ${
+          className={`flex items-center gap-2 border-b-2 px-3.5 sm:px-5 py-3 whitespace-nowrap transition ${
             activeTab === "solution"
               ? "border-signal text-signal font-bold"
               : "border-transparent text-slate-400 hover:text-white"
           }`}
         >
-          <Eye className="h-4 w-4" />
-          Solución Técnica Oficial
+          <Eye className="h-4 w-4 shrink-0" />
+          <span>Solución Técnica Oficial</span>
         </button>
       </div>
 
@@ -967,10 +981,14 @@ export function LabClientStudio({
               </p>
               {lab.devices.map((d) => (
                 <div key={d.name} className="space-y-1">
-                  <label className="text-[11px] font-mono font-bold text-slate-300">
+                  <label
+                    htmlFor={`manual-cfg-${d.name}`}
+                    className="text-[11px] font-mono font-bold text-slate-300"
+                  >
                     Configuración de {d.name}:
                   </label>
                   <textarea
+                    id={`manual-cfg-${d.name}`}
                     rows={4}
                     value={manualConfigs[d.name] || ""}
                     onChange={(e) =>

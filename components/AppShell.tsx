@@ -36,9 +36,11 @@ import { ToastContainer } from "@/components/ToastContainer";
 
 interface AppShellProps {
   children: React.ReactNode;
+  appVersion?: string;
   totalLessons: number;
   totalLabs: number;
   totalManuals: number;
+  totalExamQuestions?: number;
   ccnaLessons?: number;
   ccnaLabs?: number;
   trackCounts?: Record<string, { lessons: number; labs: number }>;
@@ -54,9 +56,11 @@ interface NavItem {
 
 export function AppShell({
   children,
+  appVersion = "1.2.0",
   totalLessons,
   totalLabs,
   totalManuals,
+  totalExamQuestions,
   ccnaLessons,
   ccnaLabs,
   trackCounts,
@@ -193,7 +197,7 @@ export function AppShell({
           accent: "text-rose-400",
           badge: trackCounts?.["ccna-security"]
             ? `${trackCounts["ccna-security"].lessons}·${trackCounts["ccna-security"].labs}`
-            : "11·32",
+            : undefined,
         },
         {
           href: "/tracks/fortigate",
@@ -202,7 +206,7 @@ export function AppShell({
           accent: "text-emerald-400",
           badge: trackCounts?.["fortigate"]
             ? `${trackCounts["fortigate"].lessons}·${trackCounts["fortigate"].labs}`
-            : "14·22",
+            : undefined,
         },
         {
           href: "/tracks/linux-rhcsa",
@@ -211,7 +215,7 @@ export function AppShell({
           accent: "text-amber-400",
           badge: trackCounts?.["linux-rhcsa"]
             ? `${trackCounts["linux-rhcsa"].lessons}·${trackCounts["linux-rhcsa"].labs}`
-            : "10·32",
+            : undefined,
         },
         {
           href: "/tracks/ccnp",
@@ -220,7 +224,7 @@ export function AppShell({
           accent: "text-sky-400",
           badge: trackCounts?.["ccnp"]
             ? `${trackCounts["ccnp"].lessons}·${trackCounts["ccnp"].labs}`
-            : "18·50",
+            : undefined,
         },
         {
           href: "/tracks/kali-linux",
@@ -229,7 +233,7 @@ export function AppShell({
           accent: "text-purple-400",
           badge: trackCounts?.["kali-linux"]
             ? `${trackCounts["kali-linux"].lessons}·${trackCounts["kali-linux"].labs}`
-            : "8·10",
+            : undefined,
         },
         {
           href: "/manuals",
@@ -290,7 +294,10 @@ export function AppShell({
     if (pathname.startsWith("/catalog")) return "Catálogo de Certificaciones";
     if (pathname.startsWith("/calculators")) return "Suite de 8 Calculadoras IP";
     if (pathname.startsWith("/practice/subnetting")) return "Entrenador de Subneteo IPv4";
-    if (pathname.startsWith("/exam")) return "Simulador Multi-Certificación (370P)";
+    if (pathname.startsWith("/exam"))
+      return totalExamQuestions
+        ? `Simulador Multi-Certificación (${totalExamQuestions}P)`
+        : "Simulador Multi-Certificación";
     if (pathname.startsWith("/assistant")) return "Asistente Técnico IA";
     if (pathname.startsWith("/sandbox")) return "GNS3 Studio · Sandbox Libre";
     if (pathname.startsWith("/progress")) return "Analíticas y Progreso";
@@ -321,7 +328,11 @@ export function AppShell({
             title="NetworkStudio"
           >
             <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-signal/35 bg-[#0d1524] shadow-glow transition-colors duration-200 group-hover:border-signal">
-              <Server className="h-4.5 w-4.5 text-signal" />
+              <img
+                src="/brand/networkstudio-icon.svg"
+                alt="NetworkStudio"
+                className="h-7 w-7 rounded-lg"
+              />
               <span
                 className={`absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border border-[#070b14] ${
                   gns3Status.online ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
@@ -338,8 +349,8 @@ export function AppShell({
               <div className="font-display text-sm font-extrabold tracking-tight text-white">
                 Network<span className="text-signal">Studio</span>
               </div>
-              <div className="font-mono text-[10px] tracking-wider text-slate-500">
-                v1.1.0 · NOC STUDIO
+              <div className="font-mono text-[10px] tracking-wider text-slate-400">
+                v{appVersion} · NOC STUDIO
               </div>
             </div>
           </Link>
@@ -366,7 +377,7 @@ export function AppShell({
               {isCompact ? (
                 groupIdx > 0 && <div className="mx-3 my-1 border-t border-slate-800/70" />
               ) : (
-                <div className="px-2.5 mb-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] text-slate-500 whitespace-nowrap">
+                <div className="px-2.5 mb-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] text-slate-400 whitespace-nowrap">
                   {group.title}
                 </div>
               )}
@@ -379,6 +390,7 @@ export function AppShell({
                   <Link
                     key={item.href}
                     href={item.href}
+                    aria-current={active ? "page" : undefined}
                     title={isCompact ? item.label : undefined}
                     className={`group relative flex h-8 items-center rounded-xl text-[12.5px] font-medium transition-colors duration-200 ${
                       isCompact ? "justify-center px-0" : "px-2.5"
@@ -552,9 +564,17 @@ export function AppShell({
 
   return (
     <div className="flex min-h-screen bg-ink-950 text-slate-100">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] rounded-xl bg-signal px-4 py-2 text-xs font-bold text-ink-950 shadow-glow"
+      >
+        Saltar al contenido principal
+      </a>
+
       {/* Desktop Persistent Sidebar */}
       <aside
-        className={`hidden lg:flex relative shrink-0 border-r border-slate-800/80 transition-[width] duration-200 ease-[var(--ease-out)] sticky top-0 h-screen z-40 overflow-visible ${
+        id="desktop-sidebar"
+        className={`hidden lg:flex relative shrink-0 border-r border-slate-800/80 transition-[width] duration-200 ease-[var(--ease-out)] sticky top-0 h-[100dvh] z-40 overflow-visible ${
           collapsed ? "w-[74px]" : "w-[264px]"
         }`}
       >
@@ -562,6 +582,8 @@ export function AppShell({
         <button
           type="button"
           onClick={toggleCollapse}
+          aria-expanded={!collapsed}
+          aria-controls="desktop-sidebar"
           className="noc-hover-scale hidden lg:flex absolute top-[14px] -right-3.5 z-50 h-7 w-7 items-center justify-center rounded-full border border-slate-700/90 bg-[#0b1220] text-slate-300 shadow-lg hover:border-signal hover:text-signal active:scale-95 transition-[transform,border-color,color] duration-150 ease-[var(--ease-out)]"
           title={collapsed ? "Expandir barra lateral" : "Contraer barra lateral"}
           aria-label={collapsed ? "Expandir barra lateral" : "Contraer barra lateral"}
@@ -583,7 +605,11 @@ export function AppShell({
             className="fixed inset-0 bg-black/75 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-10 w-[276px] max-w-[85vw] border-r border-slate-800 shadow-2xl">
+          <aside
+            id="mobile-drawer"
+            aria-label="Navegación móvil"
+            className="relative z-10 w-[276px] max-w-[85vw] border-r border-slate-800 shadow-2xl"
+          >
             <SidebarContent isMobile />
           </aside>
         </div>
@@ -595,7 +621,10 @@ export function AppShell({
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-800/80 bg-[#05080f]/85 px-4 sm:px-6 backdrop-blur-md">
           <div className="flex items-center gap-3 min-w-0">
             <button
+              type="button"
               onClick={() => setMobileOpen(true)}
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-drawer"
               className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-800 bg-[#0b1220] text-slate-300 hover:border-signal hover:text-signal lg:hidden"
               aria-label="Abrir navegación"
             >
@@ -603,7 +632,7 @@ export function AppShell({
             </button>
 
             <div className="flex items-center gap-2 text-xs min-w-0">
-              <span className="hidden sm:inline font-mono text-[11px] uppercase tracking-wider text-slate-500">
+              <span className="hidden sm:inline font-mono text-[11px] uppercase tracking-wider text-slate-400">
                 Workspace
               </span>
               <ChevronRight className="hidden sm:inline h-3.5 w-3.5 text-slate-600" />
@@ -692,19 +721,21 @@ export function AppShell({
         )}
 
         {/* Page Viewport */}
-        <main className="flex-1 min-w-0 w-full">{children}</main>
+        <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 w-full focus:outline-none">
+          {children}
+        </main>
 
-        {/* Minimal NOC Footer (oculto en vistas IDE 100vh como /sandbox y /assistant) */}
+        {/* Minimal NOC Footer (oculto en vistas IDE 100dvh como /sandbox y /assistant) */}
         {!pathname.startsWith("/sandbox") && !pathname.startsWith("/assistant") && (
-          <footer className="border-t border-slate-800/70 bg-[#05080f]/80 px-6 py-5 text-xs text-slate-500">
+          <footer className="border-t border-slate-800/70 bg-[#05080f]/80 px-6 py-5 text-xs text-slate-400">
             <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="font-display font-semibold text-slate-300">NetworkStudio</span>
-                <span className="text-slate-700">/</span>
+                <span className="font-display font-semibold text-slate-200">NetworkStudio</span>
+                <span className="text-slate-600">/</span>
                 <span>Laboratorio Personal Auto-Hospedado CCNA · FortiGate · Linux · CCNP</span>
               </div>
-              <div className="font-mono text-[11px] text-slate-500">
-                {totalLessons} Temas · {totalLabs} Labs GNS3 · {totalManuals} Manuales
+              <div className="font-mono text-[11px] text-slate-400">
+                v{appVersion} · {totalLessons} Temas · {totalLabs} Labs GNS3 · {totalManuals} Manuales
               </div>
             </div>
           </footer>

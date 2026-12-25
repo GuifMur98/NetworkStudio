@@ -133,6 +133,8 @@ export function ToastContainer() {
 
   return (
     <div
+      role="region"
+      aria-label="Notificaciones"
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       className="no-print fixed bottom-5 right-5 z-[70] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"
@@ -140,9 +142,12 @@ export function ToastContainer() {
       {toasts.map((t) => {
         const cfg = TONE_STYLES[t.tone];
         const Icon = cfg.icon;
+        const isError = t.tone === "error";
         return (
           <div
             key={t.id}
+            role={isError ? "alert" : "status"}
+            aria-live={isError ? "assertive" : "polite"}
             className={`ns-toast pointer-events-auto relative flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 shadow-2xl backdrop-blur-md text-xs font-medium text-slate-100 after:content-[''] after:absolute after:inset-x-0 after:-bottom-2 after:h-2 ${cfg.border}`}
           >
             <Icon className={`h-4 w-4 shrink-0 ${cfg.text}`} />

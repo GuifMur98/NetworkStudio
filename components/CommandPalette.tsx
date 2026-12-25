@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BookOpen, Compass, FileText, Search, Terminal, X } from "lucide-react";
 
@@ -19,16 +19,20 @@ export function CommandPalette({
   onClose: () => void;
 }) {
   const router = useRouter();
+  const listboxId = useId();
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<SearchEntry[]>([]);
   const [activeIdx, setActiveIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
     setQuery("");
     setActiveIdx(0);
-    setTimeout(() => inputRef.current?.focus(), 20);
+    const timer = setTimeout(() => inputRef.current?.focus(), 20);
     if (items.length === 0) {
       fetch("/api/search")
         .then((r) => r.json())
@@ -37,6 +41,12 @@ export function CommandPalette({
         })
         .catch(() => {});
     }
+    return () => {
+      clearTimeout(timer);
+      if (previousFocusRef.current && typeof previousFocusRef.current.focus === "function") {
+        previousFocusRef.current.focus();
+      }
+    };
   }, [open, items.length]);
 
   const filtered = useMemo(() => {
@@ -75,6 +85,22 @@ export function CommandPalette({
     } else if (e.key === "Enter" && filtered[activeIdx]) {
       e.preventDefault();
       navigate(filtered[activeIdx].href);
+    } else if (e.key === "Tab" && dialogRef.current) {
+      const focusables = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          "button:not([disabled]), input:not([disabled])"
+        )
+      );
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     }
   };
 
@@ -85,13 +111,20 @@ export function CommandPalette({
     return <Compass className="h-3.5 w-3.5 text-indigo-400 shrink-0" />;
   };
 
+  const activeOptionId =
+    filtered.length > 0 && filtered[activeIdx] ? `${listboxId}-opt-${activeIdx}` : undefined;
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-start justify-center bg-black/75 backdrop-blur-sm pt-16 px-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl rounded-2xl border border-slate-700/90 bg-[#070b14] shadow-2xl overflow-hidden"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Buscador rápido de NetworkStudio"
+        className="ns-modal-surface w-full max-w-2xl rounded-2xl border border-slate-700/90 bg-[#070b14] shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >
@@ -99,29 +132,45 @@ export function CommandPalette({
           <Search className="h-4 w-4 text-signal shrink-0" />
           <input
             ref={inputRef}
+            role="combobox"
+            aria-label="Buscar lecciones, laboratorios GNS3, manuales o herramientas"
+            aria-expanded="true"
+            aria-controls={listboxId}
+            aria-activedescendant={activeOptionId}
+            aria-autocomplete="list"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar lecciones, laboratorios GNS3, manuales o herramientas..."
-            className="w-full bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none"
+            className="w-full bg-transparent text-sm text-white placeholder-slate-400 focus:outline-none"
           />
           <button
+            type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white transition"
             aria-label="Cerrar buscador"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="max-h-[400px] overflow-y-auto divide-y divide-slate-800/50 p-2">
+        <div
+          id={listboxId}
+          role="listbox"
+          aria-label="Resultados de búsqueda"
+          className="max-h-[400px] overflow-y-auto divide-y divide-slate-800/50 p-2"
+        >
           {filtered.length === 0 ? (
-            <div className="py-8 text-center text-xs text-slate-500 font-mono">
+            <div className="py-8 text-center text-xs text-slate-400 font-mono">
               Sin coincidencias para &quot;{query}&quot;
             </div>
           ) : (
             filtered.map((item, idx) => (
               <button
                 key={`${item.href}-${idx}`}
+                id={`${listboxId}-opt-${idx}`}
+                type="button"
+                role="option"
+                aria-selected={idx === activeIdx}
                 onClick={() => navigate(item.href)}
                 onMouseEnter={() => setActiveIdx(idx)}
                 className={`w-full flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition ${
@@ -142,7 +191,7 @@ export function CommandPalette({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-slate-800 bg-[#05080f] px-4 py-2 text-[10px] font-mono text-slate-500">
+        <div className="flex items-center justify-between border-t border-slate-800 bg-[#05080f] px-4 py-2 text-[10px] font-mono text-slate-400">
           <span>↑↓ Navegar · Enter Abrir · Esc Cerrar</span>
           <span>{items.length} recursos indexados</span>
         </div>

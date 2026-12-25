@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import pkg from "@/package.json";
 import {
   Settings,
   Server,
@@ -22,8 +23,16 @@ import {
   Copy,
   Check,
   Lock,
+  Cpu,
+  Terminal,
+  Power,
+  Eye,
 } from "lucide-react";
-import type { NetworkStudioDesktopBridge } from "@/lib/desktop-bridge";
+import type {
+  DesktopProcessSnapshot,
+  DesktopServerLogEntry,
+  NetworkStudioDesktopBridge,
+} from "@/lib/desktop-bridge";
 import {
   getSavedExternalConsoleTemplate,
   saveExternalConsoleTemplate,
@@ -36,6 +45,7 @@ declare global {
 }
 
 export default function SettingsPage() {
+  const formId = useId();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
@@ -85,6 +95,12 @@ export default function SettingsPage() {
   const [checkingUpdates, setCheckingUpdates] = useState(false);
   const [updateInfo, setUpdateInfo] = useState<any>(null);
   const [desktopUpdateState, setDesktopUpdateState] = useState<string | null>(null);
+
+  // Processes & Identity
+  const [processInfo, setProcessInfo] = useState<any>(null);
+  const [desktopProcesses, setDesktopProcesses] = useState<DesktopProcessSnapshot | null>(null);
+  const [serverLogs, setServerLogs] = useState<DesktopServerLogEntry[]>([]);
+  const [refreshingProcesses, setRefreshingProcesses] = useState(false);
 
   const copyReadOnly = async (field: "ova" | "repo", val: string) => {
     try {
@@ -145,14 +161,36 @@ export default function SettingsPage() {
     }
   };
 
+  const loadProcesses = async () => {
+    setRefreshingProcesses(true);
+    try {
+      const [pRes, dSnap] = await Promise.all([
+        fetch("/api/processes").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        window.networkstudioDesktop?.getProcesses?.().catch(() => null) ?? Promise.resolve(null),
+      ]);
+      if (pRes) setProcessInfo(pRes);
+      if (dSnap) {
+        setDesktopProcesses(dSnap);
+        if (Array.isArray(dSnap.recentLogs)) setServerLogs(dSnap.recentLogs);
+      }
+    } finally {
+      setRefreshingProcesses(false);
+    }
+  };
+
   useEffect(() => {
     loadConfig();
+    loadProcesses();
     setExternalConsoleCmd(getSavedExternalConsoleTemplate());
     const unsub = window.networkstudioDesktop?.onUpdateStatus?.((st: any) => {
       setDesktopUpdateState(st?.message || JSON.stringify(st));
     });
+    const unsubLogs = window.networkstudioDesktop?.onServerLog?.((entry: DesktopServerLogEntry) => {
+      setServerLogs((prev) => [...prev.slice(-149), entry]);
+    });
     return () => {
       if (typeof unsub === "function") unsub();
+      if (typeof unsubLogs === "function") unsubLogs();
     };
   }, []);
 
@@ -328,7 +366,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+    <div className="mx-auto max-w-6xl min-w-0 overflow-x-hidden px-4 py-8 sm:px-6 lg:px-8 space-y-6">
       {/* Header */}
       <div className="noc-panel rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -384,7 +422,7 @@ export default function SettingsPage() {
             <Server className="h-4 w-4 text-signal" />
             1. Servidor GNS3 y Plantillas QEMU
           </h2>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={handleTestGns3}
               disabled={testingGns3}
@@ -406,11 +444,12 @@ export default function SettingsPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
           <div className="space-y-1.5">
-            <label className="flex items-center justify-between font-mono text-slate-400">
+            <label htmlFor={`${formId}-gns3-host`} className="flex items-center justify-between font-mono text-slate-400">
               <span>GNS3_HOST</span>
               {sourceBadge("gns3Host")}
             </label>
             <input
+              id={`${formId}-gns3-host`}
               value={gns3Host}
               onChange={(e) => setGns3Host(e.target.value)}
               className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white focus:border-signal focus:outline-none"
@@ -418,11 +457,12 @@ export default function SettingsPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="flex items-center justify-between font-mono text-slate-400">
+            <label htmlFor={`${formId}-gns3-user`} className="flex items-center justify-between font-mono text-slate-400">
               <span>GNS3_USER</span>
               {sourceBadge("gns3User")}
             </label>
             <input
+              id={`${formId}-gns3-user`}
               value={gns3User}
               onChange={(e) => setGns3User(e.target.value)}
               className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white focus:border-signal focus:outline-none"
@@ -430,11 +470,12 @@ export default function SettingsPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="flex items-center justify-between font-mono text-slate-400">
+            <label htmlFor={`${formId}-gns3-pass`} className="flex items-center justify-between font-mono text-slate-400">
               <span>GNS3_PASS</span>
               {sourceBadge("gns3Pass")}
             </label>
             <input
+              id={`${formId}-gns3-pass`}
               type="password"
               value={gns3Pass}
               onChange={(e) => setGns3Pass(e.target.value)}
@@ -444,7 +485,7 @@ export default function SettingsPage() {
           </div>
 
           <div className="md:col-span-3 space-y-1.5">
-            <label className="flex items-center justify-between font-mono text-slate-400">
+            <label htmlFor={`${formId}-ova-url`} className="flex items-center justify-between font-mono text-slate-400">
               <span className="inline-flex items-center gap-1.5">
                 OVA_DOWNLOAD_URL (GNS3 VM .ova)
                 <span className="inline-flex items-center gap-1 rounded bg-slate-800 px-1.5 py-0.5 text-[9px] text-slate-400">
@@ -455,6 +496,7 @@ export default function SettingsPage() {
             </label>
             <div className="flex gap-2">
               <input
+                id={`${formId}-ova-url`}
                 value={ovaDownloadUrl}
                 readOnly
                 className="flex-1 rounded-xl border border-slate-800 bg-[#04070d] px-3 py-2 font-mono text-slate-300 cursor-default select-all focus:outline-none"
@@ -475,7 +517,7 @@ export default function SettingsPage() {
           </div>
 
           <div className="md:col-span-3 space-y-1.5">
-            <label className="flex items-center justify-between font-mono text-slate-400">
+            <label htmlFor={`${formId}-ext-console-preset`} className="flex items-center justify-between font-mono text-slate-400">
               <span>CLIENTE DE CONSOLA EXTERNA (PuTTY / VNC / Terminal)</span>
               <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[9px] text-slate-400">
                 LOCAL PREF
@@ -483,6 +525,7 @@ export default function SettingsPage() {
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <select
+                id={`${formId}-ext-console-preset`}
                 value={
                   externalConsoleCmd === ""
                     ? ""
@@ -509,6 +552,7 @@ export default function SettingsPage() {
                 <option value="custom">Comando personalizado...</option>
               </select>
               <input
+                aria-label="Comando personalizado de consola externa"
                 value={externalConsoleCmd}
                 onChange={(e) => {
                   setExternalConsoleCmd(e.target.value);
@@ -573,11 +617,12 @@ export default function SettingsPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
           <div className="space-y-1.5">
-            <label className="flex items-center justify-between font-mono text-slate-400">
+            <label htmlFor={`${formId}-ai-provider`} className="flex items-center justify-between font-mono text-slate-400">
               <span>AI_PROVIDER</span>
               {sourceBadge("aiProvider")}
             </label>
             <select
+              id={`${formId}-ai-provider`}
               value={aiProvider}
               onChange={(e) => setAiProvider(e.target.value as any)}
               className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 text-white"
@@ -590,12 +635,13 @@ export default function SettingsPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="flex items-center justify-between font-mono text-slate-400">
+            <label htmlFor={`${formId}-ollama-url`} className="flex items-center justify-between font-mono text-slate-400">
               <span>OLLAMA_BASE_URL</span>
               {sourceBadge("ollamaBaseUrl")}
             </label>
             <div className="flex gap-2">
               <input
+                id={`${formId}-ollama-url`}
                 value={ollamaBaseUrl}
                 onChange={(e) => setOllamaBaseUrl(e.target.value)}
                 className="flex-1 rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white"
@@ -617,12 +663,13 @@ export default function SettingsPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="flex items-center justify-between font-mono text-slate-400">
+            <label htmlFor={`${formId}-ollama-model`} className="flex items-center justify-between font-mono text-slate-400">
               <span>OLLAMA_MODEL</span>
               {sourceBadge("ollamaModel")}
             </label>
             {ollamaModels.length > 0 ? (
               <select
+                id={`${formId}-ollama-model`}
                 value={ollamaModel}
                 onChange={(e) => setOllamaModel(e.target.value)}
                 className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white"
@@ -636,6 +683,7 @@ export default function SettingsPage() {
               </select>
             ) : (
               <input
+                id={`${formId}-ollama-model`}
                 value={ollamaModel}
                 onChange={(e) => setOllamaModel(e.target.value)}
                 placeholder="Ej: llama3.1:8b"
@@ -645,12 +693,13 @@ export default function SettingsPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="flex items-center justify-between font-mono text-slate-400">
+            <label htmlFor={`${formId}-gemini-model`} className="flex items-center justify-between font-mono text-slate-400">
               <span>GEMINI_MODEL</span>
               {sourceBadge("geminiModel")}
             </label>
             <div className="flex gap-2">
               <select
+                id={`${formId}-gemini-model`}
                 value={geminiModel}
                 onChange={(e) => setGeminiModel(e.target.value)}
                 className="flex-1 rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white"
@@ -674,7 +723,7 @@ export default function SettingsPage() {
             </div>
             <span
               className={`block text-[10px] font-mono ${
-                geminiOnline ? "text-emerald-400" : geminiError ? "text-amber-400" : "text-slate-500"
+                geminiOnline ? "text-emerald-400" : geminiError ? "text-amber-400" : "text-slate-400"
               }`}
             >
               {geminiOnline && geminiModelsSource === "api"
@@ -684,11 +733,12 @@ export default function SettingsPage() {
           </div>
 
           <div className="md:col-span-2 space-y-1.5">
-            <label className="flex items-center justify-between font-mono text-slate-400">
+            <label htmlFor={`${formId}-gemini-key`} className="flex items-center justify-between font-mono text-slate-400">
               <span>GEMINI_API_KEY</span>
               {sourceBadge("geminiApiKey")}
             </label>
             <input
+              id={`${formId}-gemini-key`}
               type="password"
               value={geminiApiKey}
               onChange={(e) => setGeminiApiKey(e.target.value)}
@@ -721,7 +771,7 @@ export default function SettingsPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
           <div className="md:col-span-1 space-y-1.5">
-            <label className="flex items-center justify-between font-mono text-slate-400">
+            <label htmlFor={`${formId}-github-repo`} className="flex items-center justify-between font-mono text-slate-400">
               <span className="inline-flex items-center gap-1.5">
                 GITHUB_REPO
                 <span className="inline-flex items-center gap-1 rounded bg-slate-800 px-1.5 py-0.5 text-[9px] text-slate-400">
@@ -732,12 +782,14 @@ export default function SettingsPage() {
             </label>
             <div className="flex gap-2">
               <input
+                id={`${formId}-github-repo`}
                 value={githubRepo}
                 readOnly
                 className="flex-1 min-w-0 rounded-xl border border-slate-800 bg-[#04070d] px-3 py-2 font-mono text-slate-300 cursor-default select-all focus:outline-none"
               />
               <button
                 type="button"
+                aria-label="Copiar repositorio GitHub"
                 onClick={() => copyReadOnly("repo", githubRepo)}
                 className="flex items-center gap-1 rounded-xl border border-slate-700 bg-ink-900 px-2.5 py-2 font-mono text-xs text-slate-200 hover:border-signal hover:text-signal transition shrink-0"
                 title="Copiar repositorio"
@@ -754,15 +806,15 @@ export default function SettingsPage() {
           <div className="rounded-xl border border-slate-800 bg-[#05080f] p-3.5 flex flex-col justify-center">
             <div className="text-[11px] font-mono text-slate-400">Versión Instalada</div>
             <div className="text-lg font-extrabold font-mono text-white">
-              v{updateInfo?.currentVersion || "1.0.0"}
+              v{updateInfo?.currentVersion || pkg.version}
             </div>
           </div>
 
           <div className="rounded-xl border border-slate-800 bg-[#05080f] p-3.5 flex flex-col justify-center">
             <div className="text-[11px] font-mono text-slate-400">Última en GitHub</div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-lg font-extrabold font-mono text-signal">
-                v{updateInfo?.latestVersion || updateInfo?.currentVersion || "1.0.0"}
+                v{updateInfo?.latestVersion || updateInfo?.currentVersion || pkg.version}
               </span>
               {updateInfo?.updateAvailable ? (
                 <span className="rounded-full bg-amber-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">
@@ -831,7 +883,7 @@ export default function SettingsPage() {
       </div>
 
       {/* 4. Data & .env portability */}
-      <div className="noc-panel rounded-2xl p-6 space-y-4">
+      <div className="noc-panel min-w-0 rounded-2xl p-6 space-y-4">
         <div className="border-b border-slate-800 pb-3">
           <h2 className="text-base font-bold text-white flex items-center gap-2">
             <Database className="h-4 w-4 text-signal" />
@@ -839,9 +891,9 @@ export default function SettingsPage() {
           </h2>
         </div>
 
-        <div className="text-xs font-mono text-slate-400 space-y-1">
-          <div>
-            Ruta SQLite activa: <span className="text-slate-200">{dbPath}</span>
+        <div className="min-w-0 text-xs font-mono text-slate-400 space-y-1">
+          <div className="min-w-0 break-words">
+            Ruta SQLite activa: <span className="text-slate-200 break-all">{dbPath}</span>
           </div>
           {!isPackaged && (
             <label className="inline-flex items-center gap-2 pt-2 text-slate-300 cursor-pointer">
@@ -881,6 +933,167 @@ export default function SettingsPage() {
             Restablecer Overrides SQLite a .env Base
           </button>
         </div>
+      </div>
+
+      {/* 5. Identity & Visible Processes Monitor */}
+      <div id="procesos" className="noc-panel rounded-2xl p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <h2 className="text-base font-bold text-white flex items-center gap-2">
+            <Cpu className="h-4 w-4 text-signal" />
+            5. Identidad del Proyecto y Procesos Activos en el PC
+          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={loadProcesses}
+              disabled={refreshingProcesses}
+              className="flex items-center gap-1.5 rounded-lg border border-signal/40 bg-signal/10 px-3 py-1.5 text-xs font-bold text-signal hover:bg-signal/20 transition"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshingProcesses ? "animate-spin" : ""}`} />
+              Actualizar Procesos
+            </button>
+            {typeof window !== "undefined" && window.networkstudioDesktop?.openProcessMonitor && (
+              <button
+                onClick={() => window.networkstudioDesktop?.openProcessMonitor?.()}
+                className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#05080f] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-signal hover:text-signal transition"
+              >
+                <Eye className="h-3.5 w-3.5" />
+                Ventana Monitor
+              </button>
+            )}
+            {typeof window !== "undefined" && window.networkstudioDesktop?.quitAllProcesses && (
+              <button
+                onClick={() => window.networkstudioDesktop?.quitAllProcesses?.()}
+                className="flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/20 transition"
+              >
+                <Power className="h-3.5 w-3.5" />
+                Detener Todo y Salir
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Project Identity Banner & Icon */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-center rounded-xl border border-slate-800 bg-[#05080f] p-4">
+          <div className="lg:col-span-2 overflow-hidden rounded-xl border border-slate-800/90">
+            <img
+              src="/brand/networkstudio-identity.png"
+              alt="NetworkStudio — Imagen identificativa"
+              className="w-full h-auto object-cover"
+            />
+          </div>
+          <div className="space-y-3 text-xs">
+            <div className="flex items-center gap-3">
+              <img
+                src="/brand/networkstudio-icon.png"
+                alt="Icono NetworkStudio"
+                className="h-14 w-14 rounded-2xl border border-signal/30 shadow-glow"
+              />
+              <div>
+                <div className="font-display text-base font-extrabold text-white">NetworkStudio</div>
+                <div className="font-mono text-[11px] text-signal">
+                  ID: com.networkstudio.app · v{desktopProcesses?.version || processInfo?.version || pkg.version}
+                </div>
+              </div>
+            </div>
+            <p className="text-slate-400 leading-relaxed">
+              Ejecución transparente sin procesos ocultos. En Windows Desktop utiliza ejecutables dedicados
+              (<code className="text-slate-200">NetworkStudio.exe</code> y{" "}
+              <code className="text-slate-200">NetworkStudio-Server.exe</code>), icono en bandeja del sistema
+              y apagado automático si la ventana principal se cierra.
+            </p>
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 font-mono text-[11px] text-emerald-300">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              0 procesos ocultos · Visibilidad completa
+            </div>
+          </div>
+        </div>
+
+        {/* Active Processes Table */}
+        <div className="overflow-x-auto rounded-xl border border-slate-800 bg-[#05080f]">
+          <table className="w-full text-left text-xs font-mono">
+            <thead className="border-b border-slate-800 bg-[#080d18] text-[11px] text-slate-400">
+              <tr>
+                <th className="px-4 py-2.5">Proceso / Rol</th>
+                <th className="px-4 py-2.5">Ejecutable</th>
+                <th className="px-4 py-2.5">PID</th>
+                <th className="px-4 py-2.5">Puerto / Memoria</th>
+                <th className="px-4 py-2.5">Estado</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-800/70 text-slate-200">
+              {desktopProcesses?.mainProcess && (
+                <tr>
+                  <td className="px-4 py-2.5 font-semibold text-white">App Principal Desktop</td>
+                  <td className="px-4 py-2.5 text-signal">{desktopProcesses.mainProcess.executable}</td>
+                  <td className="px-4 py-2.5">{desktopProcesses.mainProcess.pid}</td>
+                  <td className="px-4 py-2.5">{desktopProcesses.localUrl}</td>
+                  <td className="px-4 py-2.5 text-emerald-300">Visible (UI + Tray)</td>
+                </tr>
+              )}
+              {(desktopProcesses?.serverProcess || processInfo?.serverProcess) && (
+                <tr>
+                  <td className="px-4 py-2.5 font-semibold text-white">Servidor Web & API</td>
+                  <td className="px-4 py-2.5 text-signal">
+                    {desktopProcesses?.serverProcess?.executable ||
+                      processInfo?.serverProcess?.executableName}
+                  </td>
+                  <td className="px-4 py-2.5">
+                    {desktopProcesses?.serverProcess?.pid || processInfo?.serverProcess?.pid}
+                  </td>
+                  <td className="px-4 py-2.5">
+                    :{desktopProcesses?.serverProcess?.port || processInfo?.serverProcess?.port} ·{" "}
+                    {processInfo?.serverProcess?.memoryRssMb ?? "-"} MB
+                  </td>
+                  <td className="px-4 py-2.5 text-emerald-300">
+                    {desktopProcesses?.serverProcess
+                      ? desktopProcesses.serverProcess.running
+                        ? "Activo (Vinculado)"
+                        : "Detenido"
+                      : `Activo (${processInfo?.serverProcess?.title})`}
+                  </td>
+                </tr>
+              )}
+              {desktopProcesses?.appMetrics?.map((m) => (
+                <tr key={`${m.pid}-${m.type}`} className="text-slate-400">
+                  <td className="px-4 py-2">Subproceso Chromium ({m.type})</td>
+                  <td className="px-4 py-2">NetworkStudio.exe</td>
+                  <td className="px-4 py-2">{m.pid}</td>
+                  <td className="px-4 py-2">{m.memoryMB} MB · CPU {m.cpuPercent}%</td>
+                  <td className="px-4 py-2 text-slate-300">Identificado</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Live Server Console Logs (Desktop) */}
+        {serverLogs.length > 0 && (
+          <div className="rounded-xl border border-slate-800 bg-[#04070d] p-3.5 space-y-2">
+            <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+              <span className="flex items-center gap-1.5 text-slate-300 font-bold">
+                <Terminal className="h-3.5 w-3.5 text-signal" />
+                Registro en Vivo de NetworkStudio-Server ({serverLogs.length} líneas)
+              </span>
+            </div>
+            <div className="max-h-48 overflow-y-auto space-y-1 font-mono text-[11px]">
+              {serverLogs.slice(-40).map((entry, idx) => (
+                <div
+                  key={`${entry.timestamp}-${idx}`}
+                  className={
+                    entry.stream === "stderr"
+                      ? "text-rose-300"
+                      : entry.stream === "system"
+                        ? "text-amber-300"
+                        : "text-slate-300"
+                  }
+                >
+                  <span className="text-slate-500">[{entry.timestamp.slice(11, 19)}]</span>{" "}
+                  {entry.line}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

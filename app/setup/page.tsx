@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -47,6 +47,7 @@ interface TemplateRow {
 
 export default function SetupWizardPage() {
   const router = useRouter();
+  const formId = useId();
   const [step, setStep] = useState(1);
 
   // System info
@@ -117,12 +118,12 @@ export default function SetupWizardPage() {
   // Final save & live curriculum totals
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [catalogTotals, setCatalogTotals] = useState({
-    lessons: 143,
-    labs: 204,
-    manuals: 39,
-    examQuestions: 370,
-  });
+  const [catalogTotals, setCatalogTotals] = useState<{
+    lessons: number;
+    labs: number;
+    manuals: number;
+    examQuestions: number;
+  } | null>(null);
 
   const refreshOvaInfo = async (dir?: string) => {
     try {
@@ -184,12 +185,12 @@ export default function SetupWizardPage() {
       .then((r) => r.json())
       .then((d) => {
         if (d?.overall) {
-          setCatalogTotals((prev) => ({
-            lessons: d.overall.totalLessons || prev.lessons,
-            labs: d.overall.totalLabs || prev.labs,
-            manuals: d.overall.totalManuals || prev.manuals,
-            examQuestions: d.overall.totalExamQuestions || prev.examQuestions,
-          }));
+          setCatalogTotals({
+            lessons: d.overall.totalLessons || 0,
+            labs: d.overall.totalLabs || 0,
+            manuals: d.overall.totalManuals || 0,
+            examQuestions: d.overall.totalExamQuestions || 0,
+          });
         }
       })
       .catch(() => {});
@@ -542,12 +543,18 @@ export default function SetupWizardPage() {
             <div className="rounded-xl border border-slate-800 bg-[#05080f] p-4 space-y-1">
               <div className="text-slate-400">Currículo Cargado</div>
               <div className="font-bold text-emerald-300">
-                {catalogTotals.lessons} Lecciones · {catalogTotals.labs} Labs GNS3 · {catalogTotals.manuals} Manuales
+                {catalogTotals
+                  ? `${catalogTotals.lessons} Lecciones · ${catalogTotals.labs} Labs GNS3 · ${catalogTotals.manuals} Manuales`
+                  : "Consultando catálogo..."}
               </div>
             </div>
             <div className="rounded-xl border border-slate-800 bg-[#05080f] p-4 space-y-1">
               <div className="text-slate-400">Bancos de Examen</div>
-              <div className="font-bold text-white">{catalogTotals.examQuestions} Preguntas Calibradas</div>
+              <div className="font-bold text-white">
+                {catalogTotals
+                  ? `${catalogTotals.examQuestions} Preguntas Calibradas`
+                  : "Consultando bancos..."}
+              </div>
             </div>
           </div>
 
@@ -572,8 +579,11 @@ export default function SetupWizardPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
             <div className="sm:col-span-3 space-y-1.5">
-              <label className="font-mono text-slate-400">URL / IP del Servidor GNS3</label>
+              <label htmlFor={`${formId}-gns3-host`} className="font-mono text-slate-400">
+                URL / IP del Servidor GNS3
+              </label>
               <input
+                id={`${formId}-gns3-host`}
                 value={gns3Host}
                 onChange={(e) => setGns3Host(e.target.value)}
                 placeholder="http://192.168.1.100:80"
@@ -582,8 +592,11 @@ export default function SetupWizardPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="font-mono text-slate-400">Usuario GNS3</label>
+              <label htmlFor={`${formId}-gns3-user`} className="font-mono text-slate-400">
+                Usuario GNS3
+              </label>
               <input
+                id={`${formId}-gns3-user`}
                 value={gns3User}
                 onChange={(e) => setGns3User(e.target.value)}
                 placeholder="admin"
@@ -592,10 +605,11 @@ export default function SetupWizardPage() {
             </div>
 
             <div className="sm:col-span-2 space-y-1.5">
-              <label className="font-mono text-slate-400">
+              <label htmlFor={`${formId}-gns3-pass`} className="font-mono text-slate-400">
                 Contraseña GNS3 {hasGns3Pass ? "(ya guardada — escribe solo para reemplazar)" : ""}
               </label>
               <input
+                id={`${formId}-gns3-pass`}
                 type="password"
                 value={gns3Pass}
                 onChange={(e) => setGns3Pass(e.target.value)}
@@ -729,7 +743,7 @@ export default function SetupWizardPage() {
 
                 {ovaSourceMode === "cloud" ? (
                   <div className="space-y-1.5">
-                    <label className="flex items-center justify-between font-mono text-slate-400">
+                    <label htmlFor={`${formId}-ova-url`} className="flex items-center justify-between font-mono text-slate-400">
                       <span>URL Oficial de Descarga OVA (OneDrive)</span>
                       <span className="inline-flex items-center gap-1 rounded bg-slate-800 px-2 py-0.5 text-[10px] text-slate-400">
                         <Lock className="h-2.5 w-2.5" /> Solo lectura
@@ -737,6 +751,7 @@ export default function SetupWizardPage() {
                     </label>
                     <div className="flex gap-2">
                       <input
+                        id={`${formId}-ova-url`}
                         value={ovaUrl}
                         readOnly
                         className="flex-1 rounded-xl border border-slate-800 bg-[#04070d] px-3 py-2 font-mono text-[11px] text-slate-300 cursor-default select-all focus:outline-none"
@@ -767,7 +782,9 @@ export default function SetupWizardPage() {
 
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="font-mono text-slate-400">Carpeta de Destino (.ova)</label>
+                    <label htmlFor={`${formId}-ova-dir`} className="font-mono text-slate-400">
+                      Carpeta de Destino (.ova)
+                    </label>
                     <span
                       className={`inline-flex items-center gap-1 font-mono text-[11px] ${
                         ovaLowSpace ? "text-amber-300" : "text-emerald-300"
@@ -779,6 +796,7 @@ export default function SetupWizardPage() {
                   </div>
                   <div className="flex gap-2">
                     <input
+                      id={`${formId}-ova-dir`}
                       value={ovaTargetDir}
                       onChange={(e) => setOvaTargetDir(e.target.value)}
                       onBlur={() => refreshOvaInfo(ovaTargetDir)}
@@ -955,8 +973,11 @@ export default function SetupWizardPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             <div className="space-y-1.5">
-              <label className="font-mono text-slate-400">Proveedor IA</label>
+              <label htmlFor={`${formId}-ai-provider`} className="font-mono text-slate-400">
+                Proveedor IA
+              </label>
               <select
+                id={`${formId}-ai-provider`}
                 value={aiProvider}
                 onChange={(e) => setAiProvider(e.target.value as any)}
                 className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2.5 text-white focus:border-signal focus:outline-none"
@@ -970,13 +991,16 @@ export default function SetupWizardPage() {
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label className="font-mono text-slate-400">Modelo Google Gemini</label>
-                <span className="font-mono text-[10px] text-slate-500">
+                <label htmlFor={`${formId}-gemini-model`} className="font-mono text-slate-400">
+                  Modelo Google Gemini
+                </label>
+                <span className="font-mono text-[10px] text-slate-400">
                   {geminiOnline ? `API (${geminiModels.length})` : "Catálogo base"}
                 </span>
               </div>
               <div className="flex gap-2">
                 <select
+                  id={`${formId}-gemini-model`}
                   value={geminiModel}
                   onChange={(e) => setGeminiModel(e.target.value)}
                   className="flex-1 rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2.5 font-mono text-white focus:border-signal focus:outline-none"
@@ -1004,9 +1028,12 @@ export default function SetupWizardPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="font-mono text-slate-400">URL Ollama</label>
+              <label htmlFor={`${formId}-ollama-url`} className="font-mono text-slate-400">
+                URL Ollama
+              </label>
               <div className="flex gap-2">
                 <input
+                  id={`${formId}-ollama-url`}
                   value={ollamaBaseUrl}
                   onChange={(e) => setOllamaBaseUrl(e.target.value)}
                   className="flex-1 rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white"
@@ -1028,9 +1055,12 @@ export default function SetupWizardPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="font-mono text-slate-400">Modelo Ollama</label>
+              <label htmlFor={`${formId}-ollama-model`} className="font-mono text-slate-400">
+                Modelo Ollama
+              </label>
               {ollamaModels.length > 0 ? (
                 <select
+                  id={`${formId}-ollama-model`}
                   value={ollamaModel}
                   onChange={(e) => setOllamaModel(e.target.value)}
                   className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2.5 font-mono text-white"
@@ -1046,6 +1076,7 @@ export default function SetupWizardPage() {
                 </select>
               ) : (
                 <input
+                  id={`${formId}-ollama-model`}
                   value={ollamaModel}
                   onChange={(e) => setOllamaModel(e.target.value)}
                   placeholder="Ej: llama3.1:8b"
@@ -1055,10 +1086,11 @@ export default function SetupWizardPage() {
             </div>
 
             <div className="md:col-span-2 space-y-1.5">
-              <label className="font-mono text-slate-400">
+              <label htmlFor={`${formId}-gemini-key`} className="font-mono text-slate-400">
                 Google Gemini API Key {hasGeminiKey ? "(ya guardada — escribe para reemplazar)" : "(Opcional)"}
               </label>
               <input
+                id={`${formId}-gemini-key`}
                 type="password"
                 value={geminiApiKey}
                 onChange={(e) => setGeminiApiKey(e.target.value)}
