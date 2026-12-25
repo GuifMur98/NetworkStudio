@@ -2,6 +2,19 @@
 
 Todos los cambios notables de **NetworkStudio** se documentan en este archivo siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/) y [Semantic Versioning](https://semver.org/).
 
+## [1.2.1] - 2026-12-25
+
+### Añadido
+- **Ventana independiente de Monitor de Procesos (`app/monitor/page.tsx`, `desktop/main.js`):**
+  - Nueva ruta `/monitor` con layout autónomo sin barra lateral en `AppShell`, KPIs en vivo (App Principal, Servidor Next.js, Puerto/Uptime, Memoria y Ventanas Activas), tabla de procesos auto-refrescada cada 3 s, consola de logs filtrable por stream/texto y acciones directas (`Ubicar Ejecutable`, `Ir a Configuración`, `Detener Todo y Salir`).
+  - Actualizado `openProcessMonitorWindow()` en Electron (`desktop/main.js`), `preload.js` (`focusMainWindow`) y el botón **Abrir Ventana Monitor** en `/settings` para abrir la vista dedicada `/monitor`.
+
+### Mejorado y Corregido
+- **Rediseño UX en Configuración y Actualizaciones (`app/settings/page.tsx`):**
+  - Cabecera de diagnóstico rápido con 4 tarjetas interactivas (GNS3, IA, Actualizaciones y Procesos), navegación por pestañas con teclado/hash (`#gns3`, `#ia`, `#updates`, `#datos`, `#procesos`) + vista **Ver todo**, alternador de visibilidad en contraseñas/API keys, barra flotante de cambios sin guardar, notificaciones *toast* y modal accesible de confirmación antes de restablecer overrides SQLite.
+- **Banner inicial `needsSetup` (`lib/settings.ts`, `components/AppShell.tsx`, `app/setup/page.tsx`):**
+  - Corregido el cálculo de `needsSetup` para que no reaparezca cuando GNS3 o el asistente ya están configurados (incluyendo sincronización en vivo vía evento `ns:settings-updated`, cambio de ruta y ocultamiento automático si GNS3 está en línea).
+
 ## [1.2.0] - 2026-12-25
 
 ### Añadido
