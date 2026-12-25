@@ -22,4 +22,12 @@ contextBridge.exposeInMainWorld("networkstudioDesktop", {
     return () => ipcRenderer.removeListener("ns:ova-progress", handler);
   },
   launchExternalConsole: (payload) => ipcRenderer.invoke("ns:launch-external-console", payload),
+  getProcesses: () => ipcRenderer.invoke("ns:get-processes"),
+  openProcessMonitor: () => ipcRenderer.invoke("ns:open-process-monitor"),
+  quitAllProcesses: () => ipcRenderer.invoke("ns:quit-all"),
+  onServerLog: (callback) => {
+    const handler = (_event, payload) => callback(payload);
+    ipcRenderer.on("ns:server-log", handler);
+    return () => ipcRenderer.removeListener("ns:server-log", handler);
+  },
 });

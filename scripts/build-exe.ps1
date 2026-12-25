@@ -41,10 +41,32 @@ if (Test-Path "$RootDir\public") {
   Invoke-Robocopy @("$RootDir\public", "$StagingDir\standalone\public", "/E", "/XD", "$RootDir\public\OVA-GNS3", "/XF", "*.ova", "*.ovf", "*.vmdk", "*.qcow2")
 }
 Invoke-Robocopy @("$RootDir\content", "$StagingDir\content", "/E")
+Copy-Item -Force "$RootDir\desktop\server-bootstrap.cjs" "$StagingDir\standalone\server-bootstrap.cjs"
 
 $NodeExe = (Get-Command node).Source
-Copy-Item -Force $NodeExe "$StagingDir\node-runtime\node.exe"
-Write-Host "Node runtime copiado: $NodeExe"
+$ServerExe = Join-Path $StagingDir "node-runtime\NetworkStudio-Server.exe"
+Copy-Item -Force $NodeExe $ServerExe
+Write-Host "Runtime dedicado NetworkStudio-Server.exe copiado desde: $NodeExe"
+
+$PkgVersion = (Get-Content "$RootDir\desktop\package.json" -Raw | ConvertFrom-Json).version
+$RceditExe = Get-ChildItem -Path "$env:LOCALAPPDATA\electron-builder\Cache\winCodeSign" -Recurse -Filter "rcedit-x64.exe" -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
+$IconIco = Join-Path $RootDir "desktop\build\icon.ico"
+if ($RceditExe -and (Test-Path $IconIco)) {
+  & $RceditExe $ServerExe `
+    --set-icon $IconIco `
+    --set-version-string "ProductName" "NetworkStudio" `
+    --set-version-string "FileDescription" "NetworkStudio Local Server" `
+    --set-version-string "CompanyName" "NetworkStudio" `
+    --set-version-string "InternalName" "NetworkStudio-Server" `
+    --set-version-string "OriginalFilename" "NetworkStudio-Server.exe" `
+    --set-file-version $PkgVersion `
+    --set-product-version $PkgVersion
+  if ($LASTEXITCODE -eq 0) {
+    Write-Host "Metadatos e icono aplicados a NetworkStudio-Server.exe (v$PkgVersion)." -ForegroundColor Green
+  } else {
+    Write-Warning "rcedit retorno codigo $LASTEXITCODE; continuando con ejecutable base."
+  }
+}
 
 Write-Host "=== [4/5] Instalando dependencias Electron (desktop/) ===" -ForegroundColor Cyan
 Push-Location "$RootDir\desktop"
