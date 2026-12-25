@@ -1,0 +1,147 @@
+{
+  "slug": "ccnp-53-cef-pbr-ptp-y-bgp-flowspec-rtbh",
+  "order": 53,
+  "module": "ccnp-m1-routing",
+  "title": "CEF (FIB/Adjacency), PBR con Object Tracking y BGP RTBH (Null0 + Community 65535:666)",
+  "level": "Avanzado",
+  "duration": 55,
+  "summary": "Inspecciona el plano de datos CEF (FIB y Adjacency Table) entre PE1-P1-PE2, configura PBR resiliente con IP SLA Object Tracking y despliega mitigación DDoS RTBH mediante BGP community 65535:666 y Null0.",
+  "examTopics": [
+    "ENCOR-1.6",
+    "ENCOR-3.1",
+    "ENCOR-3.4.a",
+    "SPCOR-1.5.d"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco"
+  },
+  "devices": [
+    {
+      "name": "PE1",
+      "template": "vios-l3",
+      "x": -200,
+      "y": 0
+    },
+    {
+      "name": "P1",
+      "template": "vios-l3",
+      "x": 0,
+      "y": -90
+    },
+    {
+      "name": "PE2",
+      "template": "vios-l3",
+      "x": 200,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "PE1",
+      "aPort": 0,
+      "b": "P1",
+      "bPort": 0
+    },
+    {
+      "a": "P1",
+      "aPort": 1,
+      "b": "PE2",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "PE1",
+      "interface": "Gi0/0",
+      "ip": "10.53.12.1/30"
+    },
+    {
+      "device": "PE1",
+      "interface": "Loopback0",
+      "ip": "10.53.0.1/32"
+    },
+    {
+      "device": "P1",
+      "interface": "Gi0/0",
+      "ip": "10.53.12.2/30"
+    },
+    {
+      "device": "P1",
+      "interface": "Gi0/1",
+      "ip": "10.53.23.1/30"
+    },
+    {
+      "device": "P1",
+      "interface": "Loopback0",
+      "ip": "10.53.0.2/32"
+    },
+    {
+      "device": "PE2",
+      "interface": "Gi0/0",
+      "ip": "10.53.23.2/30"
+    },
+    {
+      "device": "PE2",
+      "interface": "Loopback0",
+      "ip": "10.53.0.3/32"
+    },
+    {
+      "device": "PE2",
+      "interface": "Loopback10",
+      "ip": "198.51.100.10/32"
+    }
+  ],
+  "tasks": [
+    "Configurar direccionamiento P2P, Loopbacks e IGP OSPF área 0 en PE1, P1 y PE2 para alcanzar todas las Loopbacks.",
+    "Validar las tablas del plano de datos CEF en PE1 ('show ip cef' y 'show adjacency detail') hacia PE2.",
+    "Configurar IP SLA + Track 10 + route-map RM-PBR-TRACK en PE1 para Policy-Based Routing con verificación de alcanzabilidad.",
+    "Establecer sesión iBGP AS 65000 entre PE1 y PE2 (send-community) donde PE2 anuncie 198.51.100.10/32 con community 65535:666 y PE1 aplique RM-RTBH-IN redirigiendo hacia 192.0.2.254 en Null0."
+  ],
+  "checks": [
+    {
+      "device": "PE1",
+      "command": "show ip cef 10.53.0.3 255.255.255.255",
+      "contains": [
+        "10.53.12.2"
+      ],
+      "points": 20
+    },
+    {
+      "device": "PE1",
+      "command": "show adjacency detail",
+      "contains": [
+        "GigabitEthernet0/0",
+        "10.53.12.2"
+      ],
+      "points": 20
+    },
+    {
+      "device": "PE1",
+      "command": "show ip route 192.0.2.254",
+      "contains": [
+        "Null0"
+      ],
+      "points": 20
+    },
+    {
+      "device": "PE1",
+      "command": "show ip bgp 198.51.100.10/32",
+      "contains": [
+        "65535:666"
+      ],
+      "points": 20
+    },
+    {
+      "device": "PE1",
+      "command": "show route-map",
+      "contains": [
+        "RM-RTBH-IN",
+        "RM-PBR-TRACK"
+      ],
+      "points": 20
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

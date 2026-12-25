@@ -72,6 +72,8 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
   const [pasting, setPasting] = useState(false);
   const [viewMode, setViewMode] = useState<"terminal" | "webvnc">("terminal");
 
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const xtermRef = useRef<any>(null);
   const fitRef = useRef<any>(null);
@@ -241,8 +243,37 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
   }, [maximized, minimized, showPasteBox, targets?.length]);
 
   useEffect(() => {
+    if (!target) return;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    return () => {
+      if (previousFocusRef.current && typeof previousFocusRef.current.focus === "function") {
+        previousFocusRef.current.focus();
+      }
+    };
+  }, [target]);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !showPasteBox && !minimized) onClose();
+      if (e.key === "Escape" && !showPasteBox && !minimized) {
+        e.preventDefault();
+        onClose();
+      } else if (e.key === "Tab" && !minimized && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            "a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])"
+          )
+        ).filter((el) => el.offsetParent !== null);
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -318,8 +349,12 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
         }`}
       >
         <div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal={!minimized}
+          aria-label={`Consola VT100 de ${target.deviceName}`}
           className={`flex flex-col rounded-2xl border border-slate-700/90 bg-[#04070d] shadow-2xl overflow-hidden transition-[opacity,transform] duration-200 ease-[var(--ease-out)] ${
-            maximized ? "w-full h-full" : "w-full max-w-5xl h-[86vh] max-h-[860px]"
+            maximized ? "w-full h-full" : "w-full max-w-5xl h-[86dvh] max-h-[860px]"
           }`}
         >
           {/* Top Terminal Titlebar */}
@@ -743,6 +778,7 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
             onClick={onClose}
             className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-rose-300 transition"
             title="Cerrar consola"
+            aria-label="Cerrar consola"
           >
             <X className="h-3.5 w-3.5" />
           </button>

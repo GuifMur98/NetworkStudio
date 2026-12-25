@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { getGNS3Client } from "@/lib/gns3-client";
+import { isSafeSlug } from "@/lib/security";
+import { parseJsonBody } from "@/lib/api-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -45,10 +47,11 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const { slug, title, devices, links } = body;
+    const parsed = await parseJsonBody<Record<string, any>>(req);
+    if (!parsed.ok) return parsed.response;
+    const { slug, title, devices, links } = parsed.data;
 
-    if (!title || !Array.isArray(devices) || devices.length === 0) {
+    if (typeof title !== "string" || !title.trim() || !Array.isArray(devices) || devices.length === 0) {
       return NextResponse.json(
         { error: "Se requiere título y al menos un dispositivo" },
         { status: 400 }
@@ -56,7 +59,7 @@ export async function POST(req: Request) {
     }
 
     const cleanSlug =
-      (slug || title)
+      (typeof slug === "string" ? slug : title)
         .toLowerCase()
         .replace(/[^a-z0-9-]+/g, "-")
         .replace(/^-|-$/g, "")
@@ -91,8 +94,8 @@ export async function DELETE(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const slug = searchParams.get("slug");
-    if (!slug) {
-      return NextResponse.json({ error: "slug required" }, { status: 400 });
+    if (!slug || !isSafeSlug(slug)) {
+      return NextResponse.json({ error: "Valid slug required" }, { status: 400 });
     }
     const db = getDb();
     db.prepare("DELETE FROM custom_topologies WHERE slug = ?").run(slug);

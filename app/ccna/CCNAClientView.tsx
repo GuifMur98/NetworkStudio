@@ -13,6 +13,7 @@ import {
   Compass,
 } from "lucide-react";
 import type { Module, Lab } from "@/lib/content";
+import { EmptyState } from "@/components/ui";
 
 interface Props {
   modules: Module[];
@@ -137,6 +138,7 @@ export function CCNAClientView({ modules, labs }: Props) {
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <input
               type="text"
+              aria-label="Filtrar lecciones y laboratorios CCNA"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filtrar por tema, protocolo o lab (ej: OSPF, EIGRP, BGP, VLAN, ACL, NAT)..."
@@ -220,7 +222,14 @@ export function CCNAClientView({ modules, labs }: Props) {
         </div>
 
         <div className="space-y-6">
-          {filteredModules.map((m) => (
+          {filteredModules.length === 0 ? (
+            <EmptyState
+              icon={<BookOpen className="h-5 w-5 text-signal" />}
+              title="Sin temas para los filtros actuales"
+              description="Prueba limpiando el buscador o seleccionando Todos los Módulos."
+            />
+          ) : (
+            filteredModules.map((m) => (
             <div
               key={m.slug}
               id={m.slug}
@@ -289,7 +298,8 @@ export function CCNAClientView({ modules, labs }: Props) {
                 })}
               </div>
             </div>
-          ))}
+            ))
+          )}
         </div>
       </section>
 

@@ -4,6 +4,8 @@ import { getDb } from "@/lib/db";
 import { getGNS3Client } from "@/lib/gns3-client";
 import { getGns3HostMeta } from "@/lib/settings";
 import { runDeviceCommandsTelnet } from "@/lib/gns3-telnet";
+import { isSafeSlug } from "@/lib/security";
+import { parseJsonBody } from "@/lib/api-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -13,12 +15,14 @@ function getHostOnly() {
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
+    const parsed = await parseJsonBody<Record<string, any>>(req);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.data;
     const labSlug = body.labSlug;
     const manualConfigs: Record<string, string> = body.manualConfigs || body.configs || {};
 
-    if (!labSlug) {
-      return NextResponse.json({ error: "labSlug is required" }, { status: 400 });
+    if (typeof labSlug !== "string" || !isSafeSlug(labSlug)) {
+      return NextResponse.json({ error: "Valid labSlug is required" }, { status: 400 });
     }
 
     const lab = getLab(labSlug);
@@ -100,7 +104,12 @@ export async function POST(req: Request) {
         (sub: string) => !devOutput.toLowerCase().includes(sub.toLowerCase())
       );
 
-      const missingRegex = (check.regex || []).filter((pat: string) => {
+      const regexList = Array.isArray(check.regex)
+        ? check.regex
+        : typeof check.regex === "string"
+        ? [check.regex]
+        : [];
+      const missingRegex = regexList.filter((pat: string) => {
         try {
           return !new RegExp(pat, "im").test(devOutput);
         } catch {

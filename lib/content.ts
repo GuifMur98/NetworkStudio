@@ -70,7 +70,7 @@ export interface LabCheck {
   device: string;
   command: string;
   contains: string[];
-  regex?: string[];
+  regex?: string | string[];
   anyOf?: string[];
   points: number;
 }
@@ -183,7 +183,11 @@ export function getContentDir(): string {
 export function getCourseInfo() {
   const file = path.join(resolveContentDir(), "ccna", "course.json");
   if (!fs.existsSync(file)) return null;
-  return JSON.parse(fs.readFileSync(file, "utf8"));
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch {
+    return null;
+  }
 }
 
 function readLessonsFromDir(dirPath: string): LessonSummary[] {

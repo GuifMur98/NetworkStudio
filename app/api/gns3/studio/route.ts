@@ -4,6 +4,7 @@ import { hasLinkPortConflict } from "@/lib/gns3-catalog";
 import { sanitizeSvgColor } from "@/lib/security";
 import { getGns3HostMeta } from "@/lib/settings";
 import { getBackupCommandForTemplate, runDeviceCommandsTelnet } from "@/lib/gns3-telnet";
+import { isValidGns3Id, parseJsonBody } from "@/lib/api-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -58,19 +59,21 @@ function buildDrawingSvg(params: {
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
+    const parsed = await parseJsonBody<Record<string, any>>(req);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.data;
     const { action, projectId } = body;
 
-    if (!projectId || !action) {
-      return NextResponse.json({ error: "projectId y action son requeridos" }, { status: 400 });
+    if (!isValidGns3Id(projectId) || typeof action !== "string" || !action) {
+      return NextResponse.json({ error: "projectId válido y action son requeridos" }, { status: 400 });
     }
 
     const client = getGNS3Client();
 
     if (action === "add_node") {
       const { templateId, name, x = 0, y = 0 } = body;
-      if (!templateId) {
-        return NextResponse.json({ error: "templateId requerido" }, { status: 400 });
+      if (!isValidGns3Id(templateId)) {
+        return NextResponse.json({ error: "templateId inválido o faltante" }, { status: 400 });
       }
       const existingNodes = await client.getProjectNodes(projectId);
       const templates = await client.getTemplates();
@@ -98,8 +101,8 @@ export async function POST(req: Request) {
 
     if (action === "update_node") {
       const { nodeId, x, y, z, locked, symbol, name, properties, consoleType, consoleAutoStart, customAdapters } = body;
-      if (!nodeId) {
-        return NextResponse.json({ error: "nodeId requerido" }, { status: 400 });
+      if (!isValidGns3Id(nodeId)) {
+        return NextResponse.json({ error: "nodeId inválido o faltante" }, { status: 400 });
       }
       const payload: Record<string, any> = {};
       if (typeof x === "number" && Number.isFinite(x)) payload.x = Math.round(x);
@@ -122,6 +125,11 @@ export async function POST(req: Request) {
       if (!Array.isArray(updates) || updates.length === 0) {
         return NextResponse.json({ error: "updates[] requerido" }, { status: 400 });
       }
+      for (const u of updates) {
+        if (!isValidGns3Id(u?.nodeId)) {
+          return NextResponse.json({ error: "nodeId inválido en updates[]" }, { status: 400 });
+        }
+      }
       await Promise.all(
         updates.map((u: any) =>
           client.updateNode(projectId, String(u.nodeId), {
@@ -139,8 +147,8 @@ export async function POST(req: Request) {
         : body.nodeId
         ? [String(body.nodeId)]
         : [];
-      if (ids.length === 0) {
-        return NextResponse.json({ error: "nodeId o nodeIds requerido" }, { status: 400 });
+      if (ids.length === 0 || !ids.every((id) => isValidGns3Id(id))) {
+        return NextResponse.json({ error: "nodeId o nodeIds válido requerido" }, { status: 400 });
       }
       const existingNodes = await client.getProjectNodes(projectId);
       const created = [];
@@ -157,8 +165,13 @@ export async function POST(req: Request) {
 
     if (action === "batch_node_action") {
       const { nodeIds, nodeAction } = body;
-      if (!Array.isArray(nodeIds) || nodeIds.length === 0 || !nodeAction) {
-        return NextResponse.json({ error: "nodeIds[] y nodeAction requeridos" }, { status: 400 });
+      if (
+        !Array.isArray(nodeIds) ||
+        nodeIds.length === 0 ||
+        !nodeIds.every((id) => isValidGns3Id(id)) ||
+        !nodeAction
+      ) {
+        return NextResponse.json({ error: "nodeIds[] válidos y nodeAction requeridos" }, { status: 400 });
       }
       const results = await Promise.allSettled(
         nodeIds.map(async (id: string) => {
@@ -178,8 +191,8 @@ export async function POST(req: Request) {
 
     if (action === "delete_node") {
       const { nodeId } = body;
-      if (!nodeId) {
-        return NextResponse.json({ error: "nodeId requerido" }, { status: 400 });
+      if (!isValidGns3Id(nodeId)) {
+        return NextResponse.json({ error: "nodeId inválido o faltante" }, { status: 400 });
       }
       await client.deleteNode(projectId, nodeId);
       return NextResponse.json({ success: true });
@@ -187,8 +200,8 @@ export async function POST(req: Request) {
 
     if (action === "add_link") {
       const { nodeAId, adapterA = 0, portA = 0, nodeBId, adapterB = 0, portB = 0 } = body;
-      if (!nodeAId || !nodeBId) {
-        return NextResponse.json({ error: "nodeAId y nodeBId son requeridos" }, { status: 400 });
+      if (!isValidGns3Id(nodeAId) || !isValidGns3Id(nodeBId)) {
+        return NextResponse.json({ error: "nodeAId y nodeBId válidos son requeridos" }, { status: 400 });
       }
       const currentLinks = await client.getProjectLinks(projectId);
       const conflict = hasLinkPortConflict(
@@ -218,8 +231,8 @@ export async function POST(req: Request) {
 
     if (action === "update_link") {
       const { linkId, suspend, filters } = body;
-      if (!linkId) {
-        return NextResponse.json({ error: "linkId requerido" }, { status: 400 });
+      if (!isValidGns3Id(linkId)) {
+        return NextResponse.json({ error: "linkId inválido o faltante" }, { status: 400 });
       }
       const payload: Record<string, any> = {};
       if (typeof suspend === "boolean") payload.suspend = suspend;
@@ -230,8 +243,8 @@ export async function POST(req: Request) {
 
     if (action === "delete_link") {
       const { linkId } = body;
-      if (!linkId) {
-        return NextResponse.json({ error: "linkId requerido" }, { status: 400 });
+      if (!isValidGns3Id(linkId)) {
+        return NextResponse.json({ error: "linkId inválido o faltante" }, { status: 400 });
       }
       await client.deleteLink(projectId, linkId);
       return NextResponse.json({ success: true });
@@ -251,8 +264,8 @@ export async function POST(req: Request) {
 
     if (action === "update_drawing") {
       const { drawingId, kind, text, x, y, z, locked, width, height, fill, stroke } = body;
-      if (!drawingId) {
-        return NextResponse.json({ error: "drawingId requerido" }, { status: 400 });
+      if (!isValidGns3Id(drawingId)) {
+        return NextResponse.json({ error: "drawingId inválido o faltante" }, { status: 400 });
       }
       const payload: Record<string, any> = {};
       if (typeof x === "number") payload.x = Math.round(x);
@@ -268,8 +281,8 @@ export async function POST(req: Request) {
 
     if (action === "delete_drawing") {
       const { drawingId } = body;
-      if (!drawingId) {
-        return NextResponse.json({ error: "drawingId requerido" }, { status: 400 });
+      if (!isValidGns3Id(drawingId)) {
+        return NextResponse.json({ error: "drawingId inválido o faltante" }, { status: 400 });
       }
       await client.deleteDrawing(projectId, drawingId);
       return NextResponse.json({ success: true });

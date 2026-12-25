@@ -69,6 +69,7 @@ import { PacketCapturePanel, type CaptureTarget } from "@/components/PacketCaptu
 import { NodeConfigureModal } from "@/components/NodeConfigureModal";
 import { LinkFiltersModal } from "@/components/LinkFiltersModal";
 import { launchExternalConsole } from "@/lib/external-console";
+import { Button, Modal, TextInput } from "@/components/ui";
 import type {
   CatalogTemplateItem,
   MappedNodePort,
@@ -203,6 +204,20 @@ export default function SandboxPage() {
   const [captureTarget, setCaptureTarget] = useState<CaptureTarget | null>(null);
   const [configNodeId, setConfigNodeId] = useState<string | null>(null);
   const [filterLinkId, setFilterLinkId] = useState<string | null>(null);
+  const [confirmDialog, setConfirmDialog] = useState<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    tone?: "danger" | "warning" | "primary";
+    onConfirm: () => Promise<void> | void;
+  } | null>(null);
+  const [promptDialog, setPromptDialog] = useState<{
+    title: string;
+    label: string;
+    value: string;
+    confirmLabel: string;
+    onConfirm: (val: string) => Promise<void> | void;
+  } | null>(null);
 
   // Node Rename / Edit form
   const [editNodeName, setEditNodeName] = useState("");
@@ -759,13 +774,7 @@ export default function SandboxPage() {
     }
   };
 
-  const handleBatchNodeAction = async (nodeIds: string[], action: BatchNodeAction) => {
-    if (nodeIds.length === 0) return;
-
-    if (action === "delete" && nodeIds.length > 1) {
-      if (!window.confirm(`¿Eliminar los ${nodeIds.length} nodos seleccionados de GNS3?`)) return;
-    }
-
+  const executeBatchNodeAction = async (nodeIds: string[], action: BatchNodeAction) => {
     if (action === "align_h" || action === "align_v" || action === "distribute_h") {
       const targets = nodes.filter((n) => nodeIds.includes(n.nodeId) && !n.locked);
       if (targets.length < 2) return;
@@ -820,6 +829,23 @@ export default function SandboxPage() {
     } finally {
       setBusyAction(null);
     }
+  };
+
+  const handleBatchNodeAction = async (nodeIds: string[], action: BatchNodeAction) => {
+    if (nodeIds.length === 0) return;
+
+    if (action === "delete" && nodeIds.length > 1) {
+      setConfirmDialog({
+        title: "Eliminar nodos seleccionados",
+        message: `¿Eliminar los ${nodeIds.length} nodos seleccionados de GNS3?`,
+        confirmLabel: "Sí, eliminar",
+        tone: "danger",
+        onConfirm: () => executeBatchNodeAction(nodeIds, action),
+      });
+      return;
+    }
+
+    await executeBatchNodeAction(nodeIds, action);
   };
 
   const handleLinkAction = async (link: StudioLink, action: StudioLinkAction) => {
@@ -1065,28 +1091,35 @@ export default function SandboxPage() {
     }
   };
 
-  const handleDuplicateProject = async () => {
+  const handleDuplicateProject = () => {
     if (!activeProjectId || !gns3Online) return;
     const suggested = `${activeProjectName}-copia`;
-    const newName = window.prompt("Nombre para el proyecto clonado:", suggested);
-    if (!newName || !newName.trim()) return;
-    setBusyAction("Clonando proyecto...");
-    setErrorMsg(null);
-    try {
-      const res = await fetch("/api/gns3/projects", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "duplicate", projectId: activeProjectId, name: newName.trim() }),
-      });
-      const d = await res.json();
-      if (!res.ok || d.error) throw new Error(d.error);
-      await loadCatalogAndProjects(d.project.project_id);
-      showToast(`Proyecto clonado como "${d.project.name}".`);
-    } catch (e: any) {
-      setErrorMsg(e.message);
-    } finally {
-      setBusyAction(null);
-    }
+    setPromptDialog({
+      title: "Clonar Proyecto GNS3",
+      label: "Nombre para el proyecto clonado",
+      value: suggested,
+      confirmLabel: "Clonar Proyecto",
+      onConfirm: async (newName) => {
+        if (!newName.trim()) return;
+        setBusyAction("Clonando proyecto...");
+        setErrorMsg(null);
+        try {
+          const res = await fetch("/api/gns3/projects", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "duplicate", projectId: activeProjectId, name: newName.trim() }),
+          });
+          const d = await res.json();
+          if (!res.ok || d.error) throw new Error(d.error);
+          await loadCatalogAndProjects(d.project.project_id);
+          showToast(`Proyecto clonado como "${d.project.name}".`);
+        } catch (e: any) {
+          setErrorMsg(e.message);
+        } finally {
+          setBusyAction(null);
+        }
+      },
+    });
   };
 
   const handleImportProjectFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1156,31 +1189,37 @@ export default function SandboxPage() {
     }
   };
 
-  const handleDeleteProject = async () => {
+  const handleDeleteProject = () => {
     if (!activeProjectId) return;
     const currentMeta = projects.find((p) => p.project_id === activeProjectId);
     const msg = currentMeta?.isCurriculum
       ? `Este es un proyecto de laboratorio del currículo (${activeProjectName}). ¿Seguro que deseas eliminarlo de GNS3?`
       : `¿Eliminar permanentemente el proyecto "${activeProjectName}" del servidor GNS3?`;
-    if (!window.confirm(msg)) return;
-
-    setBusyAction("Eliminando proyecto...");
-    try {
-      const url = `/api/gns3/projects?projectId=${encodeURIComponent(activeProjectId)}${
-        currentMeta?.isCurriculum ? "&confirmCurriculum=1" : ""
-      }`;
-      const res = await fetch(url, { method: "DELETE" });
-      const d = await res.json();
-      if (!res.ok || d.error) throw new Error(d.error);
-      setSelectedNodeIds([]);
-      setSelectedLinkId(null);
-      await loadCatalogAndProjects();
-      showToast(`Proyecto "${activeProjectName}" eliminado.`);
-    } catch (e: any) {
-      setErrorMsg(e.message);
-    } finally {
-      setBusyAction(null);
-    }
+    setConfirmDialog({
+      title: "Eliminar proyecto GNS3",
+      message: msg,
+      confirmLabel: "Sí, eliminar proyecto",
+      tone: "danger",
+      onConfirm: async () => {
+        setBusyAction("Eliminando proyecto...");
+        try {
+          const url = `/api/gns3/projects?projectId=${encodeURIComponent(activeProjectId)}${
+            currentMeta?.isCurriculum ? "&confirmCurriculum=1" : ""
+          }`;
+          const res = await fetch(url, { method: "DELETE" });
+          const d = await res.json();
+          if (!res.ok || d.error) throw new Error(d.error);
+          setSelectedNodeIds([]);
+          setSelectedLinkId(null);
+          await loadCatalogAndProjects();
+          showToast(`Proyecto "${activeProjectName}" eliminado.`);
+        } catch (e: any) {
+          setErrorMsg(e.message);
+        } finally {
+          setBusyAction(null);
+        }
+      },
+    });
   };
 
   const handleSaveSnapshotToSqlite = async () => {
@@ -1345,45 +1384,59 @@ export default function SandboxPage() {
     }
   };
 
-  const handleRenameTemplate = async (tpl: CatalogTemplateItem) => {
-    const nextName = window.prompt(`Nuevo nombre para plantilla "${tpl.name}" (${tpl.diskImage || tpl.templateType}):`, tpl.name);
-    if (!nextName || !nextName.trim() || nextName.trim() === tpl.name) return;
-    setBusyAction("Renombrando plantilla...");
-    try {
-      const res = await fetch("/api/gns3/catalog", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "update_template", templateId: tpl.templateId, name: nextName.trim() }),
-      });
-      const d = await res.json();
-      if (!res.ok || d.error) throw new Error(d.error);
-      await loadCatalogAndProjects(activeProjectId || undefined);
-      showToast(`Plantilla renombrada a "${nextName.trim()}".`);
-    } catch (e: any) {
-      setErrorMsg(e.message);
-    } finally {
-      setBusyAction(null);
-    }
+  const handleRenameTemplate = (tpl: CatalogTemplateItem) => {
+    setPromptDialog({
+      title: `Renombrar plantilla "${tpl.name}"`,
+      label: `Nuevo nombre (${tpl.diskImage || tpl.templateType})`,
+      value: tpl.name,
+      confirmLabel: "Guardar nombre",
+      onConfirm: async (nextName) => {
+        if (!nextName.trim() || nextName.trim() === tpl.name) return;
+        setBusyAction("Renombrando plantilla...");
+        try {
+          const res = await fetch("/api/gns3/catalog", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "update_template", templateId: tpl.templateId, name: nextName.trim() }),
+          });
+          const d = await res.json();
+          if (!res.ok || d.error) throw new Error(d.error);
+          await loadCatalogAndProjects(activeProjectId || undefined);
+          showToast(`Plantilla renombrada a "${nextName.trim()}".`);
+        } catch (e: any) {
+          setErrorMsg(e.message);
+        } finally {
+          setBusyAction(null);
+        }
+      },
+    });
   };
 
-  const handleDeleteTemplate = async (tpl: CatalogTemplateItem) => {
-    if (!window.confirm(`¿Eliminar la plantilla "${tpl.name}" de GNS3? (Los discos en servidor no se borran).`)) return;
-    setBusyAction("Eliminando plantilla...");
-    try {
-      const res = await fetch("/api/gns3/catalog", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "delete_template", templateId: tpl.templateId }),
-      });
-      const d = await res.json();
-      if (!res.ok || d.error) throw new Error(d.error);
-      await loadCatalogAndProjects(activeProjectId || undefined);
-      showToast(`Plantilla "${tpl.name}" eliminada.`);
-    } catch (e: any) {
-      setErrorMsg(e.message);
-    } finally {
-      setBusyAction(null);
-    }
+  const handleDeleteTemplate = (tpl: CatalogTemplateItem) => {
+    setConfirmDialog({
+      title: "Eliminar plantilla GNS3",
+      message: `¿Eliminar la plantilla "${tpl.name}" de GNS3? (Los discos en el servidor no se borran).`,
+      confirmLabel: "Eliminar plantilla",
+      tone: "danger",
+      onConfirm: async () => {
+        setBusyAction("Eliminando plantilla...");
+        try {
+          const res = await fetch("/api/gns3/catalog", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "delete_template", templateId: tpl.templateId }),
+          });
+          const d = await res.json();
+          if (!res.ok || d.error) throw new Error(d.error);
+          await loadCatalogAndProjects(activeProjectId || undefined);
+          showToast(`Plantilla "${tpl.name}" eliminada.`);
+        } catch (e: any) {
+          setErrorMsg(e.message);
+        } finally {
+          setBusyAction(null);
+        }
+      },
+    });
   };
 
   const handleCreateSnapshot = async (e: React.FormEvent) => {
@@ -1412,24 +1465,32 @@ export default function SandboxPage() {
     }
   };
 
-  const handleRestoreSnapshot = async (snapId: string, snapName: string) => {
-    if (!activeProjectId || !window.confirm(`¿Restaurar el proyecto al snapshot "${snapName}"?`)) return;
-    setBusyAction(`Restaurando "${snapName}"...`);
-    try {
-      const res = await fetch("/api/gns3/projects", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "restore_snapshot", projectId: activeProjectId, snapshotId: snapId }),
-      });
-      const d = await res.json();
-      if (!res.ok || d.error) throw new Error(d.error);
-      await openProjectSnapshot(activeProjectId);
-      showToast(`Proyecto restaurado a "${snapName}".`);
-    } catch (err: any) {
-      setErrorMsg(err.message);
-    } finally {
-      setBusyAction(null);
-    }
+  const handleRestoreSnapshot = (snapId: string, snapName: string) => {
+    if (!activeProjectId) return;
+    setConfirmDialog({
+      title: "Restaurar snapshot GNS3",
+      message: `¿Restaurar el proyecto al snapshot "${snapName}"? Los cambios no guardados en nodos actuales se perderán.`,
+      confirmLabel: "Sí, restaurar",
+      tone: "warning",
+      onConfirm: async () => {
+        setBusyAction(`Restaurando "${snapName}"...`);
+        try {
+          const res = await fetch("/api/gns3/projects", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "restore_snapshot", projectId: activeProjectId, snapshotId: snapId }),
+          });
+          const d = await res.json();
+          if (!res.ok || d.error) throw new Error(d.error);
+          await openProjectSnapshot(activeProjectId);
+          showToast(`Proyecto restaurado a "${snapName}".`);
+        } catch (err: any) {
+          setErrorMsg(err.message);
+        } finally {
+          setBusyAction(null);
+        }
+      },
+    });
   };
 
   const handleDeleteSnapshot = async (snapId: string) => {
@@ -1553,7 +1614,7 @@ export default function SandboxPage() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-[1720px] xl:h-[calc(100vh-3.5rem)] xl:overflow-hidden flex flex-col px-3 sm:px-5 py-3 space-y-2.5">
+    <div className="mx-auto w-full max-w-[1720px] xl:h-[calc(100dvh-3.5rem)] xl:overflow-hidden flex flex-col px-3 sm:px-5 py-3 space-y-2.5">
       {/* Top Studio Header & Project Toolbar */}
       <div className="noc-panel shrink-0 rounded-2xl p-3 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1682,6 +1743,7 @@ export default function SandboxPage() {
                   disabled={!!busyAction}
                   className="inline-flex items-center gap-1 rounded-xl border border-rose-500/40 bg-rose-500/10 px-2.5 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/20 transition"
                   title="Eliminar proyecto actual de GNS3"
+                  aria-label="Eliminar proyecto actual de GNS3"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -2547,8 +2609,11 @@ export default function SandboxPage() {
                       <Cpu className="h-3 w-3 text-signal" /> Propiedades del Nodo
                     </div>
                     <div>
-                      <label className="font-mono text-[10px] text-slate-400">Hostname / Nombre</label>
+                      <label htmlFor="inspector-node-name" className="font-mono text-[10px] text-slate-400">
+                        Hostname / Nombre
+                      </label>
                       <input
+                        id="inspector-node-name"
                         value={editNodeName}
                         onChange={(e) => setEditNodeName(e.target.value)}
                         className="mt-0.5 w-full rounded-lg border border-slate-700 bg-ink-900 px-2.5 py-1.5 font-mono text-xs text-white"
@@ -2557,8 +2622,11 @@ export default function SandboxPage() {
                     {selectedNode.nodeType === "qemu" && (
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="font-mono text-[10px] text-slate-400">RAM (MB)</label>
+                          <label htmlFor="inspector-node-ram" className="font-mono text-[10px] text-slate-400">
+                            RAM (MB)
+                          </label>
                           <input
+                            id="inspector-node-ram"
                             type="number"
                             disabled={selectedNode.status === "started"}
                             value={editNodeRam}
@@ -2567,8 +2635,11 @@ export default function SandboxPage() {
                           />
                         </div>
                         <div>
-                          <label className="font-mono text-[10px] text-slate-400">Adaptadores</label>
+                          <label htmlFor="inspector-node-adapters" className="font-mono text-[10px] text-slate-400">
+                            Adaptadores
+                          </label>
                           <input
+                            id="inspector-node-adapters"
                             type="number"
                             min={1}
                             max={16}
@@ -2884,325 +2955,275 @@ export default function SandboxPage() {
       </div>
 
       {/* Modal: Nuevo Proyecto GNS3 */}
-      {showNewProjectModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-          <form
-            onSubmit={handleCreateProject}
-            className="noc-panel w-full max-w-md rounded-2xl p-5 space-y-4 border border-signal/30"
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                <FolderPlus className="h-4 w-4 text-signal" /> Nuevo Proyecto en GNS3
-              </h2>
-              <button type="button" onClick={() => setShowNewProjectModal(false)}>
-                <X className="h-4 w-4 text-slate-400" />
-              </button>
-            </div>
-            <input
-              autoFocus
-              value={newProjectName}
-              onChange={(e) => setNewProjectName(e.target.value)}
-              placeholder="Ej: topologia-ospf-fortigate"
-              className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-xs text-white focus:border-signal focus:outline-none"
-            />
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowNewProjectModal(false)}
-                className="rounded-xl border border-slate-700 px-4 py-2 text-xs text-slate-300"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                disabled={!newProjectName.trim() || !!busyAction}
-                className="rounded-xl bg-signal px-4 py-2 text-xs font-bold text-ink-950"
-              >
-                Crear y Abrir
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      <Modal
+        open={showNewProjectModal}
+        onClose={() => setShowNewProjectModal(false)}
+        title="Nuevo Proyecto en GNS3"
+        icon={<FolderPlus className="h-4 w-4 text-signal" />}
+        size="sm"
+        footer={
+          <>
+            <Button type="button" variant="outline" onClick={() => setShowNewProjectModal(false)}>
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              form="sandbox-new-project-form"
+              disabled={!newProjectName.trim() || !!busyAction}
+            >
+              Crear y Abrir
+            </Button>
+          </>
+        }
+      >
+        <form id="sandbox-new-project-form" onSubmit={handleCreateProject}>
+          <TextInput
+            label="Nombre del proyecto"
+            data-autofocus
+            value={newProjectName}
+            onChange={(e) => setNewProjectName(e.target.value)}
+            placeholder="Ej: topologia-ospf-fortigate"
+          />
+        </form>
+      </Modal>
 
       {/* Modal: Plantillas Rápidas */}
-      {showPresetsModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-          <div className="noc-panel w-full max-w-2xl rounded-2xl p-5 space-y-4 border border-signal/30">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                <Layers className="h-4 w-4 text-signal" /> Plantillas Rápidas Prearmadas
-              </h2>
-              <button type="button" onClick={() => setShowPresetsModal(false)}>
-                <X className="h-4 w-4 text-slate-400" />
-              </button>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              {STARTER_PRESETS.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => handleLaunchPreset(p.id)}
-                  className="text-left rounded-xl border border-slate-800 bg-[#05080f] p-4 hover:border-signal transition space-y-2"
-                >
-                  <div className="font-bold text-white">{p.title}</div>
-                  <p className="text-slate-400 text-[11px]">{p.description}</p>
-                  <div className="flex flex-wrap gap-1">
-                    {p.badges.map((b) => (
-                      <span
-                        key={b}
-                        className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-signal"
-                      >
-                        {b}
-                      </span>
-                    ))}
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
+      <Modal
+        open={showPresetsModal}
+        onClose={() => setShowPresetsModal(false)}
+        title="Plantillas Rápidas Prearmadas"
+        icon={<Layers className="h-4 w-4 text-signal" />}
+        size="lg"
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          {STARTER_PRESETS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => handleLaunchPreset(p.id)}
+              className="text-left rounded-xl border border-slate-800 bg-[#05080f] p-4 hover:border-signal transition space-y-2"
+            >
+              <div className="font-bold text-white">{p.title}</div>
+              <p className="text-slate-400 text-[11px]">{p.description}</p>
+              <div className="flex flex-wrap gap-1">
+                {p.badges.map((b) => (
+                  <span
+                    key={b}
+                    className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-signal"
+                  >
+                    {b}
+                  </span>
+                ))}
+              </div>
+            </button>
+          ))}
         </div>
-      )}
+      </Modal>
 
       {/* Modal: Gestor de Imágenes GNS3 (QEMU / IOU / Dynamips / Docker + Subida + Registrar Todas) */}
-      {showImagesModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="noc-panel w-full max-w-4xl rounded-2xl p-5 space-y-4 border border-signal/30 max-h-[90vh] flex flex-col">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3 shrink-0">
-              <div>
-                <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                  <HardDrive className="h-4 w-4 text-signal" />
-                  Gestor de Imágenes y Plantillas GNS3 ({unregisteredImages.length} sin plantilla)
-                </h2>
-                <p className="text-[11px] text-slate-400 mt-0.5">
-                  Detecta automáticamente QEMU, IOU, Dynamips y Docker en GNS3 o sube imágenes nuevas (`.qcow2`, `.img`, `.bin`, `.iso`).
-                </p>
+      <Modal
+        open={showImagesModal}
+        onClose={() => setShowImagesModal(false)}
+        title={`Gestor de Imágenes y Plantillas GNS3 (${unregisteredImages.length} sin plantilla)`}
+        subtitle="Detecta automáticamente QEMU, IOU, Dynamips y Docker en GNS3 o sube imágenes nuevas (.qcow2, .img, .bin, .iso)."
+        icon={<HardDrive className="h-4 w-4 text-signal" />}
+        size="xl"
+        headerActions={
+          unregisteredImages.length > 0 ? (
+            <Button
+              type="button"
+              size="xs"
+              disabled={!!busyAction}
+              onClick={handleRegisterAllImages}
+            >
+              Registrar Todas ({unregisteredImages.length})
+            </Button>
+          ) : null
+        }
+      >
+        <div className="space-y-4">
+          {/* Direct Image Upload Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-[#05080f] p-3 text-xs">
+            <div className="flex items-center gap-2">
+              <label htmlFor="sandbox-upload-emulator" className="font-mono text-slate-300 font-semibold">
+                Subir imagen a GNS3:
+              </label>
+              <select
+                id="sandbox-upload-emulator"
+                value={uploadEmulator}
+                onChange={(e) => setUploadEmulator(e.target.value as any)}
+                className="rounded-lg border border-slate-700 bg-ink-900 px-2.5 py-1 font-mono text-white"
+              >
+                <option value="qemu">QEMU (.qcow2 / .img / .vmdk / .iso)</option>
+                <option value="iou">IOU (.bin)</option>
+                <option value="dynamips">Dynamips (.image / .bin)</option>
+              </select>
+            </div>
+            <label className="inline-flex items-center gap-1.5 rounded-xl border border-signal/40 bg-signal/15 px-3.5 py-1.5 font-bold text-signal hover:bg-signal hover:text-ink-950 transition cursor-pointer">
+              <Upload className="h-3.5 w-3.5" />
+              {uploadingImage ? "Subiendo a GNS3..." : "Seleccionar Archivo y Registrar"}
+              <input
+                type="file"
+                disabled={uploadingImage || !gns3Online}
+                onChange={handleUploadEmulatorImage}
+                className="hidden"
+              />
+            </label>
+          </div>
+
+          <div className="space-y-2 text-xs">
+            {unregisteredImages.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-800 p-6 text-center text-slate-400">
+                Todas las imágenes detectadas actualmente en GNS3 ya tienen una plantilla registrada en el Dock izquierdo.
               </div>
-              <div className="flex items-center gap-2">
-                {unregisteredImages.length > 0 && (
+            ) : (
+              unregisteredImages.map((img) => (
+                <div
+                  key={`${img.emulator}:${img.computeId || "local"}:${img.filename}`}
+                  className="rounded-xl border border-slate-800 bg-[#05080f] p-3 flex flex-wrap items-center justify-between gap-3"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono font-bold text-white">{img.suggestedName}</span>
+                      <span className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] text-amber-300 uppercase">
+                        {img.emulator}
+                      </span>
+                      <span className="rounded bg-signal/15 px-1.5 py-0.5 font-mono text-[10px] text-signal">
+                        {img.suggestedCategory}
+                      </span>
+                      <span className="font-mono text-[10px] text-slate-400">
+                        {img.filesizeMb} MB · {img.suggestedRam} MB RAM · {img.suggestedAdapters} NICs
+                      </span>
+                    </div>
+                    <div className="font-mono text-[10px] text-slate-400 truncate mt-0.5">
+                      {img.filename} ({img.computeId || "local"})
+                    </div>
+                  </div>
+
                   <button
                     type="button"
-                    disabled={!!busyAction}
-                    onClick={handleRegisterAllImages}
-                    className="rounded-xl bg-signal px-3.5 py-1.5 text-xs font-bold text-ink-950 hover:bg-signal-dim transition"
+                    disabled={registeringImg === img.filename}
+                    onClick={() => handleRegisterImageTemplate(img)}
+                    className="rounded-xl bg-signal px-3.5 py-1.5 text-xs font-bold text-ink-950 hover:bg-signal-dim transition shrink-0 disabled:opacity-50"
                   >
-                    Registrar Todas ({unregisteredImages.length})
+                    {registeringImg === img.filename ? "Registrando..." : "Crear Plantilla"}
                   </button>
-                )}
-                <button type="button" onClick={() => setShowImagesModal(false)}>
-                  <X className="h-4 w-4 text-slate-400 hover:text-white" />
-                </button>
-              </div>
-            </div>
-
-            {/* Direct Image Upload Bar */}
-            <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-[#05080f] p-3 text-xs">
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-slate-300 font-semibold">Subir imagen a GNS3:</span>
-                <select
-                  value={uploadEmulator}
-                  onChange={(e) => setUploadEmulator(e.target.value as any)}
-                  className="rounded-lg border border-slate-700 bg-ink-900 px-2.5 py-1 font-mono text-white"
-                >
-                  <option value="qemu">QEMU (.qcow2 / .img / .vmdk / .iso)</option>
-                  <option value="iou">IOU (.bin)</option>
-                  <option value="dynamips">Dynamips (.image / .bin)</option>
-                </select>
-              </div>
-              <label className="inline-flex items-center gap-1.5 rounded-xl border border-signal/40 bg-signal/15 px-3.5 py-1.5 font-bold text-signal hover:bg-signal hover:text-ink-950 transition cursor-pointer">
-                <Upload className="h-3.5 w-3.5" />
-                {uploadingImage ? "Subiendo a GNS3..." : "Seleccionar Archivo y Registrar"}
-                <input
-                  type="file"
-                  disabled={uploadingImage || !gns3Online}
-                  onChange={handleUploadEmulatorImage}
-                  className="hidden"
-                />
-              </label>
-            </div>
-
-            <div className="flex-1 overflow-y-auto space-y-2 pr-1 text-xs">
-              {unregisteredImages.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-800 p-6 text-center text-slate-400">
-                  Todas las imágenes detectadas actualmente en GNS3 ya tienen una plantilla registrada en el Dock izquierdo.
                 </div>
-              ) : (
-                unregisteredImages.map((img) => (
-                  <div
-                    key={`${img.emulator}:${img.computeId || "local"}:${img.filename}`}
-                    className="rounded-xl border border-slate-800 bg-[#05080f] p-3 flex flex-wrap items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono font-bold text-white">{img.suggestedName}</span>
-                        <span className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] text-amber-300 uppercase">
-                          {img.emulator}
-                        </span>
-                        <span className="rounded bg-signal/15 px-1.5 py-0.5 font-mono text-[10px] text-signal">
-                          {img.suggestedCategory}
-                        </span>
-                        <span className="font-mono text-[10px] text-slate-400">
-                          {img.filesizeMb} MB · {img.suggestedRam} MB RAM · {img.suggestedAdapters} NICs
-                        </span>
-                      </div>
-                      <div className="font-mono text-[10px] text-slate-500 truncate mt-0.5">
-                        {img.filename} ({img.computeId || "local"})
-                      </div>
-                    </div>
+              ))
+            )}
 
-                    <button
-                      type="button"
-                      disabled={registeringImg === img.filename}
-                      onClick={() => handleRegisterImageTemplate(img)}
-                      className="rounded-xl bg-signal px-3.5 py-1.5 text-xs font-bold text-ink-950 hover:bg-signal-dim transition shrink-0 disabled:opacity-50"
-                    >
-                      {registeringImg === img.filename ? "Registrando..." : "Crear Plantilla"}
-                    </button>
-                  </div>
-                ))
-              )}
-
-              {/* Registered Custom Templates Management (Rename / Delete) */}
-              {catalog.some((c) => !c.builtin) && (
-                <div className="pt-3 mt-3 border-t border-slate-800 space-y-2">
-                  <div className="font-mono text-[11px] font-bold uppercase text-slate-400">
-                    Plantillas Registradas ({catalog.filter((c) => !c.builtin).length})
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                    {catalog
-                      .filter((c) => !c.builtin)
-                      .map((tpl) => (
-                        <div
-                          key={tpl.templateId}
-                          className="rounded-xl border border-slate-800 bg-[#05080f] px-3 py-2 flex items-center justify-between gap-2"
-                        >
-                          <div className="min-w-0">
-                            <div className="font-mono font-bold text-white truncate">{tpl.name}</div>
-                            <div className="font-mono text-[10px] text-slate-500 truncate">
-                              {tpl.templateType} · {tpl.diskImage || "sin disco"}
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => handleRenameTemplate(tpl)}
-                              className="rounded-lg border border-slate-700 p-1.5 text-slate-300 hover:border-signal hover:text-signal"
-                              title="Renombrar plantilla"
-                            >
-                              <Pencil className="h-3 w-3" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteTemplate(tpl)}
-                              className="rounded-lg border border-rose-500/30 p-1.5 text-rose-400 hover:bg-rose-500/15"
-                              title="Eliminar plantilla de GNS3"
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </button>
+            {/* Registered Custom Templates Management (Rename / Delete) */}
+            {catalog.some((c) => !c.builtin) && (
+              <div className="pt-3 mt-3 border-t border-slate-800 space-y-2">
+                <div className="font-mono text-[11px] font-bold uppercase text-slate-400">
+                  Plantillas Registradas ({catalog.filter((c) => !c.builtin).length})
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  {catalog
+                    .filter((c) => !c.builtin)
+                    .map((tpl) => (
+                      <div
+                        key={tpl.templateId}
+                        className="rounded-xl border border-slate-800 bg-[#05080f] px-3 py-2 flex items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-mono font-bold text-white truncate">{tpl.name}</div>
+                          <div className="font-mono text-[10px] text-slate-400 truncate">
+                            {tpl.templateType} · {tpl.diskImage || "sin disco"}
                           </div>
                         </div>
-                      ))}
-                  </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleRenameTemplate(tpl)}
+                            className="rounded-lg border border-slate-700 p-1.5 text-slate-300 hover:border-signal hover:text-signal"
+                            title="Renombrar plantilla"
+                            aria-label={`Renombrar plantilla ${tpl.name}`}
+                          >
+                            <Pencil className="h-3 w-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteTemplate(tpl)}
+                            className="rounded-lg border border-rose-500/30 p-1.5 text-rose-400 hover:bg-rose-500/15"
+                            title="Eliminar plantilla de GNS3"
+                            aria-label={`Eliminar plantilla ${tpl.name}`}
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </div>
-      )}
+      </Modal>
 
       {/* Modal: Propiedades Avanzadas del Proyecto GNS3 */}
-      {showProjectPropsModal && projectMeta && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <form
-            onSubmit={handleUpdateProjectProps}
-            className="noc-panel w-full max-w-lg rounded-2xl p-5 space-y-4 border border-signal/35 text-xs"
-          >
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                <FolderCog className="h-4 w-4 text-signal" /> Propiedades del Proyecto GNS3
-              </h2>
-              <button type="button" onClick={() => setShowProjectPropsModal(false)}>
-                <X className="h-4 w-4 text-slate-400 hover:text-white" />
-              </button>
+      <Modal
+        open={showProjectPropsModal && !!projectMeta}
+        onClose={() => setShowProjectPropsModal(false)}
+        title="Propiedades del Proyecto GNS3"
+        icon={<FolderCog className="h-4 w-4 text-signal" />}
+        size="md"
+        footer={
+          <div className="flex w-full flex-wrap items-center justify-between gap-2">
+            <Button type="button" variant="warning" onClick={handleCloseProject}>
+              Cerrar Proyecto en Servidor
+            </Button>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" onClick={() => setShowProjectPropsModal(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit" form="sandbox-proj-props-form" disabled={!!busyAction}>
+                Guardar Propiedades
+              </Button>
             </div>
+          </div>
+        }
+      >
+        <form id="sandbox-proj-props-form" onSubmit={handleUpdateProjectProps} className="space-y-3 text-xs">
+          <TextInput
+            label="Nombre del Proyecto"
+            value={projNameDraft}
+            onChange={(e) => setProjNameDraft(e.target.value)}
+          />
 
-            <div className="space-y-3 font-mono">
-              <div>
-                <label className="text-slate-400">Nombre del Proyecto</label>
-                <input
-                  value={projNameDraft}
-                  onChange={(e) => setProjNameDraft(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 text-white"
-                />
-              </div>
+          <div className="grid grid-cols-2 gap-3">
+            <TextInput
+              label="Ancho Escena (px)"
+              type="number"
+              min={800}
+              max={10000}
+              value={projSceneW}
+              onChange={(e) => setProjSceneW(Number(e.target.value) || 2000)}
+            />
+            <TextInput
+              label="Alto Escena (px)"
+              type="number"
+              min={600}
+              max={10000}
+              value={projSceneH}
+              onChange={(e) => setProjSceneH(Number(e.target.value) || 1000)}
+            />
+          </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-slate-400">Ancho Escena (px)</label>
-                  <input
-                    type="number"
-                    min={800}
-                    max={10000}
-                    value={projSceneW}
-                    onChange={(e) => setProjSceneW(Number(e.target.value) || 2000)}
-                    className="mt-1 w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 text-white"
-                  />
-                </div>
-                <div>
-                  <label className="text-slate-400">Alto Escena (px)</label>
-                  <input
-                    type="number"
-                    min={600}
-                    max={10000}
-                    value={projSceneH}
-                    onChange={(e) => setProjSceneH(Number(e.target.value) || 1000)}
-                    className="mt-1 w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 text-white"
-                  />
-                </div>
-              </div>
-
-              <label className="flex items-center gap-2 rounded-xl border border-slate-800 bg-[#05080f] p-2.5 text-slate-300 cursor-pointer">
-                <input type="checkbox" checked={projAutoOpen} onChange={(e) => setProjAutoOpen(e.target.checked)} />
-                <span>Abrir automáticamente al iniciar GNS3 (`auto_open`)</span>
-              </label>
-              <label className="flex items-center gap-2 rounded-xl border border-slate-800 bg-[#05080f] p-2.5 text-slate-300 cursor-pointer">
-                <input type="checkbox" checked={projAutoStart} onChange={(e) => setProjAutoStart(e.target.checked)} />
-                <span>Encender nodos automáticamente (`auto_start`)</span>
-              </label>
-              <label className="flex items-center gap-2 rounded-xl border border-slate-800 bg-[#05080f] p-2.5 text-slate-300 cursor-pointer">
-                <input type="checkbox" checked={projAutoClose} onChange={(e) => setProjAutoClose(e.target.checked)} />
-                <span>Cerrar proyecto al desconectarse el último cliente (`auto_close`)</span>
-              </label>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-3">
-              <button
-                type="button"
-                onClick={handleCloseProject}
-                className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 font-semibold text-amber-300 hover:bg-amber-500/20"
-              >
-                Cerrar Proyecto en Servidor
-              </button>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowProjectPropsModal(false)}
-                  className="rounded-xl border border-slate-700 px-4 py-2 text-slate-300"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={!!busyAction}
-                  className="rounded-xl bg-signal px-4 py-2 font-bold text-ink-950"
-                >
-                  Guardar Propiedades
-                </button>
-              </div>
-            </div>
-          </form>
-        </div>
-      )}
+          <label className="flex items-center gap-2 rounded-xl border border-slate-800 bg-[#05080f] p-2.5 text-slate-300 cursor-pointer font-mono">
+            <input type="checkbox" checked={projAutoOpen} onChange={(e) => setProjAutoOpen(e.target.checked)} />
+            <span>Abrir automáticamente al iniciar GNS3 (`auto_open`)</span>
+          </label>
+          <label className="flex items-center gap-2 rounded-xl border border-slate-800 bg-[#05080f] p-2.5 text-slate-300 cursor-pointer font-mono">
+            <input type="checkbox" checked={projAutoStart} onChange={(e) => setProjAutoStart(e.target.checked)} />
+            <span>Encender nodos automáticamente (`auto_start`)</span>
+          </label>
+          <label className="flex items-center gap-2 rounded-xl border border-slate-800 bg-[#05080f] p-2.5 text-slate-300 cursor-pointer font-mono">
+            <input type="checkbox" checked={projAutoClose} onChange={(e) => setProjAutoClose(e.target.checked)} />
+            <span>Cerrar proyecto al desconectarse el último cliente (`auto_close`)</span>
+          </label>
+        </form>
+      </Modal>
 
       {/* Live Captures & Console Modals */}
       <PacketCapturePanel
@@ -3229,50 +3250,118 @@ export default function SandboxPage() {
         onSaveLink={handleSaveLinkFilters}
       />
 
-      {aiModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-2xl rounded-2xl border border-purple-500/40 bg-[#0a101d] p-5 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div className="flex items-center gap-2 text-sm font-bold text-white">
-                <Bot className="h-4 w-4 text-purple-300" />
-                Analizar Topología Actual con Tutor IA ({nodes.length} equipos · {links.length} enlaces)
-              </div>
+      <Modal
+        open={aiModalOpen}
+        onClose={() => setAiModalOpen(false)}
+        title={`Analizar Topología Actual con Tutor IA (${nodes.length} equipos · ${links.length} enlaces)`}
+        icon={<Bot className="h-4 w-4 text-purple-300" />}
+        size="lg"
+        borderTone="purple"
+      >
+        <div className="space-y-4">
+          <form onSubmit={handleAnalyzeTopologyAi} className="space-y-3">
+            <label htmlFor="sandbox-ai-prompt" className="sr-only">
+              Instrucción de auditoría para el Tutor IA
+            </label>
+            <textarea
+              id="sandbox-ai-prompt"
+              data-autofocus
+              rows={3}
+              value={aiPrompt}
+              onChange={(e) => setAiPrompt(e.target.value)}
+              className="w-full rounded-xl border border-slate-700 bg-[#05080f] p-3 text-xs text-white focus:border-purple-400 focus:outline-none"
+            />
+            <div className="flex justify-end gap-2">
               <button
-                type="button"
-                onClick={() => setAiModalOpen(false)}
-                className="text-slate-400 hover:text-white"
+                type="submit"
+                disabled={aiLoading}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-purple-400 px-4 py-2 text-xs font-bold text-ink-950 hover:bg-purple-300 disabled:opacity-50"
               >
-                <X className="h-4 w-4" />
+                <Bot className="h-3.5 w-3.5" />
+                {aiLoading ? "Analizando topología..." : "Ejecutar Auditoría IA"}
               </button>
             </div>
+          </form>
 
-            <form onSubmit={handleAnalyzeTopologyAi} className="space-y-3">
-              <textarea
-                rows={3}
-                value={aiPrompt}
-                onChange={(e) => setAiPrompt(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-[#05080f] p-3 text-xs text-white focus:border-purple-400 focus:outline-none"
-              />
-              <div className="flex justify-end gap-2">
-                <button
-                  type="submit"
-                  disabled={aiLoading}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-purple-400 px-4 py-2 text-xs font-bold text-ink-950 hover:bg-purple-300 disabled:opacity-50"
-                >
-                  <Bot className="h-3.5 w-3.5" />
-                  {aiLoading ? "Analizando topología..." : "Ejecutar Auditoría IA"}
-                </button>
-              </div>
-            </form>
-
-            {aiReply && (
-              <div className="max-h-72 overflow-y-auto rounded-xl border border-slate-800 bg-[#05080f] p-4 text-xs text-slate-200 whitespace-pre-wrap leading-relaxed">
-                {aiReply}
-              </div>
-            )}
-          </div>
+          {aiReply && (
+            <div className="max-h-72 overflow-y-auto rounded-xl border border-slate-800 bg-[#05080f] p-4 text-xs text-slate-200 whitespace-pre-wrap leading-relaxed">
+              {aiReply}
+            </div>
+          )}
         </div>
-      )}
+      </Modal>
+
+      {/* Accessible Confirmation Modal (replaces window.confirm) */}
+      <Modal
+        open={!!confirmDialog}
+        onClose={() => setConfirmDialog(null)}
+        title={confirmDialog?.title || "Confirmar acción"}
+        icon={<AlertTriangle className="h-4 w-4 text-amber-400" />}
+        size="sm"
+        footer={
+          <>
+            <Button type="button" variant="outline" onClick={() => setConfirmDialog(null)}>
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              variant={confirmDialog?.tone || "primary"}
+              onClick={async () => {
+                const fn = confirmDialog?.onConfirm;
+                setConfirmDialog(null);
+                if (fn) await fn();
+              }}
+            >
+              {confirmDialog?.confirmLabel || "Confirmar"}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-xs text-slate-300 leading-relaxed">{confirmDialog?.message}</p>
+      </Modal>
+
+      {/* Accessible Input Prompt Modal (replaces window.prompt) */}
+      <Modal
+        open={!!promptDialog}
+        onClose={() => setPromptDialog(null)}
+        title={promptDialog?.title || "Ingresar valor"}
+        size="sm"
+        footer={
+          <>
+            <Button type="button" variant="outline" onClick={() => setPromptDialog(null)}>
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              form="sandbox-prompt-form"
+              disabled={!promptDialog?.value.trim()}
+            >
+              {promptDialog?.confirmLabel || "Aceptar"}
+            </Button>
+          </>
+        }
+      >
+        <form
+          id="sandbox-prompt-form"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!promptDialog) return;
+            const fn = promptDialog.onConfirm;
+            const val = promptDialog.value;
+            setPromptDialog(null);
+            await fn(val);
+          }}
+        >
+          <TextInput
+            label={promptDialog?.label || "Nombre"}
+            data-autofocus
+            value={promptDialog?.value || ""}
+            onChange={(e) =>
+              setPromptDialog((prev) => (prev ? { ...prev, value: e.target.value } : null))
+            }
+          />
+        </form>
+      </Modal>
 
       <ConsoleTerminalModal
         target={consoleTarget}

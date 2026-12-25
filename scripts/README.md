@@ -20,4 +20,4 @@ Build and packaging automation scripts for producing Windows desktop distributio
 - `[build-exe.ps1:NODE_OPTIONS]` — Temporarily sets `NEXT_STANDALONE` and `NODE_OPTIONS="--dns-result-order=ipv4first"`, installs `desktop/node_modules` if absent, and writes NSIS Setup and Portable `.exe` artifacts into `dist/`.
 
 ## Verification
-- Run: `npm test`
+- Run: `npm test` (`tests/core.test.mjs` + `tests/security-api.test.mjs`) and `npm run validate`

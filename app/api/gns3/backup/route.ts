@@ -2,15 +2,17 @@ import { NextResponse } from "next/server";
 import { getGNS3Client } from "@/lib/gns3-client";
 import { getGns3HostMeta } from "@/lib/settings";
 import { getBackupCommandForTemplate, runDeviceCommandsTelnet } from "@/lib/gns3-telnet";
+import { isValidGns3Id, parseJsonBody } from "@/lib/api-validation";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const projectId = String(body.projectId || "");
-    if (!projectId) {
-      return NextResponse.json({ error: "projectId is required" }, { status: 400 });
+    const parsed = await parseJsonBody<Record<string, any>>(req);
+    if (!parsed.ok) return parsed.response;
+    const projectId = parsed.data.projectId;
+    if (!isValidGns3Id(projectId)) {
+      return NextResponse.json({ error: "Valid projectId is required" }, { status: 400 });
     }
 
     const client = getGNS3Client();

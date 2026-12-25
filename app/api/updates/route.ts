@@ -13,9 +13,9 @@ function readAppVersion(): string {
   try {
     const pkgPath = path.resolve(process.cwd(), "package.json");
     const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
-    return pkg.version || "1.0.0";
+    return pkg.version || "1.2.0";
   } catch {
-    return "1.0.0";
+    return "1.2.0";
   }
 }
 

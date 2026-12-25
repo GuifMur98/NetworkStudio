@@ -134,7 +134,7 @@ export class GNS3Client {
     const existing = projects.find((p) => p.name === name);
     if (existing) {
       if (existing.status !== "opened") {
-        await this.request(`/projects/${existing.project_id}/open`, { method: "POST" });
+        await this.request(`/projects/${encodeURIComponent(existing.project_id)}/open`, { method: "POST" });
       }
       return existing;
     }
@@ -146,15 +146,15 @@ export class GNS3Client {
   }
 
   async openProject(projectId: string): Promise<any> {
-    return this.request(`/projects/${projectId}/open`, { method: "POST" });
+    return this.request(`/projects/${encodeURIComponent(projectId)}/open`, { method: "POST" });
   }
 
   async getProjectNodes(projectId: string): Promise<GNS3Node[]> {
-    return this.request<GNS3Node[]>(`/projects/${projectId}/nodes`);
+    return this.request<GNS3Node[]>(`/projects/${encodeURIComponent(projectId)}/nodes`);
   }
 
   async getProjectLinks(projectId: string): Promise<any[]> {
-    return this.request<any[]>(`/projects/${projectId}/links`);
+    return this.request<any[]>(`/projects/${encodeURIComponent(projectId)}/links`);
   }
 
   async createNode(
@@ -164,15 +164,18 @@ export class GNS3Client {
     x: number,
     y: number
   ): Promise<GNS3Node> {
-    return this.request<GNS3Node>(`/projects/${projectId}/templates/${templateId}`, {
-      method: "POST",
-      body: JSON.stringify({
-        name,
-        x,
-        y,
-        compute_id: "local",
-      }),
-    });
+    return this.request<GNS3Node>(
+      `/projects/${encodeURIComponent(projectId)}/templates/${encodeURIComponent(templateId)}`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          name,
+          x,
+          y,
+          compute_id: "local",
+        }),
+      }
+    );
   }
 
   async createLink(
@@ -184,7 +187,7 @@ export class GNS3Client {
     adapterB: number,
     portB: number
   ): Promise<any> {
-    return this.request(`/projects/${projectId}/links`, {
+    return this.request(`/projects/${encodeURIComponent(projectId)}/links`, {
       method: "POST",
       body: JSON.stringify({
         nodes: [
@@ -196,19 +199,19 @@ export class GNS3Client {
   }
 
   async startProject(projectId: string): Promise<any> {
-    return this.request(`/projects/${projectId}/nodes/start`, { method: "POST" });
+    return this.request(`/projects/${encodeURIComponent(projectId)}/nodes/start`, { method: "POST" });
   }
 
   async stopProject(projectId: string): Promise<any> {
-    return this.request(`/projects/${projectId}/nodes/stop`, { method: "POST" });
+    return this.request(`/projects/${encodeURIComponent(projectId)}/nodes/stop`, { method: "POST" });
   }
 
   async suspendProject(projectId: string): Promise<any> {
-    return this.request(`/projects/${projectId}/nodes/suspend`, { method: "POST" });
+    return this.request(`/projects/${encodeURIComponent(projectId)}/nodes/suspend`, { method: "POST" });
   }
 
   async reloadProject(projectId: string): Promise<any> {
-    return this.request(`/projects/${projectId}/nodes/reload`, { method: "POST" });
+    return this.request(`/projects/${encodeURIComponent(projectId)}/nodes/reload`, { method: "POST" });
   }
 
   async duplicateNode(
@@ -218,14 +221,17 @@ export class GNS3Client {
     y = 40,
     z = 1
   ): Promise<GNS3Node> {
-    return this.request<GNS3Node>(`/projects/${projectId}/nodes/${nodeId}/duplicate`, {
-      method: "POST",
-      body: JSON.stringify({
-        x: Math.round(x),
-        y: Math.round(y),
-        z: Math.round(z),
-      }),
-    });
+    return this.request<GNS3Node>(
+      `/projects/${encodeURIComponent(projectId)}/nodes/${encodeURIComponent(nodeId)}/duplicate`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          x: Math.round(x),
+          y: Math.round(y),
+          z: Math.round(z),
+        }),
+      }
+    );
   }
 
   async updateLink(
@@ -243,15 +249,18 @@ export class GNS3Client {
       nodes?: any[];
     }
   ): Promise<any> {
-    return this.request(`/projects/${projectId}/links/${linkId}`, {
-      method: "PUT",
-      body: JSON.stringify(payload),
-    });
+    return this.request(
+      `/projects/${encodeURIComponent(projectId)}/links/${encodeURIComponent(linkId)}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      }
+    );
   }
 
   async importProject(projectId: string, fileBytes: Buffer, name?: string): Promise<GNS3Project> {
     const qs = name ? `?name=${encodeURIComponent(name)}` : "";
-    const url = `${this.baseUrl}/v2/projects/${projectId}/import${qs}`;
+    const url = `${this.baseUrl}/v2/projects/${encodeURIComponent(projectId)}/import${qs}`;
     const res = await fetch(url, {
       method: "POST",
       headers: {
@@ -274,11 +283,13 @@ export class GNS3Client {
   }
 
   async deleteProject(projectId: string): Promise<any> {
-    return this.request(`/projects/${projectId}`, { method: "DELETE" });
+    return this.request(`/projects/${encodeURIComponent(projectId)}`, { method: "DELETE" });
   }
 
   async getNode(projectId: string, nodeId: string): Promise<GNS3Node> {
-    return this.request<GNS3Node>(`/projects/${projectId}/nodes/${nodeId}`);
+    return this.request<GNS3Node>(
+      `/projects/${encodeURIComponent(projectId)}/nodes/${encodeURIComponent(nodeId)}`
+    );
   }
 
   async updateNode(
@@ -286,50 +297,71 @@ export class GNS3Client {
     nodeId: string,
     payload: Record<string, any>
   ): Promise<GNS3Node> {
-    return this.request<GNS3Node>(`/projects/${projectId}/nodes/${nodeId}`, {
-      method: "PUT",
-      body: JSON.stringify(payload),
-    });
+    return this.request<GNS3Node>(
+      `/projects/${encodeURIComponent(projectId)}/nodes/${encodeURIComponent(nodeId)}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      }
+    );
   }
 
   async startNode(projectId: string, nodeId: string): Promise<GNS3Node> {
-    return this.request<GNS3Node>(`/projects/${projectId}/nodes/${nodeId}/start`, {
-      method: "POST",
-    });
+    return this.request<GNS3Node>(
+      `/projects/${encodeURIComponent(projectId)}/nodes/${encodeURIComponent(nodeId)}/start`,
+      {
+        method: "POST",
+      }
+    );
   }
 
   async stopNode(projectId: string, nodeId: string): Promise<GNS3Node> {
-    return this.request<GNS3Node>(`/projects/${projectId}/nodes/${nodeId}/stop`, {
-      method: "POST",
-    });
+    return this.request<GNS3Node>(
+      `/projects/${encodeURIComponent(projectId)}/nodes/${encodeURIComponent(nodeId)}/stop`,
+      {
+        method: "POST",
+      }
+    );
   }
 
   async reloadNode(projectId: string, nodeId: string): Promise<GNS3Node> {
-    return this.request<GNS3Node>(`/projects/${projectId}/nodes/${nodeId}/reload`, {
-      method: "POST",
-    });
+    return this.request<GNS3Node>(
+      `/projects/${encodeURIComponent(projectId)}/nodes/${encodeURIComponent(nodeId)}/reload`,
+      {
+        method: "POST",
+      }
+    );
   }
 
   async suspendNode(projectId: string, nodeId: string): Promise<GNS3Node> {
-    return this.request<GNS3Node>(`/projects/${projectId}/nodes/${nodeId}/suspend`, {
-      method: "POST",
-    });
+    return this.request<GNS3Node>(
+      `/projects/${encodeURIComponent(projectId)}/nodes/${encodeURIComponent(nodeId)}/suspend`,
+      {
+        method: "POST",
+      }
+    );
   }
 
   async startLinkCapture(projectId: string, linkId: string, captureFileName?: string): Promise<any> {
-    return this.request(`/projects/${projectId}/links/${linkId}/start_capture`, {
-      method: "POST",
-      body: JSON.stringify({
-        capture_file_name: captureFileName || `capture_${linkId.slice(0, 8)}.pcap`,
-        data_link_type: "DLT_EN10MB",
-      }),
-    });
+    return this.request(
+      `/projects/${encodeURIComponent(projectId)}/links/${encodeURIComponent(linkId)}/start_capture`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          capture_file_name: captureFileName || `capture_${linkId.slice(0, 8)}.pcap`,
+          data_link_type: "DLT_EN10MB",
+        }),
+      }
+    );
   }
 
   async stopLinkCapture(projectId: string, linkId: string): Promise<any> {
-    return this.request(`/projects/${projectId}/links/${linkId}/stop_capture`, {
-      method: "POST",
-    });
+    return this.request(
+      `/projects/${encodeURIComponent(projectId)}/links/${encodeURIComponent(linkId)}/stop_capture`,
+      {
+        method: "POST",
+      }
+    );
   }
 
   async downloadLinkPcap(
@@ -338,7 +370,7 @@ export class GNS3Client {
     maxWaitMs = 1500,
     maxBytes = 2 * 1024 * 1024
   ): Promise<Buffer> {
-    const url = `${this.baseUrl}/v2/projects/${projectId}/links/${linkId}/pcap`;
+    const url = `${this.baseUrl}/v2/projects/${encodeURIComponent(projectId)}/links/${encodeURIComponent(linkId)}/pcap`;
     const controller = new AbortController();
     const overallTimer = setTimeout(() => controller.abort(), maxWaitMs);
 
@@ -404,14 +436,14 @@ export class GNS3Client {
   }
 
   async updateTemplate(templateId: string, payload: Record<string, any>): Promise<GNS3Template> {
-    return this.request<GNS3Template>(`/templates/${templateId}`, {
+    return this.request<GNS3Template>(`/templates/${encodeURIComponent(templateId)}`, {
       method: "PUT",
       body: JSON.stringify(payload),
     });
   }
 
   async deleteTemplate(templateId: string): Promise<any> {
-    return this.request(`/templates/${templateId}`, { method: "DELETE" });
+    return this.request(`/templates/${encodeURIComponent(templateId)}`, { method: "DELETE" });
   }
 
   async getQemuImages(): Promise<{ filename: string; filesize: number; md5sum?: string }[]> {
@@ -424,15 +456,16 @@ export class GNS3Client {
     emulator: "qemu" | "iou" | "dynamips" | "docker",
     computeId = "local"
   ): Promise<{ filename: string; filesize?: number; computeId: string }[]> {
+    const safeCid = encodeURIComponent(computeId);
     if (emulator === "docker") {
-      const list = await this.request<any[]>(`/computes/${computeId}/docker/images`).catch(() => []);
+      const list = await this.request<any[]>(`/computes/${safeCid}/docker/images`).catch(() => []);
       return Array.isArray(list)
         ? list
             .map((img) => ({ filename: String(img.image || img.filename || ""), computeId }))
             .filter((x) => !!x.filename)
         : [];
     }
-    const list = await this.request<any[]>(`/computes/${computeId}/${emulator}/images`).catch(() => []);
+    const list = await this.request<any[]>(`/computes/${safeCid}/${encodeURIComponent(emulator)}/images`).catch(() => []);
     return Array.isArray(list)
       ? list.map((img) => ({
           filename: String(img.filename || img.name || ""),
@@ -470,33 +503,39 @@ export class GNS3Client {
   }
 
   async updateProject(projectId: string, payload: Record<string, any>): Promise<GNS3Project> {
-    return this.request<GNS3Project>(`/projects/${projectId}`, {
+    return this.request<GNS3Project>(`/projects/${encodeURIComponent(projectId)}`, {
       method: "PUT",
       body: JSON.stringify(payload),
     });
   }
 
   async getProjectSnapshots(projectId: string): Promise<{ snapshot_id: string; name: string; created_at: number }[]> {
-    return this.request<any[]>(`/projects/${projectId}/snapshots`).catch(() => []);
+    return this.request<any[]>(`/projects/${encodeURIComponent(projectId)}/snapshots`).catch(() => []);
   }
 
   async createProjectSnapshot(projectId: string, name: string): Promise<any> {
-    return this.request(`/projects/${projectId}/snapshots`, {
+    return this.request(`/projects/${encodeURIComponent(projectId)}/snapshots`, {
       method: "POST",
       body: JSON.stringify({ name }),
     });
   }
 
   async restoreProjectSnapshot(projectId: string, snapshotId: string): Promise<any> {
-    return this.request(`/projects/${projectId}/snapshots/${snapshotId}/restore`, {
-      method: "POST",
-    });
+    return this.request(
+      `/projects/${encodeURIComponent(projectId)}/snapshots/${encodeURIComponent(snapshotId)}/restore`,
+      {
+        method: "POST",
+      }
+    );
   }
 
   async deleteProjectSnapshot(projectId: string, snapshotId: string): Promise<any> {
-    return this.request(`/projects/${projectId}/snapshots/${snapshotId}`, {
-      method: "DELETE",
-    });
+    return this.request(
+      `/projects/${encodeURIComponent(projectId)}/snapshots/${encodeURIComponent(snapshotId)}`,
+      {
+        method: "DELETE",
+      }
+    );
   }
 
   async createEmptyProject(name: string): Promise<GNS3Project> {
@@ -507,18 +546,18 @@ export class GNS3Client {
   }
 
   async closeProject(projectId: string): Promise<any> {
-    return this.request(`/projects/${projectId}/close`, { method: "POST" });
+    return this.request(`/projects/${encodeURIComponent(projectId)}/close`, { method: "POST" });
   }
 
   async duplicateProject(projectId: string, name: string): Promise<GNS3Project> {
-    return this.request<GNS3Project>(`/projects/${projectId}/duplicate`, {
+    return this.request<GNS3Project>(`/projects/${encodeURIComponent(projectId)}/duplicate`, {
       method: "POST",
       body: JSON.stringify({ name }),
     });
   }
 
   async exportProject(projectId: string): Promise<Buffer> {
-    const url = `${this.baseUrl}/v2/projects/${projectId}/export`;
+    const url = `${this.baseUrl}/v2/projects/${encodeURIComponent(projectId)}/export`;
     const res = await fetch(url, {
       headers: { Authorization: this.authHeader },
       signal: AbortSignal.timeout(45000),
@@ -532,15 +571,21 @@ export class GNS3Client {
   }
 
   async deleteNode(projectId: string, nodeId: string): Promise<any> {
-    return this.request(`/projects/${projectId}/nodes/${nodeId}`, { method: "DELETE" });
+    return this.request(
+      `/projects/${encodeURIComponent(projectId)}/nodes/${encodeURIComponent(nodeId)}`,
+      { method: "DELETE" }
+    );
   }
 
   async deleteLink(projectId: string, linkId: string): Promise<any> {
-    return this.request(`/projects/${projectId}/links/${linkId}`, { method: "DELETE" });
+    return this.request(
+      `/projects/${encodeURIComponent(projectId)}/links/${encodeURIComponent(linkId)}`,
+      { method: "DELETE" }
+    );
   }
 
   async getProjectDrawings(projectId: string): Promise<GNS3Drawing[]> {
-    return this.request<GNS3Drawing[]>(`/projects/${projectId}/drawings`).catch(() => []);
+    return this.request<GNS3Drawing[]>(`/projects/${encodeURIComponent(projectId)}/drawings`).catch(() => []);
   }
 
   async createDrawing(
@@ -550,7 +595,7 @@ export class GNS3Client {
     y: number,
     z = 1
   ): Promise<GNS3Drawing> {
-    return this.request<GNS3Drawing>(`/projects/${projectId}/drawings`, {
+    return this.request<GNS3Drawing>(`/projects/${encodeURIComponent(projectId)}/drawings`, {
       method: "POST",
       body: JSON.stringify({ svg, x, y, z }),
     });
@@ -561,14 +606,20 @@ export class GNS3Client {
     drawingId: string,
     payload: Partial<GNS3Drawing>
   ): Promise<GNS3Drawing> {
-    return this.request<GNS3Drawing>(`/projects/${projectId}/drawings/${drawingId}`, {
-      method: "PUT",
-      body: JSON.stringify(payload),
-    });
+    return this.request<GNS3Drawing>(
+      `/projects/${encodeURIComponent(projectId)}/drawings/${encodeURIComponent(drawingId)}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      }
+    );
   }
 
   async deleteDrawing(projectId: string, drawingId: string): Promise<any> {
-    return this.request(`/projects/${projectId}/drawings/${drawingId}`, { method: "DELETE" });
+    return this.request(
+      `/projects/${encodeURIComponent(projectId)}/drawings/${encodeURIComponent(drawingId)}`,
+      { method: "DELETE" }
+    );
   }
 }
 

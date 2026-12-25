@@ -1,5 +1,12 @@
 import { NextResponse } from "next/server";
-import { getAllLabs, getAllManuals, getAllModules, getAllTracks } from "@/lib/content";
+import {
+  getAllLabs,
+  getAllManuals,
+  getAllModules,
+  getAllTracks,
+  getCCNAExam,
+  getTrackExams,
+} from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 
@@ -11,12 +18,26 @@ export interface SearchEntry {
 }
 
 export async function GET() {
+  const ccnaExamCount = Array.isArray(getCCNAExam()?.questions)
+    ? getCCNAExam().questions.length
+    : 0;
+  const trackExamCount = Object.values(getTrackExams() || {}).reduce(
+    (sum: number, bank: any) => sum + (Array.isArray(bank?.questions) ? bank.questions.length : 0),
+    0
+  );
+  const totalExamQuestions = ccnaExamCount + trackExamCount;
+
   const items: SearchEntry[] = [
     { title: "Panel de Control NOC", href: "/", kind: "tool", badge: "Inicio" },
     { title: "Asistente de Instalación (/setup) y Descarga GNS3 VM (.ova)", href: "/setup", kind: "tool", badge: "Setup" },
     { title: "Configuración en UI (/settings) y Actualizaciones", href: "/settings", kind: "tool", badge: "Sistema" },
     { title: "Sandbox Visual Libre en GNS3", href: "/sandbox", kind: "tool", badge: "GNS3" },
-    { title: "Simuladores de Examen (370 Preguntas: CCNA, CCNP, FortiGate, Security, Linux, Kali)", href: "/exam/ccna", kind: "tool", badge: "Examen" },
+    {
+      title: `Simuladores de Examen (${totalExamQuestions} Preguntas: CCNA, CCNP, FortiGate, Security, Linux, Kali)`,
+      href: "/exam/ccna",
+      kind: "tool",
+      badge: "Examen",
+    },
     { title: "8 Calculadoras IPv4/IPv6/VLSM/Wildcard", href: "/calculators", kind: "tool", badge: "IP" },
     { title: "Entrenador Infinito de Subneteo IPv4", href: "/practice/subnetting", kind: "tool", badge: "Práctica" },
     { title: "Tutor Técnico IA (Ollama / Gemini / Local)", href: "/assistant", kind: "tool", badge: "IA" },

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { Bot, Send, Sparkles, X, Cpu } from "lucide-react";
 import type { LabAddressing } from "@/lib/content";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
@@ -40,15 +40,51 @@ export function LabTutorDrawer({
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const titleId = useId();
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    const rafId = requestAnimationFrame(() => inputRef.current?.focus());
+
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (e.key === "Tab" && drawerRef.current) {
+        const focusables = Array.from(
+          drawerRef.current.querySelectorAll<HTMLElement>(
+            "a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])"
+          )
+        ).filter((el) => el.offsetParent !== null);
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("keydown", onKey);
+      if (previousFocusRef.current && typeof previousFocusRef.current.focus === "function") {
+        previousFocusRef.current.focus();
+      }
+    };
+  }, [open]);
 
   if (!open) return null;
 
@@ -141,9 +177,10 @@ export function LabTutorDrawer({
       onClick={onClose}
     >
       <div
+        ref={drawerRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Tutor IA Contextual del Lab"
+        aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
         className="ns-drawer-right flex h-full w-full max-w-md flex-col border-l border-slate-700 bg-[#060911]/95 shadow-2xl backdrop-blur-xl"
       >
@@ -154,14 +191,16 @@ export function LabTutorDrawer({
             <Bot className="h-4 w-4" />
           </div>
           <div>
-            <div className="text-xs font-bold text-white">Tutor IA Contextual del Lab</div>
+            <div id={titleId} className="text-xs font-bold text-white">Tutor IA Contextual del Lab</div>
             <div className="text-[10px] font-mono text-slate-400 truncate max-w-[260px]">
               {labTitle}
             </div>
           </div>
         </div>
         <button
+          type="button"
           onClick={onClose}
+          aria-label="Cerrar tutor IA"
           className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition"
         >
           <X className="h-4 w-4" />
@@ -242,6 +281,8 @@ export function LabTutorDrawer({
         className="flex items-center gap-2 border-t border-slate-800 bg-[#0a101d] p-3"
       >
         <input
+          ref={inputRef}
+          aria-label="Pregunta sobre este laboratorio"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Pregunta sobre este lab..."
@@ -249,6 +290,7 @@ export function LabTutorDrawer({
         />
         <button
           type="submit"
+          aria-label="Enviar pregunta"
           disabled={!input.trim() || loading}
           className="flex h-9 w-9 items-center justify-center rounded-xl bg-signal text-ink-950 hover:bg-signal-dim disabled:opacity-40 transition"
         >

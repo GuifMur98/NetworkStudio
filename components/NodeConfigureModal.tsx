@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import {
   AlertTriangle,
   Cpu,
@@ -10,9 +10,9 @@ import {
   Settings2,
   Square,
   Trash2,
-  X,
 } from "lucide-react";
 import type { StudioNode } from "@/components/Gns3StudioCanvas";
+import { Button, Modal, SelectInput, TextInput } from "@/components/ui";
 
 interface Props {
   node: StudioNode | null;
@@ -63,6 +63,7 @@ interface HubPortRow {
 }
 
 export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: Props) {
+  const formId = useId();
   const [tab, setTab] = useState<"general" | "network" | "hardware">("general");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -176,13 +177,11 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
     }
   }, [node]);
 
-  if (!node) return null;
-
-  const isRunning = node.status === "started";
-  const isQemu = node.nodeType === "qemu";
-  const isSwitch = node.nodeType === "ethernet_switch";
-  const isHub = node.nodeType === "ethernet_hub";
-  const isCloud = node.nodeType === "cloud";
+  const isRunning = node?.status === "started";
+  const isQemu = node?.nodeType === "qemu";
+  const isSwitch = node?.nodeType === "ethernet_switch";
+  const isHub = node?.nodeType === "ethernet_hub";
+  const isCloud = node?.nodeType === "cloud";
 
   const addSwitchPort = () => {
     const nextNum =
@@ -221,6 +220,7 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!node) return;
     setSaving(true);
     setError(null);
     try {
@@ -285,35 +285,30 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-5">
-      <form
-        onSubmit={handleSubmit}
-        className="noc-panel flex w-full max-w-3xl flex-col rounded-2xl border border-signal/35 bg-[#060911] shadow-2xl overflow-hidden max-h-[90vh]"
-      >
-        {/* Header */}
-        <div className="shrink-0 flex items-center justify-between border-b border-slate-800 bg-[#0a101d] px-5 py-3.5">
-          <div className="flex items-center gap-2.5">
-            <Settings2 className="h-4.5 w-4.5 text-signal" />
-            <div>
-              <h2 className="font-display text-sm sm:text-base font-bold text-white">
-                Configurar Nodo GNS3: {node.name}
-              </h2>
-              <div className="font-mono text-[10px] text-slate-400">
-                Tipo: {node.nodeType} · ID: {node.nodeId.slice(0, 8)}...
-              </div>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
+    <Modal
+      open={!!node}
+      onClose={onClose}
+      title={node ? `Configurar Nodo GNS3: ${node.name}` : "Configurar Nodo GNS3"}
+      subtitle={node ? `Tipo: ${node.nodeType} · ID: ${node.nodeId.slice(0, 8)}...` : undefined}
+      icon={<Settings2 className="h-4.5 w-4.5 text-signal" />}
+      size="xl"
+      borderTone="signal"
+      bodyClassName="p-0 flex flex-col overflow-hidden"
+      footer={
+        <>
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit" form={formId} loading={saving}>
+            <Save className="h-3.5 w-3.5" />
+            {saving ? "Aplicando en GNS3..." : "Guardar en GNS3"}
+          </Button>
+        </>
+      }
+    >
+      <form id={formId} onSubmit={handleSubmit} className="flex flex-1 min-h-0 flex-col overflow-hidden">
         {/* Running Warning */}
-        {isRunning && (
+        {isRunning && node && (
           <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/30 bg-amber-950/30 px-5 py-2.5 text-xs text-amber-200">
             <span className="flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
@@ -330,7 +325,7 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
         )}
 
         {/* Section Tabs */}
-        <div className="shrink-0 flex gap-1 border-b border-slate-800 bg-[#070b14] px-5 py-2 text-xs font-semibold">
+        <div className="shrink-0 flex flex-wrap gap-1 border-b border-slate-800 bg-[#070b14] px-5 py-2 text-xs font-semibold">
           <button
             type="button"
             onClick={() => setTab("general")}
@@ -348,7 +343,7 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
             }`}
           >
             <Network className="h-3.5 w-3.5" />
-            Red y Puertos ({isSwitch ? switchPorts.length : isHub ? hubPorts.length : isQemu ? adapters : node.ports.length})
+            Red y Puertos ({isSwitch ? switchPorts.length : isHub ? hubPorts.length : isQemu ? adapters : node?.ports.length ?? 0})
           </button>
           {isQemu && (
             <button
@@ -368,76 +363,59 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
         <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
           {tab === "general" && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="font-mono text-slate-400">Nombre / Hostname en GNS3</label>
-                <input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white focus:border-signal focus:outline-none"
-                />
-              </div>
+              <TextInput
+                label="Nombre / Hostname en GNS3"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="py-2 text-xs"
+              />
 
-              <div className="space-y-1.5">
-                <label className="font-mono text-slate-400">Tipo de Consola (Console Type)</label>
-                <select
-                  value={consoleType}
-                  onChange={(e) => setConsoleType(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white focus:border-signal focus:outline-none"
-                >
-                  <option value="telnet">telnet (PuTTY / CLI integrado)</option>
-                  <option value="vnc">vnc (Escritorio gráfico VNC)</option>
-                  <option value="spice">spice</option>
-                  <option value="spice+agent">spice+agent</option>
-                  <option value="http">http</option>
-                  <option value="https">https</option>
-                  <option value="none">none (Sin consola)</option>
-                </select>
-              </div>
+              <SelectInput
+                label="Tipo de Consola (Console Type)"
+                value={consoleType}
+                onChange={(e) => setConsoleType(e.target.value)}
+              >
+                <option value="telnet">telnet (PuTTY / CLI integrado)</option>
+                <option value="vnc">vnc (Escritorio gráfico VNC)</option>
+                <option value="spice">spice</option>
+                <option value="spice+agent">spice+agent</option>
+                <option value="http">http</option>
+                <option value="https">https</option>
+                <option value="none">none (Sin consola)</option>
+              </SelectInput>
 
-              <div className="space-y-1.5">
-                <label className="font-mono text-slate-400">Posición X en Lienzo</label>
-                <input
-                  type="number"
-                  value={posX}
-                  onChange={(e) => setPosX(Number(e.target.value))}
-                  className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white"
-                />
-              </div>
+              <TextInput
+                label="Posición X en Lienzo"
+                type="number"
+                value={posX}
+                onChange={(e) => setPosX(Number(e.target.value))}
+              />
 
-              <div className="space-y-1.5">
-                <label className="font-mono text-slate-400">Posición Y en Lienzo</label>
-                <input
-                  type="number"
-                  value={posY}
-                  onChange={(e) => setPosY(Number(e.target.value))}
-                  className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white"
-                />
-              </div>
+              <TextInput
+                label="Posición Y en Lienzo"
+                type="number"
+                value={posY}
+                onChange={(e) => setPosY(Number(e.target.value))}
+              />
 
-              <div className="space-y-1.5">
-                <label className="font-mono text-slate-400">Símbolo / Icono GNS3 (`symbol`)</label>
-                <select
-                  value={symbol}
-                  onChange={(e) => setSymbol(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white"
-                >
-                  {GNS3_SYMBOL_PRESETS.map((s) => (
-                    <option key={s.value} value={s.value}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <SelectInput
+                label="Símbolo / Icono GNS3 (`symbol`)"
+                value={symbol}
+                onChange={(e) => setSymbol(e.target.value)}
+              >
+                {GNS3_SYMBOL_PRESETS.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {s.label}
+                  </option>
+                ))}
+              </SelectInput>
 
-              <div className="space-y-1.5">
-                <label className="font-mono text-slate-400">Capa Z (`z-index` en Lienzo)</label>
-                <input
-                  type="number"
-                  value={posZ}
-                  onChange={(e) => setPosZ(Number(e.target.value) || 1)}
-                  className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white"
-                />
-              </div>
+              <TextInput
+                label="Capa Z (`z-index` en Lienzo)"
+                type="number"
+                value={posZ}
+                onChange={(e) => setPosZ(Number(e.target.value) || 1)}
+              />
 
               <label className="sm:col-span-2 inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-[#05080f] px-3.5 py-2.5 text-slate-300 cursor-pointer">
                 <input
@@ -466,7 +444,7 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
               {isQemu && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="font-mono text-slate-400">
+                    <label htmlFor={`${formId}-adapters`} className="font-mono text-slate-400">
                       Cantidad de Adaptadores / Puertos NIC (1–32)
                     </label>
                     <div className="flex items-center gap-2">
@@ -479,6 +457,7 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
                         -1
                       </button>
                       <input
+                        id={`${formId}-adapters`}
                         type="number"
                         min={1}
                         max={32}
@@ -498,56 +477,44 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <label className="font-mono text-slate-400">Tipo de Adaptador NIC</label>
-                    <select
-                      disabled={isRunning}
-                      value={adapterType}
-                      onChange={(e) => setAdapterType(e.target.value)}
-                      className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white disabled:opacity-50"
-                    >
-                      <option value="e1000">e1000 (Intel Gigabit — Recomendado Cisco/FGT)</option>
-                      <option value="e1000-82540em">e1000-82540em</option>
-                      <option value="virtio-net-pci">virtio-net-pci (Alto rendimiento Linux)</option>
-                      <option value="vmxnet3">vmxnet3 (VMware/NX-OS)</option>
-                      <option value="rtl8139">rtl8139</option>
-                      <option value="pcnet">pcnet</option>
-                      <option value="ne2k_pci">ne2k_pci</option>
-                    </select>
-                  </div>
+                  <SelectInput
+                    label="Tipo de Adaptador NIC"
+                    disabled={isRunning}
+                    value={adapterType}
+                    onChange={(e) => setAdapterType(e.target.value)}
+                  >
+                    <option value="e1000">e1000 (Intel Gigabit — Recomendado Cisco/FGT)</option>
+                    <option value="e1000-82540em">e1000-82540em</option>
+                    <option value="virtio-net-pci">virtio-net-pci (Alto rendimiento Linux)</option>
+                    <option value="vmxnet3">vmxnet3 (VMware/NX-OS)</option>
+                    <option value="rtl8139">rtl8139</option>
+                    <option value="pcnet">pcnet</option>
+                    <option value="ne2k_pci">ne2k_pci</option>
+                  </SelectInput>
 
-                  <div className="space-y-1.5">
-                    <label className="font-mono text-slate-400">Primer Puerto (first_port_name)</label>
-                    <input
-                      disabled={isRunning}
-                      value={firstPortName}
-                      onChange={(e) => setFirstPortName(e.target.value)}
-                      placeholder="Ej: Mgmt0/0 o vacío"
-                      className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white disabled:opacity-50"
-                    />
-                  </div>
+                  <TextInput
+                    label="Primer Puerto (first_port_name)"
+                    disabled={isRunning}
+                    value={firstPortName}
+                    onChange={(e) => setFirstPortName(e.target.value)}
+                    placeholder="Ej: Mgmt0/0 o vacío"
+                  />
 
-                  <div className="space-y-1.5">
-                    <label className="font-mono text-slate-400">Formato de Puertos (port_name_format)</label>
-                    <input
-                      disabled={isRunning}
-                      value={portNameFormat}
-                      onChange={(e) => setPortNameFormat(e.target.value)}
-                      placeholder="Ethernet{0} o Gi0/{0}"
-                      className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white disabled:opacity-50"
-                    />
-                  </div>
+                  <TextInput
+                    label="Formato de Puertos (port_name_format)"
+                    disabled={isRunning}
+                    value={portNameFormat}
+                    onChange={(e) => setPortNameFormat(e.target.value)}
+                    placeholder="Ethernet{0} o Gi0/{0}"
+                  />
 
-                  <div className="space-y-1.5">
-                    <label className="font-mono text-slate-400">Dirección MAC Base (opcional)</label>
-                    <input
-                      disabled={isRunning}
-                      value={macAddress}
-                      onChange={(e) => setMacAddress(e.target.value)}
-                      placeholder="Auto asignada por GNS3"
-                      className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white disabled:opacity-50"
-                    />
-                  </div>
+                  <TextInput
+                    label="Dirección MAC Base (opcional)"
+                    disabled={isRunning}
+                    value={macAddress}
+                    onChange={(e) => setMacAddress(e.target.value)}
+                    placeholder="Auto asignada por GNS3"
+                  />
 
                   <label className="inline-flex items-center gap-2 self-end rounded-xl border border-slate-800 bg-[#05080f] px-3 py-2 text-slate-300">
                     <input
@@ -744,6 +711,7 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
                           }
                           className="col-span-2 flex justify-center text-rose-400 hover:text-rose-300 disabled:opacity-30"
                           title="Eliminar puerto"
+                          aria-label={`Eliminar puerto ${sp.name}`}
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -784,6 +752,7 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
                           disabled={isRunning || hubPorts.length <= 1}
                           onClick={() => setHubPorts((prev) => prev.filter((_, i) => i !== idx))}
                           className="text-rose-400 hover:text-rose-300 disabled:opacity-30"
+                          aria-label={`Eliminar puerto ${hp.name}`}
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -816,6 +785,7 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
                             disabled={isRunning}
                             onClick={() => setCloudPorts((prev) => prev.filter((_, i) => i !== idx))}
                             className="text-rose-400 hover:text-rose-300"
+                            aria-label={`Eliminar túnel ${cp.name}`}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -826,7 +796,7 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
                 </div>
               )}
 
-              {!isQemu && !isSwitch && !isHub && !isCloud && (
+              {!isQemu && !isSwitch && !isHub && !isCloud && node && (
                 <div className="rounded-xl border border-slate-800 bg-[#05080f] p-4 text-slate-400 font-mono">
                   Este tipo de nodo ({node.nodeType}) gestiona sus interfaces automáticamente en GNS3 ({node.ports.map((p) => p.name).join(", ")}).
                 </div>
@@ -837,9 +807,10 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
           {tab === "hardware" && isQemu && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="font-mono text-slate-400">Memoria RAM (MB)</label>
+                <label htmlFor={`${formId}-ram`} className="font-mono text-slate-400">Memoria RAM (MB)</label>
                 <div className="flex gap-1.5">
                   <input
+                    id={`${formId}-ram`}
                     type="number"
                     min={64}
                     disabled={isRunning}
@@ -861,68 +832,57 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="font-mono text-slate-400">vCPUs</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={16}
-                  disabled={isRunning}
-                  value={cpus}
-                  onChange={(e) => setCpus(Number(e.target.value) || 1)}
-                  className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white disabled:opacity-50"
-                />
-              </div>
+              <TextInput
+                label="vCPUs"
+                type="number"
+                min={1}
+                max={16}
+                disabled={isRunning}
+                value={cpus}
+                onChange={(e) => setCpus(Number(e.target.value) || 1)}
+              />
+
+              <SelectInput
+                label="Interfaz Disco HDA"
+                disabled={isRunning}
+                value={hdaDiskInterface}
+                onChange={(e) => setHdaDiskInterface(e.target.value)}
+              >
+                <option value="virtio">virtio (Recomendado)</option>
+                <option value="ide">ide</option>
+                <option value="sata">sata</option>
+                <option value="scsi">scsi</option>
+                <option value="nvme">nvme</option>
+              </SelectInput>
+
+              <SelectInput
+                label="Prioridad de Arranque (Boot Priority)"
+                disabled={isRunning}
+                value={bootPriority}
+                onChange={(e) => setBootPriority(e.target.value)}
+              >
+                <option value="c">HDD (c)</option>
+                <option value="cd">HDD luego CD/DVD (cd)</option>
+                <option value="d">CD/DVD-ROM (d)</option>
+                <option value="cn">HDD luego Red (cn)</option>
+              </SelectInput>
+
+              <SelectInput
+                label="Acción al Cerrar (on_close)"
+                disabled={isRunning}
+                value={onCloseAction}
+                onChange={(e) => setOnCloseAction(e.target.value)}
+              >
+                <option value="power_off">Apagar máquina (power_off)</option>
+                <option value="shutdown_signal">Señal ACPI (shutdown_signal)</option>
+                <option value="save_vm_state">Guardar estado VM (save_vm_state)</option>
+              </SelectInput>
 
               <div className="space-y-1.5">
-                <label className="font-mono text-slate-400">Interfaz Disco HDA</label>
-                <select
-                  disabled={isRunning}
-                  value={hdaDiskInterface}
-                  onChange={(e) => setHdaDiskInterface(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white disabled:opacity-50"
-                >
-                  <option value="virtio">virtio (Recomendado)</option>
-                  <option value="ide">ide</option>
-                  <option value="sata">sata</option>
-                  <option value="scsi">scsi</option>
-                  <option value="nvme">nvme</option>
-                </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="font-mono text-slate-400">Prioridad de Arranque (Boot Priority)</label>
-                <select
-                  disabled={isRunning}
-                  value={bootPriority}
-                  onChange={(e) => setBootPriority(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white disabled:opacity-50"
-                >
-                  <option value="c">HDD (c)</option>
-                  <option value="cd">HDD luego CD/DVD (cd)</option>
-                  <option value="d">CD/DVD-ROM (d)</option>
-                  <option value="cn">HDD luego Red (cn)</option>
-                </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="font-mono text-slate-400">Acción al Cerrar (on_close)</label>
-                <select
-                  disabled={isRunning}
-                  value={onCloseAction}
-                  onChange={(e) => setOnCloseAction(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white disabled:opacity-50"
-                >
-                  <option value="power_off">Apagar máquina (power_off)</option>
-                  <option value="shutdown_signal">Señal ACPI (shutdown_signal)</option>
-                  <option value="save_vm_state">Guardar estado VM (save_vm_state)</option>
-                </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="font-mono text-slate-400">Prioridad de Proceso / CPU Limit (%)</label>
+                <label htmlFor={`${formId}-priority`} className="font-mono text-slate-400">Prioridad de Proceso / CPU Limit (%)</label>
                 <div className="grid grid-cols-2 gap-2">
                   <select
+                    id={`${formId}-priority`}
                     disabled={isRunning}
                     value={processPriority}
                     onChange={(e) => setProcessPriority(e.target.value)}
@@ -933,6 +893,7 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
                     <option value="high">high</option>
                   </select>
                   <input
+                    aria-label="Límite de CPU (%)"
                     type="number"
                     min={0}
                     max={800}
@@ -945,16 +906,14 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
                 </div>
               </div>
 
-              <div className="sm:col-span-2 space-y-1.5">
-                <label className="font-mono text-slate-400">Opciones QEMU Adicionales (options)</label>
-                <input
-                  disabled={isRunning}
-                  value={qemuOptions}
-                  onChange={(e) => setQemuOptions(e.target.value)}
-                  placeholder="Ej: -nographic -cpu host"
-                  className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white disabled:opacity-50"
-                />
-              </div>
+              <TextInput
+                wrapperClassName="sm:col-span-2"
+                label="Opciones QEMU Adicionales (options)"
+                disabled={isRunning}
+                value={qemuOptions}
+                onChange={(e) => setQemuOptions(e.target.value)}
+                placeholder="Ej: -nographic -cpu host"
+              />
 
               <label className="sm:col-span-2 inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-[#05080f] px-3.5 py-2 text-slate-300">
                 <input
@@ -976,25 +935,8 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
           )}
         </div>
 
-        {/* Footer */}
-        <div className="shrink-0 flex items-center justify-end gap-2 border-t border-slate-800 bg-[#0a101d] px-5 py-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-white"
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-signal px-5 py-2 text-xs font-bold text-ink-950 hover:bg-signal-dim shadow-glow transition disabled:opacity-50"
-          >
-            <Save className="h-3.5 w-3.5" />
-            {saving ? "Aplicando en GNS3..." : "Guardar en GNS3"}
-          </button>
-        </div>
+        {/* Body end */}
       </form>
-    </div>
+    </Modal>
   );
 }

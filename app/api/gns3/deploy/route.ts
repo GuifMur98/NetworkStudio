@@ -6,6 +6,8 @@ import { getGns3HostMeta } from "@/lib/settings";
 import { mapNodePortsWithLinks } from "@/lib/gns3-catalog";
 import { cidrToMask } from "@/lib/subnet-utils";
 import { sendTelnetCliLines } from "@/lib/gns3-telnet";
+import { isSafeSlug } from "@/lib/security";
+import { parseJsonBody } from "@/lib/api-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -302,6 +304,13 @@ export async function GET(req: Request) {
     const labSlug = searchParams.get("labSlug");
     const sandboxPreset = searchParams.get("sandboxPreset");
     const sandboxSlug = searchParams.get("sandboxSlug");
+    if (
+      (labSlug && !isSafeSlug(labSlug)) ||
+      (sandboxPreset && !isSafeSlug(sandboxPreset)) ||
+      (sandboxSlug && !isSafeSlug(sandboxSlug))
+    ) {
+      return NextResponse.json({ error: "Invalid slug parameter" }, { status: 400 });
+    }
     const targetSlug =
       labSlug ||
       (sandboxPreset ? `sandbox-${sandboxPreset}` : sandboxSlug ? `sandbox-${sandboxSlug}` : null);
@@ -352,7 +361,8 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
+    const parsed = await parseJsonBody<Record<string, any>>(req);
+    if (!parsed.ok) return parsed.response;
     const {
       labSlug,
       sandboxPreset,
@@ -360,7 +370,15 @@ export async function POST(req: Request) {
       customDevices,
       customLinks,
       action = "start",
-    } = body;
+    } = parsed.data;
+
+    if (
+      (labSlug !== undefined && (typeof labSlug !== "string" || !isSafeSlug(labSlug))) ||
+      (sandboxPreset !== undefined && (typeof sandboxPreset !== "string" || !isSafeSlug(sandboxPreset))) ||
+      (sandboxSlug !== undefined && (typeof sandboxSlug !== "string" || !isSafeSlug(sandboxSlug)))
+    ) {
+      return NextResponse.json({ error: "Invalid slug parameter" }, { status: 400 });
+    }
 
     let targetSlug = labSlug;
     let devicesSpec: LabDevice[] = [];

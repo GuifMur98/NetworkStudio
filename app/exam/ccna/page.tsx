@@ -4,7 +4,7 @@ import { ExamSimulatorClient } from "./ExamSimulatorClient";
 export const metadata = {
   title: "Simulador de Exámenes de Certificación | NetworkStudio",
   description:
-    "Simulador oficial con 370 preguntas calibradas: Cisco CCNA 200-301 (90P), CCNP ENCOR/SPCOR (60P), Fortinet FortiGate (60P), CCNA Security/SCOR (60P), Linux RHCSA (60P) y Kali Linux Red/Blue Team (40P).",
+    "Simulador oficial calibrado por dominios: Cisco CCNA 200-301, CCNP ENCOR/SPCOR, Fortinet FortiGate, CCNA Security/SCOR, Linux RHCSA y Kali Linux Red/Blue Team.",
 };
 
 export const dynamic = "force-dynamic";

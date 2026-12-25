@@ -3,9 +3,9 @@
   "order": 6,
   "title": "Cisco CCNP Enterprise & Service Provider",
   "subtitle": "ENCOR (350-401) · ENARSI (300-410) · SPCOR (350-501)",
-  "badge": "52 Laboratorios · 29 Lecciones · ENCOR/ENARSI/SPCOR Completo",
+  "badge": "53 Laboratorios · 32 Lecciones · ENCOR/ENARSI/SPCOR Completo",
   "color": "#60a5fa",
-  "description": "Ingeniería avanzada de redes con 29 lecciones teóricas y 52 laboratorios en GNS3: eBGP multi-ISP, Route Reflectors, OSPF/EIGRP/IS-IS, redistribución/route-maps/PBR, Multicast PIM-SM/RP, virtualización/NFV, SPAN/ERSPAN/EEM, DMVPN Fase 3, SD-WAN Viptela, SD-Access LISP/VXLAN/SGT, Cisco Meraki, Cisco ACI, Cisco ISE, VXLAN BGP EVPN, C8000v RESTCONF/YANG, QoS MQC/HQoS, VRF-lite, MPLS LDP/TE, 6VPE, MP-BGP L3VPN, Segment Routing SRv6, IOS-XR RPL/LPTS y Cisco NSO.",
+  "description": "Ingeniería avanzada de redes con 32 lecciones teóricas y 53 laboratorios en GNS3: eBGP multi-ISP, Route Reflectors, CEF/FIB/TCAM/PTP, OSPF/EIGRP/IS-IS, redistribución/route-maps/PBR, Multicast PIM-SM/RP, virtualización/NFV, SPAN/ERSPAN/EEM, DMVPN Fase 3, SD-WAN Viptela, SD-Access LISP/VXLAN/SGT, Cisco Meraki, Cisco ACI, Cisco ISE, VXLAN BGP EVPN, C8000v RESTCONF/YANG, QoS MQC/HQoS, VRF-lite, MPLS LDP/TE, 6VPE, MP-BGP L3VPN, Segment Routing SRv6, Carrier Ethernet/5G xHaul, RTBH/Flowspec/gNMI, IOS-XR RPL/LPTS y Cisco NSO.",
   "modules": [
     {
       "slug": "ccnp-m1-routing",

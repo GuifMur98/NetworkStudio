@@ -18,6 +18,7 @@ import {
   Filter,
   Eye,
 } from "lucide-react";
+import { Button, Modal } from "@/components/ui";
 
 interface ExamQuestion {
   id: number;
@@ -53,7 +54,7 @@ type ExamMode = "15" | "30" | "40" | "60" | "90";
 const MODE_META: Record<ExamMode, { count: number; mins: number; label: string }> = {
   "15": { count: 15, mins: 25, label: "Rápido (15P · 25 min)" },
   "30": { count: 30, mins: 45, label: "Intermedio (30P · 45 min)" },
-  "40": { count: 40, mins: 60, label: "Kali Completo (40P · 60 min)" },
+  "40": { count: 40, mins: 60, label: "Extendido (40P · 60 min)" },
   "60": { count: 60, mins: 90, label: "Track Completo (60P · 90 min)" },
   "90": { count: 90, mins: 120, label: "Banco Maestro (90P · 120 min)" },
 };
@@ -157,11 +158,13 @@ export function ExamSimulatorClient({
   const availableModes: ExamMode[] =
     exam.questions.length >= 90
       ? ["15", "60", "90"]
-      : exam.questions.length >= 40
-        ? ["15", "30", "40"]
-        : exam.questions.length >= 30
-          ? ["15", "30"]
-          : ["15"];
+      : exam.questions.length >= 60
+        ? ["15", "30", "60"]
+        : exam.questions.length >= 40
+          ? ["15", "30", "40"]
+          : exam.questions.length >= 30
+            ? ["15", "30"]
+            : ["15"];
 
   const [mode, setMode] = useState<ExamMode>("15");
   const [studyMode, setStudyMode] = useState<"exam" | "flashcards">("exam");
@@ -501,6 +504,9 @@ export function ExamSimulatorClient({
               return (
                 <button
                   key={idx}
+                  type="button"
+                  aria-label={`Pregunta ${idx + 1}${isFlagged ? " (marcada)" : ""}${isAnswered ? " (respondida)" : ""}`}
+                  aria-current={isCurrent ? "step" : undefined}
                   onClick={() => setCurrentIdx(idx)}
                   className={`relative flex h-9 w-9 items-center justify-center rounded-lg border transition ${btnStyle}`}
                 >
@@ -794,10 +800,10 @@ export function ExamSimulatorClient({
                         </div>
                         <div className="h-1.5 w-full rounded-full bg-ink-800 overflow-hidden">
                           <div
-                            className={`h-full rounded-full ${
+                            className={`h-full w-full origin-left rounded-full transition-transform duration-300 ease-[var(--ease-out)] ${
                               domPct >= 80 ? "bg-emerald-400" : "bg-amber-400"
                             }`}
-                            style={{ width: `${domPct}%` }}
+                            style={{ transform: `scaleX(${Math.max(0, Math.min(1, domPct / 100))})` }}
                           />
                         </div>
                         <div className="text-[10px] text-slate-500 font-mono">
@@ -891,35 +897,28 @@ export function ExamSimulatorClient({
       </div>
 
       {/* Confirmation Modal */}
-      {showConfirmModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl border border-ink-800 bg-ink-900 p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center gap-3">
-              <AlertTriangle className="h-6 w-6 text-amber-400 shrink-0" />
-              <h3 className="text-lg font-bold text-white">¿Finalizar el Examen?</h3>
-            </div>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Has respondido {Object.keys(selectedAnswers).length} de {activeQuestions.length} preguntas.
-              Una vez finalizado, se calculará tu puntaje sobre 1000 puntos y podrás revisar todas las explicaciones técnicas.
-            </p>
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                onClick={() => setShowConfirmModal(false)}
-                className="rounded-lg border border-ink-700 bg-ink-800 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-white"
-              >
-                Continuar Respondiendo
-              </button>
-              <button
-                onClick={handleSubmitExam}
-                className="rounded-lg bg-signal px-5 py-2 text-xs font-bold text-ink-950 hover:bg-signal-dim shadow-glow"
-              >
-                Sí, Finalizar y Calificar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Modal
+        open={showConfirmModal}
+        onClose={() => setShowConfirmModal(false)}
+        title="¿Finalizar el Examen?"
+        icon={<AlertTriangle className="h-5 w-5 text-amber-400" />}
+        size="sm"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setShowConfirmModal(false)}>
+              Continuar Respondiendo
+            </Button>
+            <Button variant="primary" onClick={handleSubmitExam}>
+              Sí, Finalizar y Calificar
+            </Button>
+          </>
+        }
+      >
+        <p className="text-xs text-slate-300 leading-relaxed">
+          Has respondido {Object.keys(selectedAnswers).length} de {activeQuestions.length} preguntas.
+          Una vez finalizado, se calculará tu puntaje sobre {exam.maxScore} puntos y podrás revisar todas las explicaciones técnicas.
+        </p>
+      </Modal>
     </div>
   );
 }

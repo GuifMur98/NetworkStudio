@@ -16,8 +16,17 @@ import {
   Play,
   Activity,
 } from "lucide-react";
-import { getAllModules, getAllLabs, getAllManuals, getAllTracks, getPlatformTotals } from "@/lib/content";
+import {
+  getAllModules,
+  getAllLabs,
+  getAllManuals,
+  getAllTracks,
+  getCCNAExam,
+  getPlatformTotals,
+  getTrackExams,
+} from "@/lib/content";
 import { getDb } from "@/lib/db";
+import { Badge, Panel } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +36,12 @@ export default function HomePage() {
   const manuals = getAllManuals();
   const tracks = getAllTracks(false);
   const totals = getPlatformTotals();
+  const ccnaQ = Array.isArray(getCCNAExam()?.questions) ? getCCNAExam().questions.length : 0;
+  const trackQ = Object.values(getTrackExams() || {}).reduce(
+    (acc: number, ex: any) => acc + (Array.isArray(ex?.questions) ? ex.questions.length : 0),
+    0
+  );
+  const totalExamQuestions = ccnaQ + trackQ;
 
   let completedLessonsCount = 0;
   let completedLabsCount = 0;
@@ -93,7 +108,7 @@ export default function HomePage() {
               <strong className="text-white tabular-nums">{totals.totalLabs} laboratorios</strong> listos para
               desplegar en tu servidor GNS3,{" "}
               <strong className="text-white tabular-nums">{manuals.length} manuales</strong> técnicos,
-              6 bancos de examen (<strong className="text-white tabular-nums">370P</strong>) y 8 calculadoras IP.
+              6 bancos de examen (<strong className="text-white tabular-nums">{totalExamQuestions}P</strong>) y 8 calculadoras IP.
             </p>
 
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
@@ -117,21 +132,21 @@ export default function HomePage() {
                 className="inline-flex items-center gap-2 rounded-xl border border-slate-700/80 bg-ink-850 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-200 transition hover:border-amber-400/50 hover:text-white"
               >
                 <Award className="h-4 w-4 text-amber-400" />
-                Simulador (370P)
+                Simulador ({totalExamQuestions}P)
               </Link>
             </div>
           </div>
 
           {/* Live SQLite Telemetry Console Card */}
-          <div className="w-full lg:w-[360px] noc-well rounded-2xl p-5 space-y-4">
+          <Panel variant="well" className="w-full lg:w-[360px] rounded-2xl p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800/90 pb-3">
               <div className="flex items-center gap-2 font-mono text-xs font-bold text-white">
                 <Cpu className="h-4 w-4 text-signal" />
                 TELEMETRÍA DE ESTUDIO
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-signal/10 border border-signal/30 px-2.5 py-0.5 font-mono text-[10px] font-bold text-signal tabular-nums">
+              <Badge tone="signal" className="rounded-full px-2.5 tabular-nums">
                 {globalPct}% GLOBAL
-              </span>
+              </Badge>
             </div>
 
             <div className="space-y-2.5 text-xs font-mono">
@@ -159,8 +174,8 @@ export default function HomePage() {
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800/90 mt-1">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-signal-dim via-signal to-emerald-400"
-                  style={{ width: `${globalPct}%` }}
+                  className="h-full w-full origin-left rounded-full bg-gradient-to-r from-signal-dim via-signal to-emerald-400 transition-transform duration-300 ease-[var(--ease-out)]"
+                  style={{ transform: `scaleX(${Math.max(0, Math.min(1, globalPct / 100))})` }}
                 />
               </div>
             </div>
@@ -181,7 +196,7 @@ export default function HomePage() {
                 Calculadoras
               </Link>
             </div>
-          </div>
+          </Panel>
         </div>
       </section>
 
@@ -461,7 +476,10 @@ export default function HomePage() {
                       </span>
                     </div>
                     <div className="h-1 w-full rounded-full bg-slate-800 overflow-hidden">
-                      <div className={`h-full rounded-full ${card.bar}`} style={{ width: `${tPct}%` }} />
+                      <div
+                        className={`h-full w-full origin-left rounded-full transition-transform duration-300 ease-[var(--ease-out)] ${card.bar}`}
+                        style={{ transform: `scaleX(${Math.max(0, Math.min(1, tPct / 100))})` }}
+                      />
                     </div>
                   </div>
                 )}

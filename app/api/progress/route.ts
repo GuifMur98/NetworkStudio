@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { getCCNAExam, getPlatformTotals, getTrackExams } from "@/lib/content";
+import { isSafeSlug } from "@/lib/security";
+import { isFiniteNonNegInt, parseJsonBody } from "@/lib/api-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -75,22 +77,26 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    let body: any;
-    try {
-      body = await req.json();
-    } catch {
-      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
-    }
-    const { type, payload } = body ?? {};
-    if (!payload || typeof payload !== "object") {
+    const parsed = await parseJsonBody<Record<string, any>>(req);
+    if (!parsed.ok) return parsed.response;
+    const { type, payload } = parsed.data;
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
       return NextResponse.json({ error: "payload object is required" }, { status: 400 });
     }
     const db = getDb();
 
     if (type === "lesson") {
-      const { lessonSlug, moduleSlug, completed, quizScore, quizTotal = 4 } = payload;
-      if (typeof lessonSlug !== "string" || !lessonSlug || typeof moduleSlug !== "string" || !moduleSlug) {
-        return NextResponse.json({ error: "lessonSlug and moduleSlug are required" }, { status: 400 });
+      const { lessonSlug, moduleSlug, completed, quizScore = 0, quizTotal = 4 } = payload;
+      if (
+        typeof lessonSlug !== "string" ||
+        !isSafeSlug(lessonSlug) ||
+        typeof moduleSlug !== "string" ||
+        !isSafeSlug(moduleSlug)
+      ) {
+        return NextResponse.json({ error: "Valid lessonSlug and moduleSlug are required" }, { status: 400 });
+      }
+      if (!isFiniteNonNegInt(quizScore, 1000) || !isFiniteNonNegInt(quizTotal, 1000) || quizTotal < 1 || quizScore > quizTotal) {
+        return NextResponse.json({ error: "Invalid quizScore or quizTotal bounds" }, { status: 400 });
       }
       db.prepare(`
         INSERT INTO lesson_progress (module_slug, lesson_slug, completed, quiz_score, quiz_total, updated_at)
@@ -100,15 +106,15 @@ export async function POST(req: Request) {
           quiz_score = MAX(lesson_progress.quiz_score, excluded.quiz_score),
           quiz_total = excluded.quiz_total,
           updated_at = CURRENT_TIMESTAMP
-      `).run(moduleSlug, lessonSlug, completed ? 1 : 0, quizScore || 0, quizTotal);
+      `).run(moduleSlug, lessonSlug, completed ? 1 : 0, quizScore, quizTotal);
 
       return NextResponse.json({ success: true });
     }
 
     if (type === "lab_tasks") {
       const { labSlug, tasksChecked } = payload;
-      if (typeof labSlug !== "string" || !labSlug) {
-        return NextResponse.json({ error: "labSlug is required" }, { status: 400 });
+      if (typeof labSlug !== "string" || !isSafeSlug(labSlug)) {
+        return NextResponse.json({ error: "Valid labSlug is required" }, { status: 400 });
       }
       db.prepare(`
         INSERT INTO lab_progress (lab_slug, status, tasks_checked, updated_at)
@@ -127,46 +133,62 @@ export async function POST(req: Request) {
       if (typeof isCorrect !== "boolean") {
         return NextResponse.json({ error: "isCorrect boolean is required" }, { status: 400 });
       }
-      const stats = (db.prepare("SELECT * FROM subnet_stats WHERE id = 1").get() as any) || {
-        total_attempted: 0,
-        correct_count: 0,
-        current_streak: 0,
-        best_streak: 0,
-      };
+      const updateSubnetTx = db.transaction((correct: boolean) => {
+        const stats = (db.prepare("SELECT * FROM subnet_stats WHERE id = 1").get() as any) || {
+          total_attempted: 0,
+          correct_count: 0,
+          current_streak: 0,
+          best_streak: 0,
+        };
 
-      const totalAttempted = (stats.total_attempted || 0) + 1;
-      const correctCount = isCorrect ? (stats.correct_count || 0) + 1 : stats.correct_count || 0;
-      const newStreak = isCorrect ? (stats.current_streak || 0) + 1 : 0;
-      const bestStreak = Math.max(stats.best_streak || 0, newStreak);
+        const totalAttempted = (stats.total_attempted || 0) + 1;
+        const correctCount = correct ? (stats.correct_count || 0) + 1 : stats.correct_count || 0;
+        const newStreak = correct ? (stats.current_streak || 0) + 1 : 0;
+        const bestStreak = Math.max(stats.best_streak || 0, newStreak);
 
-      db.prepare(`
-        UPDATE subnet_stats SET
-          total_attempted = ?,
-          correct_count = ?,
-          current_streak = ?,
-          best_streak = ?,
-          updated_at = CURRENT_TIMESTAMP
-        WHERE id = 1
-      `).run(totalAttempted, correctCount, newStreak, bestStreak);
+        db.prepare(`
+          INSERT INTO subnet_stats (id, total_attempted, correct_count, current_streak, best_streak, updated_at)
+          VALUES (1, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+          ON CONFLICT(id) DO UPDATE SET
+            total_attempted = excluded.total_attempted,
+            correct_count = excluded.correct_count,
+            current_streak = excluded.current_streak,
+            best_streak = excluded.best_streak,
+            updated_at = CURRENT_TIMESTAMP
+        `).run(totalAttempted, correctCount, newStreak, bestStreak);
 
-      return NextResponse.json({
-        success: true,
-        stats: {
+        return {
           total_attempted: totalAttempted,
           correct_answers: correctCount,
           incorrect_answers: Math.max(0, totalAttempted - correctCount),
           current_streak: newStreak,
           best_streak: bestStreak,
-        },
+        };
+      });
+
+      const updatedStats = updateSubnetTx(isCorrect);
+
+      return NextResponse.json({
+        success: true,
+        stats: updatedStats,
       });
     }
 
     if (type === "exam") {
-      const { examSlug = "ccna-practice", score, maxScore, passed, timeSeconds, domainScores } = payload;
-      if (typeof score !== "number" || typeof maxScore !== "number") {
-        return NextResponse.json({ error: "score and maxScore numbers are required" }, { status: 400 });
+      const { examSlug = "ccna-practice", score, maxScore, passed, timeSeconds = 0, domainScores } = payload;
+      if (typeof examSlug !== "string" || !isSafeSlug(examSlug)) {
+        return NextResponse.json({ error: "Valid examSlug is required" }, { status: 400 });
       }
-      const percentage = maxScore > 0 ? Math.round((score / maxScore) * 1000) / 10 : 0;
+      if (
+        !isFiniteNonNegInt(score, 10000) ||
+        !isFiniteNonNegInt(maxScore, 10000) ||
+        maxScore < 1 ||
+        score > maxScore ||
+        !isFiniteNonNegInt(timeSeconds, 86400)
+      ) {
+        return NextResponse.json({ error: "Invalid score, maxScore, or timeSeconds bounds" }, { status: 400 });
+      }
+      const percentage = Math.round((score / maxScore) * 1000) / 10;
       db.prepare(`
         INSERT INTO exam_attempts (exam_id, score, max_score, percentage, passed, time_spent_seconds, domain_scores)
         VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -176,7 +198,7 @@ export async function POST(req: Request) {
         maxScore,
         percentage,
         passed ? 1 : 0,
-        timeSeconds || 0,
+        timeSeconds,
         JSON.stringify(domainScores || {})
       );
 

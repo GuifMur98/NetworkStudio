@@ -9,7 +9,7 @@ Este documento detalla todos los requisitos técnicos de infraestructura para op
 ### 1.1 Aplicación Desktop Windows (`.exe`) — Usuario Final
 Si utilizas **`NetworkStudio Setup <version>.exe`** o **`NetworkStudio-Portable-<version>.exe`**:
 - **Sistema Operativo:** Windows 10 / 11 x64.
-- **No requiere Node.js, npm, Python ni Visual Studio:** El ejecutable incluye Electron `35.7.5`, Node.js runtime y el servidor Next.js compilado en modo `standalone`.
+- **No requiere Node.js, npm, Python ni Visual Studio:** El ejecutable incluye Electron `35.x` (`electron-builder`), Node.js runtime y el servidor Next.js compilado en modo `standalone`.
 - **Almacenamiento persistente:** Guarda automáticamente `networkstudio.db` en `%APPDATA%\NetworkStudio\data\` (en Setup) o junto al ejecutable en `data/` (en Portable).
 - **Espacio libre recomendado (solo si descargarás la `GNS3 VM.ova` desde `/setup`):** Mínimo **`45 GB` libres** en el disco destino seleccionado.
 
@@ -17,7 +17,7 @@ Si utilizas **`NetworkStudio Setup <version>.exe`** o **`NetworkStudio-Portable-
 
 | Componente | Versión Mínima / Probada | Uso en NetworkStudio |
 | :--- | :--- | :--- |
-| **Node.js** | `>= 20 LTS` *(probado con `v24.16.0`)* | Ejecuta Next.js 15, APIs REST, sockets Telnet y `better-sqlite3`. |
+| **Node.js** | `>= 20 LTS` *(probado con `v24.16.0`)* | Ejecuta Next.js 15, APIs REST, sockets Telnet y `better-sqlite3` (v12). |
 | **npm** | `>= 10` | Instalación de dependencias, compilación Desktop y scripts (`dev`, `build`, `validate`, `dist:win`). |
 | **Python 3 (Opcional)** | `>= 3.10` *(probado con `3.14.0`)* | Solo para ejecutar los scripts CLI legados `tools/gns3/setup_templates.py` y `provision.py`. No es necesario para la UI (`/setup` y `/settings` operan directo en TypeScript). |
 | **Wireshark (Opcional)** | Cualquier versión | Para abrir los archivos `.pcap` descargados desde el inspector web. *(El inspector integrado funciona 100% sin Wireshark instalado).* |
@@ -70,6 +70,8 @@ El endpoint **`/api/gns3/templates`** (botón en `/setup` y `/settings`) o el sc
 - **Labs CCNA básicos (2 routers / 1 switch / 2 VPCS):** `2.5 – 3 GB` de RAM libre en el host GNS3.
 - **Labs con Firewall (`fortigate` o `asav`) + Router + Linux:** `4 – 6 GB` de RAM libre.
 - **Labs Integradores o CCNP SPCOR (4 routers `vios-l3`):** `4 – 5 GB` de RAM libre.
+
+> **Seguridad de Plantillas y Subida de Imágenes (`/sandbox`):** Las subidas de imágenes en GNS3 Studio restringen el nombre base (`path.basename`) y permiten únicamente extensiones `.qcow2`, `.img`, `.vmdk`, `.iso`, `.bin` y `.image`; además, `isSafeHttpUrl` protege contra SSRF hacia endpoints de metadatos IPv4/IPv6 (`169.254.*`, `::ffff:169.254.*`, `fe80::`, `0.0.0.0`, `[::]`) permitiendo direcciones LAN/loopback para GNS3 y Ollama.
 
 ---
 

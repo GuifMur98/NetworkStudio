@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { BookOpen, Clock, ArrowRight, Search, FileText } from "lucide-react";
 import type { Manual } from "@/lib/content";
+import { EmptyState } from "@/components/ui";
 
 interface Props {
   manuals: Manual[];
@@ -70,6 +71,7 @@ export function ManualsClientView({ manuals }: Props) {
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
           <input
             type="text"
+            aria-label="Buscar manual técnico"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar manual (ej: IPsec, SD-WAN, NAT, FSSO, Kali, MPLS, Linux, ASA)..."
@@ -96,11 +98,11 @@ export function ManualsClientView({ manuals }: Props) {
 
       {/* Manuals Grid */}
       {filtered.length === 0 ? (
-        <div className="noc-panel rounded-2xl p-10 text-center space-y-2">
-          <FileText className="h-8 w-8 text-slate-500 mx-auto" />
-          <div className="text-sm font-semibold text-white">No hay manuales que coincidan con tu búsqueda</div>
-          <p className="text-xs text-slate-400">Prueba con otro término o selecciona la categoría Todos.</p>
-        </div>
+        <EmptyState
+          icon={<FileText className="h-5 w-5 text-slate-400" />}
+          title="No hay manuales que coincidan con tu búsqueda"
+          description="Prueba con otro término o selecciona la categoría Todos."
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filtered.map((m, idx) => (

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getGNS3Client } from "@/lib/gns3-client";
 import { getGns3HostMeta } from "@/lib/settings";
+import { isValidGns3Id, parseJsonBody } from "@/lib/api-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -10,12 +11,13 @@ function getHostMeta() {
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const { projectId, nodeId, action } = body;
+    const parsed = await parseJsonBody<Record<string, any>>(req);
+    if (!parsed.ok) return parsed.response;
+    const { projectId, nodeId, action } = parsed.data;
 
-    if (!projectId || !nodeId || !action) {
+    if (!isValidGns3Id(projectId) || !isValidGns3Id(nodeId) || typeof action !== "string" || !action) {
       return NextResponse.json(
-        { error: "projectId, nodeId y action son requeridos" },
+        { error: "projectId, nodeId válidos y action son requeridos" },
         { status: 400 }
       );
     }

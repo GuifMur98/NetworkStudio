@@ -157,9 +157,28 @@ for (const dir of labDirs) {
     if (!c.device || !c.command || !Array.isArray(c.contains) || typeof c.points !== "number")
       fail(`${file}: check incompleto (device, command, contains[], points)`);
     if (!names.has(c.device)) fail(`${file}: check apunta a device inexistente ${c.device}`);
+    if (c.regex !== undefined) {
+      const patterns = Array.isArray(c.regex) ? c.regex : typeof c.regex === "string" ? [c.regex] : null;
+      if (!patterns || patterns.some((p) => typeof p !== "string" || p.length === 0)) {
+        fail(`${file}: check.regex debe ser string o string[]`);
+      } else {
+        for (const p of patterns) {
+          try {
+            new RegExp(p, "im");
+          } catch (err) {
+            fail(`${file}: check.regex inválido "${p}" (${err.message})`);
+          }
+        }
+      }
+    }
   }
   if (!fs.existsSync(path.join(LABS, dir, "guide.md"))) fail(`${dir}: falta guide.md`);
   if (!fs.existsSync(path.join(LABS, dir, "solution.md"))) fail(`${dir}: falta solution.md`);
+  else {
+    const solText = fs.readFileSync(path.join(LABS, dir, "solution.md"), "utf8");
+    const solWords = solText.trim().split(/\s+/).filter(Boolean).length;
+    if (solWords < 70) fail(`${dir}/solution.md: demasiado corto (${solWords} palabras, mínimo 70)`);
+  }
   const guide = fs.existsSync(path.join(LABS, dir, "guide.md"))
     ? fs.readFileSync(path.join(LABS, dir, "guide.md"), "utf8")
     : "";
@@ -215,6 +234,20 @@ if (fs.existsSync(TRACKS_DIR)) {
       for (const c of lab.checks || []) {
         if (!names.has(c.device)) fail(`${f}: check apunta a device inexistente ${c.device}`);
         if (typeof c.points !== "number" || c.points <= 0) fail(`${f}: check con puntos inválidos (${c.points})`);
+        if (c.regex !== undefined) {
+          const patterns = Array.isArray(c.regex) ? c.regex : typeof c.regex === "string" ? [c.regex] : null;
+          if (!patterns || patterns.some((p) => typeof p !== "string" || p.length === 0)) {
+            fail(`${f}: check.regex debe ser string o string[]`);
+          } else {
+            for (const p of patterns) {
+              try {
+                new RegExp(p, "im");
+              } catch (err) {
+                fail(`${f}: check.regex inválido "${p}" (${err.message})`);
+              }
+            }
+          }
+        }
       }
       const tGuidePath = path.join(tLabsDir, ld, "guide.md");
       const tSolPath = path.join(tLabsDir, ld, "solution.md");
@@ -232,7 +265,7 @@ if (fs.existsSync(TRACKS_DIR)) {
       else {
         const ts = fs.readFileSync(tSolPath, "utf8");
         const tsWords = ts.trim().split(/\s+/).filter(Boolean).length;
-        if (tsWords < 45) fail(`${td}/${ld}: solution.md demasiado corto (${tsWords} palabras)`);
+        if (tsWords < 70) fail(`${td}/${ld}: solution.md demasiado corto (${tsWords} palabras, mínimo 70)`);
       }
       tLabSlugs.add(lab.slug);
       trackLabsCount++;

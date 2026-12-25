@@ -45,8 +45,8 @@ export function LessonOutlineClient({
       {/* Top Viewport Reading Progress Line */}
       <div className="no-print fixed top-14 left-0 right-0 lg:left-[74px] z-20 h-[2px] bg-transparent pointer-events-none">
         <div
-          className="h-full bg-gradient-to-r from-signal-dim via-signal to-cyan-300 transition-[width] duration-100"
-          style={{ width: `${scrollPct}%` }}
+          className="h-full w-full origin-left bg-gradient-to-r from-signal-dim via-signal to-cyan-300 transition-transform duration-100 ease-out"
+          style={{ transform: `scaleX(${Math.max(0, Math.min(1, scrollPct / 100))})` }}
         />
       </div>
 

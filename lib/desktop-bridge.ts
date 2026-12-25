@@ -11,6 +11,51 @@ export interface OvaProgressPayload {
   canResume?: boolean;
 }
 
+export interface DesktopServerLogEntry {
+  timestamp: string;
+  stream: "stdout" | "stderr" | "system";
+  line: string;
+}
+
+export interface DesktopProcessSnapshot {
+  appName: string;
+  appId: string;
+  version: string;
+  packaged: boolean;
+  hiddenBackgroundProcesses: boolean;
+  localUrl: string;
+  port: number;
+  mainProcess: {
+    pid: number;
+    title: string;
+    executable: string;
+    execPath: string;
+  };
+  serverProcess: {
+    pid: number | null;
+    title: string;
+    executable: string;
+    execPath: string;
+    running: boolean;
+    port: number;
+    uptimeSeconds: number;
+  };
+  appMetrics: Array<{
+    pid: number;
+    type: string;
+    name: string;
+    cpuPercent: number;
+    memoryMB: number;
+  }>;
+  activeWindows: Array<{
+    id: number;
+    title: string;
+    visible: boolean;
+    minimized: boolean;
+  }>;
+  recentLogs: DesktopServerLogEntry[];
+}
+
 export interface NetworkStudioDesktopBridge {
   isDesktop: boolean;
   platform: string;
@@ -34,4 +79,8 @@ export interface NetworkStudioDesktopBridge {
     nodeName?: string;
     commandTemplate?: string;
   }) => Promise<{ ok: boolean; mode?: string; error?: string }>;
+  getProcesses?: () => Promise<DesktopProcessSnapshot | null>;
+  openProcessMonitor?: () => Promise<{ ok: boolean }>;
+  quitAllProcesses?: () => Promise<{ ok: boolean }>;
+  onServerLog?: (cb: (entry: DesktopServerLogEntry) => void) => () => void;
 }

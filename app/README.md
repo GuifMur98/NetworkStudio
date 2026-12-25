@@ -26,7 +26,7 @@ Next.js App Router application root defining the global layout, self-hosted typo
 - `./tracks/README.md` — Specialization certification tracks (`/tracks/[trackSlug]`).
 
 ## Invariants
-- `[layout.tsx:RootLayout]` Computes `totalLessons`, `totalLabs`, `totalManuals`, `ccnaLessons`, `ccnaLabs`, and per-track counts from `@/lib/content` (`getPlatformTotals`, `getAllTracks`) and passes them to `AppShell`.
+- `[layout.tsx:RootLayout]` Computes `appVersion`, `totalLessons`, `totalLabs`, `totalManuals`, `totalExamQuestions`, `ccnaLessons`, `ccnaLabs`, and per-track counts from `@/lib/content` (`getPlatformTotals`, `getAllTracks`, `getCCNAExam`, `getTrackExams`) and `package.json`, passing them to `AppShell`.
 - `[layout.tsx:dynamic]` / `[page.tsx:dynamic]` Both root layout and home page force dynamic server rendering (`"force-dynamic"`).
 - `[page.tsx:HomePage]` Clamps `globalPct` to `[0, 100]` and catches SQLite read errors so the home dashboard still renders when the database is empty or unavailable.
 
@@ -34,4 +34,4 @@ Next.js App Router application root defining the global layout, self-hosted typo
 - `[page.tsx:HomePage]` Queries SQLite synchronously via `getDb()` (`lesson_progress`, `lab_progress`, `exam_attempts`).
 
 ## Verification
-- Run: `npm test`
+- Run: `npm test` (`tests/core.test.mjs` + `tests/security-api.test.mjs`) and `npx tsc --noEmit`

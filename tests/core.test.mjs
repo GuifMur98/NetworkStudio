@@ -133,7 +133,7 @@ test("pcap-parser: decodifica ICMP IPv4 y OSPF encapsulado en 802.1Q VLAN", () =
   assert.equal(parsedOspf[0].info, "Hello Packet");
 });
 
-test("catálogo académico v1.1.0: conteos globales, checks RegExp y validador CLI", () => {
+test("catálogo académico v1.2.0: conteos globales, checks RegExp y validador CLI", () => {
   const modDir = path.join(ROOT, "content/ccna/modules");
   const modFolders = fs
     .readdirSync(modDir, { withFileTypes: true })
@@ -153,7 +153,7 @@ test("catálogo académico v1.1.0: conteos globales, checks RegExp y validador C
   const ccnaLabDirs = fs
     .readdirSync(ccnaLabsDir, { withFileTypes: true })
     .filter((d) => d.isDirectory());
-  assert.equal(ccnaLabDirs.length, 49);
+  assert.equal(ccnaLabDirs.length, 50);
 
   const tracksDir = path.join(ROOT, "content/tracks");
   const trackDirs = fs
@@ -189,12 +189,27 @@ test("catálogo académico v1.1.0: conteos globales, checks RegExp y validador C
     }
   }
 
-  assert.equal(trackLessons, 87);
-  assert.equal(trackLabs, 155);
-  assert.equal(ccnaLessons + trackLessons, 143);
-  assert.equal(ccnaLabDirs.length + trackLabs, 204);
+  assert.equal(trackLessons, 96);
+  assert.equal(trackLabs, 156);
+  assert.equal(ccnaLessons + trackLessons, 152);
+  assert.equal(ccnaLabDirs.length + trackLabs, 206);
 
-  // Validar presencia clave de nuevos labs v1.0.4 por track
+  // Spot-check de nuevas lecciones v1.2.0 alineadas a currículas oficiales
+  for (const requiredLessonPath of [
+    "content/tracks/ccna-security/lessons/sec-m5-vpn/17-criptografia-simetrica-asimetrica-hash-y-dh.md",
+    "content/tracks/ccnp/lessons/ccnp-m2-infra/20-conmutacion-cef-fib-rib-tcam-y-ptp.md",
+    "content/tracks/ccnp/lessons/ccnp-m4-spcor/20-arquitecturas-sp-transporte-5g-carrier-ethernet-y-transicion-ipv6.md",
+    "content/tracks/ccnp/lessons/ccnp-m4-spcor/21-seguridad-sp-rtbh-flowspec-bgpsec-ztp-y-gnmi.md",
+    "content/tracks/fortigate/lessons/fg-m2-servicios-avanzado/16-inspeccion-flujo-vs-proxy-dns-filter-rpf-y-admin.md",
+    "content/tracks/linux-rhcsa/lessons/lnx-m1-fundamentos/09-herramientas-esenciales-redireccion-enlaces-tar-y-ayuda.md",
+    "content/tracks/linux-rhcsa/lessons/lnx-m2-rhcsa/13-usuarios-grupos-sudoers-umask-y-procesos-nice.md",
+    "content/tracks/linux-rhcsa/lessons/lnx-m2-rhcsa/14-sistemas-archivos-xfs-ext4-vfat-nfs-autofs-y-flatpak.md",
+    "content/tracks/kali-linux/lessons/kali-m1-auditoria/14-arquitectura-kali-klcp-apt-dpkg-fhs-y-live-build.md",
+  ]) {
+    assert.ok(fs.existsSync(path.join(ROOT, requiredLessonPath)), `Falta lección v1.2.0 requerida: ${requiredLessonPath}`);
+  }
+
+  // Validar presencia clave de nuevos labs v1.0.4–v1.2.0 por track
   const trackSlugs = new Set(allLabFiles.map((p) => path.basename(path.dirname(p))));
   for (const requiredSlug of [
     "lab-45-wlc-wlan-basico",
@@ -202,10 +217,12 @@ test("catálogo académico v1.1.0: conteos globales, checks RegExp y validador C
     "lab-47-rommon-tftp-upgrade-y-password-recovery",
     "lab-48-python-netmiko-inventario-ios",
     "lab-49-restconf-ansible-ios-xe",
+    "lab-50-terraform-iac-y-api-rest-auth",
     "ccnp-41-multicast-pim-sm-rp",
     "ccnp-50-csr1000v-flexvpn-ikev2",
     "ccnp-51-eem-syslog-ipsla-tracking-automatizacion",
     "ccnp-52-isis-multiarea-wide-metrics-y-route-leaking",
+    "ccnp-53-cef-pbr-ptp-y-bgp-flowspec-rtbh",
     "fg-15-fortimanager-adoms-policy-push",
     "fg-22-security-fabric-root-downstream-integrador",
     "fg-23-vdoms-multi-tenancy-e-inter-vdom",
@@ -224,22 +241,27 @@ test("catálogo académico v1.1.0: conteos globales, checks RegExp y validador C
     assert.ok(trackSlugs.has(requiredSlug), `Falta lab v1.0.4 requerido: ${requiredSlug}`);
   }
 
-  // Validar todos los checks y patrones regex de los 193 labs
+  // Validar todos los checks y patrones regex (string | string[]) de los 206 labs
   for (const labPath of allLabFiles) {
     const lab = JSON.parse(fs.readFileSync(labPath, "utf8"));
     for (const chk of lab.checks || []) {
       assert.ok(chk.device && chk.command, `Check inválido en ${labPath}`);
       assert.ok(chk.points > 0, `Check sin puntos positivos en ${labPath}`);
-      if (chk.regex) {
+      const regexList = Array.isArray(chk.regex)
+        ? chk.regex
+        : typeof chk.regex === "string"
+        ? [chk.regex]
+        : [];
+      for (const pat of regexList) {
         assert.doesNotThrow(
-          () => new RegExp(chk.regex, "im"),
-          `RegExp inválido en ${labPath}: ${chk.regex}`
+          () => new RegExp(pat, "im"),
+          `RegExp inválido en ${labPath}: ${pat}`
         );
       }
     }
   }
 
-  // Verificar bancos de examen (370 preguntas: CCNA 90P, CCNP/FG/SEC/RHCSA 60P, Kali 40P)
+  // Verificar bancos de examen (390 preguntas: CCNA 90P, 5 Tracks x 60P)
   const ccnaExam = JSON.parse(
     fs.readFileSync(path.join(ROOT, "content/exams/ccna-practice.json"), "utf8")
   );
@@ -255,9 +277,15 @@ test("catálogo académico v1.1.0: conteos globales, checks RegExp y validador C
   assert.equal(trackExams["fortigate"]?.questions?.length, 60);
   assert.equal(trackExams["ccna-security"]?.questions?.length, 60);
   assert.equal(trackExams["linux-rhcsa"]?.questions?.length, 60);
-  assert.equal(trackExams["kali-linux"]?.questions?.length, 40);
-  assert.equal(trackQTotal, 280);
-  assert.equal(ccnaExam.questions.length + trackQTotal, 370);
+  assert.equal(trackExams["kali-linux"]?.questions?.length, 60);
+  assert.equal(trackQTotal, 300);
+  assert.equal(ccnaExam.questions.length + trackQTotal, 390);
+
+  // Verificar manuales (39)
+  const manualsCount = fs
+    .readdirSync(path.join(ROOT, "content/manuals"))
+    .filter((f) => f.endsWith(".md")).length;
+  assert.equal(manualsCount, 39);
 
   // Ejecutar validador oficial
   execFileSync("node", ["tools/validate-content.mjs"], {
@@ -441,7 +469,7 @@ test("security & content: validación de slugs, URLs, colores SVG, .env y lectur
   assert.equal(content.getLab("../package.json"), null);
   assert.equal(content.getManual("../../.env"), null);
   const metaLabs = content.getAllLabs(false);
-  assert.equal(metaLabs.length, 49);
+  assert.equal(metaLabs.length, 50);
   assert.equal(metaLabs[0].guide, "");
 });
 

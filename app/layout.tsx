@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { AppShell } from "@/components/AppShell";
-import { getAllTracks, getPlatformTotals } from "@/lib/content";
+import { getAllTracks, getCCNAExam, getPlatformTotals, getTrackExams } from "@/lib/content";
+import pkg from "@/package.json";
 
 const displayFont = localFont({
   src: "./fonts/PlusJakartaSans.woff2",
@@ -28,7 +29,21 @@ const monoFont = localFont({
 export const metadata: Metadata = {
   title: "NetworkStudio | NOC Workbench · CCNA, CCNP, FortiGate, Security, Linux & Kali",
   description:
-    "Plataforma integral auto-hospedada con 143 lecciones guiadas, 204 laboratorios GNS3 desplegables en 1 clic, 39 manuales técnicos ilustrados, 370 preguntas de examen, 8 calculadoras IP y Sandbox Studio.",
+    "Plataforma integral auto-hospedada con lecciones guiadas, laboratorios GNS3 desplegables en 1 clic, manuales técnicos ilustrados, simulador multi-certificación, 8 calculadoras IP y Sandbox Studio.",
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon.png", type: "image/png", sizes: "512x512" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: "/apple-icon.png",
+  },
+  openGraph: {
+    title: "NetworkStudio | NOC Workbench · CCNA, CCNP, FortiGate, Security, Linux & Kali",
+    description:
+      "Plataforma integral auto-hospedada para entrenamiento práctico en redes GNS3, ciberseguridad y sistemas Linux.",
+    images: ["/brand/networkstudio-identity.png"],
+  },
 };
 
 export const dynamic = "force-dynamic";
@@ -39,7 +54,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   const totals = getPlatformTotals();
-  const tracks = getAllTracks();
+  const tracks = getAllTracks(false);
   const trackCounts: Record<string, { lessons: number; labs: number }> = {};
   for (const t of tracks) {
     trackCounts[t.slug] = {
@@ -48,6 +63,14 @@ export default function RootLayout({
     };
   }
 
+  const ccnaQuestions = Array.isArray(getCCNAExam()?.questions) ? getCCNAExam().questions.length : 0;
+  const trackQuestions = Object.values(getTrackExams() || {}).reduce(
+    (acc: number, ex: any) => acc + (Array.isArray(ex?.questions) ? ex.questions.length : 0),
+    0
+  );
+  const totalExamQuestions = ccnaQuestions + trackQuestions;
+  const appVersion = pkg.version || "1.2.0";
+
   return (
     <html
       lang="es"
@@ -55,9 +78,11 @@ export default function RootLayout({
     >
       <body className="min-h-screen bg-ink-950 font-sans text-slate-100 antialiased selection:bg-signal selection:text-ink-950">
         <AppShell
+          appVersion={appVersion}
           totalLessons={totals.totalLessons}
           totalLabs={totals.totalLabs}
           totalManuals={totals.totalManuals}
+          totalExamQuestions={totalExamQuestions}
           ccnaLessons={totals.ccnaLessons}
           ccnaLabs={totals.ccnaLabs}
           trackCounts={trackCounts}

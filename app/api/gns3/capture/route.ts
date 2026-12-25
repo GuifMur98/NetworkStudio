@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getGNS3Client } from "@/lib/gns3-client";
 import { parsePcapBuffer } from "@/lib/pcap-parser";
+import { isValidGns3Id, parseJsonBody } from "@/lib/api-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -11,8 +12,8 @@ export async function GET(req: Request) {
     const linkId = searchParams.get("linkId");
     const mode = searchParams.get("mode") || "inspect";
 
-    if (!projectId || !linkId) {
-      return NextResponse.json({ error: "projectId y linkId requeridos" }, { status: 400 });
+    if (!isValidGns3Id(projectId) || !isValidGns3Id(linkId)) {
+      return NextResponse.json({ error: "projectId y linkId válidos requeridos" }, { status: 400 });
     }
 
     const client = getGNS3Client();
@@ -46,11 +47,12 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const { projectId, linkId, action = "start", captureFileName } = body;
+    const parsed = await parseJsonBody<Record<string, any>>(req);
+    if (!parsed.ok) return parsed.response;
+    const { projectId, linkId, action = "start", captureFileName } = parsed.data;
 
-    if (!projectId || !linkId) {
-      return NextResponse.json({ error: "projectId y linkId requeridos" }, { status: 400 });
+    if (!isValidGns3Id(projectId) || !isValidGns3Id(linkId)) {
+      return NextResponse.json({ error: "projectId y linkId válidos requeridos" }, { status: 400 });
     }
 
     const client = getGNS3Client();

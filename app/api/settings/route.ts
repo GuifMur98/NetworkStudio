@@ -6,7 +6,8 @@ import Database from "better-sqlite3";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { GNS3Client, resetGNS3ClientCache } from "@/lib/gns3-client";
-import { isSafeHttpUrl, isSameOriginUrl } from "@/lib/security";
+import { isSafeHttpUrl, isSameOriginUrl, stripEnvNewlines } from "@/lib/security";
+import { parseJsonBody } from "@/lib/api-validation";
 import {
   getPublicRuntimeConfig,
   getRuntimeConfig,
@@ -36,6 +37,7 @@ export async function GET(req: Request) {
           exportDb
             .prepare("DELETE FROM user_settings WHERE key IN ('gns3_pass', 'gemini_api_key')")
             .run();
+          exportDb.pragma("journal_mode = DELETE");
         } finally {
           exportDb.close();
         }
@@ -60,16 +62,16 @@ export async function GET(req: Request) {
       const cfg = getPublicRuntimeConfig();
       const lines = [
         "# Exportación de configuración NetworkStudio",
-        `GNS3_HOST=${cfg.gns3Host}`,
-        `GNS3_USER=${cfg.gns3User}`,
+        `GNS3_HOST=${stripEnvNewlines(cfg.gns3Host)}`,
+        `GNS3_USER=${stripEnvNewlines(cfg.gns3User)}`,
         "GNS3_PASS=********",
-        `OVA_DOWNLOAD_URL=${cfg.ovaDownloadUrl}`,
-        `NEXT_PUBLIC_GNS3_HOST=${cfg.gns3Host}`,
-        `AI_PROVIDER=${cfg.aiProvider}`,
-        `OLLAMA_BASE_URL=${cfg.ollamaBaseUrl}`,
-        `OLLAMA_MODEL=${cfg.ollamaModel}`,
-        `GEMINI_MODEL=${cfg.geminiModel}`,
-        `GITHUB_REPO=${cfg.githubRepo}`,
+        `OVA_DOWNLOAD_URL=${stripEnvNewlines(cfg.ovaDownloadUrl)}`,
+        `NEXT_PUBLIC_GNS3_HOST=${stripEnvNewlines(cfg.gns3Host)}`,
+        `AI_PROVIDER=${stripEnvNewlines(cfg.aiProvider)}`,
+        `OLLAMA_BASE_URL=${stripEnvNewlines(cfg.ollamaBaseUrl)}`,
+        `OLLAMA_MODEL=${stripEnvNewlines(cfg.ollamaModel)}`,
+        `GEMINI_MODEL=${stripEnvNewlines(cfg.geminiModel)}`,
+        `GITHUB_REPO=${stripEnvNewlines(cfg.githubRepo)}`,
         "",
       ].join("\n");
       return new Response(lines, {
@@ -89,7 +91,9 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
+    const parsed = await parseJsonBody<Record<string, any>>(req);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.data;
     const action = body.action || "save";
 
     if (action === "test_gns3") {

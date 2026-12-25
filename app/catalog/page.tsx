@@ -13,7 +13,7 @@ import {
   BookOpen,
   Box,
 } from "lucide-react";
-import { getAllModules, getAllLabs, getAllManuals, getAllTracks } from "@/lib/content";
+import { getAllModules, getAllLabs, getAllManuals, getAllTracks, getCCNAExam, getTrackExams } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +29,12 @@ export default function CatalogPage() {
   const manuals = getAllManuals();
   const trackMap = new Map(getAllTracks(false).map((t) => [t.slug, t]));
   const totalLessons = modules.reduce((acc, m) => acc + m.lessons.length, 0);
+  const ccnaQ = Array.isArray(getCCNAExam()?.questions) ? getCCNAExam().questions.length : 0;
+  const trackQ = Object.values(getTrackExams() || {}).reduce(
+    (acc: number, ex: any) => acc + (Array.isArray(ex?.questions) ? ex.questions.length : 0),
+    0
+  );
+  const totalExamQuestions = ccnaQ + trackQ;
 
   const countTrack = (slug: string) => {
     const t = trackMap.get(slug);
@@ -263,7 +269,7 @@ export default function CatalogPage() {
               Simulador CCNA 200-301
             </div>
             <div className="text-xs text-slate-400">
-              6 bancos (370 preguntas) con temporizador, flashcards, puntaje sobre 1000 y desglose por dominio.
+              6 bancos ({totalExamQuestions} preguntas) con temporizador, flashcards, puntaje sobre 1000 y desglose por dominio.
             </div>
           </Link>
 

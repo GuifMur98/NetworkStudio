@@ -1,0 +1,109 @@
+{
+  "slug": "lab-50-terraform-iac-y-api-rest-auth",
+  "order": 50,
+  "module": "m06-automatizacion",
+  "title": "Terraform IaC, Autenticación API REST (CRUD) y Verificación OS Cliente",
+  "level": "Intermedio",
+  "duration": 50,
+  "summary": "Verifica parámetros IP/DNS en Linux cliente (1.10), habilita acceso HTTP/REST autenticado en R1, ejecuta peticiones CRUD con cabeceras Basic/Bearer y define infraestructura declarativa en Terraform HCL.",
+  "examTopics": [
+    "1.10",
+    "6.5",
+    "6.6",
+    "6.7"
+  ],
+  "credentials": {
+    "enable": "class",
+    "line": "cisco",
+    "user": "netops",
+    "pass": "CiscoNetOps26!"
+  },
+  "devices": [
+    {
+      "name": "DEV-CTL",
+      "template": "noble-linux",
+      "x": -160,
+      "y": 0
+    },
+    {
+      "name": "R1",
+      "template": "vios-l3",
+      "x": 160,
+      "y": 0
+    }
+  ],
+  "links": [
+    {
+      "a": "DEV-CTL",
+      "aPort": 0,
+      "b": "R1",
+      "bPort": 0
+    }
+  ],
+  "addressing": [
+    {
+      "device": "DEV-CTL",
+      "interface": "eth0",
+      "ip": "10.75.0.10/24",
+      "gateway": "10.75.0.1"
+    },
+    {
+      "device": "R1",
+      "interface": "Gi0/0",
+      "ip": "10.75.0.1/24"
+    },
+    {
+      "device": "R1",
+      "interface": "Loopback0",
+      "ip": "10.75.255.1/32"
+    }
+  ],
+  "tasks": [
+    "Configurar eth0 en DEV-CTL (10.75.0.10/24, gateway 10.75.0.1) y verificar IP, ruta por defecto y resolución local en /etc/hosts.",
+    "Configurar R1 (Gi0/0 10.75.0.1/24, Loopback0 10.75.255.1/32), usuario netops privilege 15 y servidor HTTP/HTTPS autenticado local.",
+    "Ejecutar desde DEV-CTL pruebas REST API con curl validando autenticación Basic/Bearer y verbos CRUD (GET/POST/PUT/DELETE) en JSON.",
+    "Redactar en /root/iac-lab/main.tf un manifiesto declarativo Terraform HCL para aprovisionar la configuración de red hacia 10.75.0.1 y validar la sintaxis."
+  ],
+  "checks": [
+    {
+      "device": "R1",
+      "command": "show ip interface brief",
+      "contains": [
+        "10.75.0.1",
+        "10.75.255.1",
+        "up"
+      ],
+      "points": 35
+    },
+    {
+      "device": "R1",
+      "command": "show running-config | include ip http",
+      "contains": [
+        "ip http",
+        "authentication local"
+      ],
+      "points": 25
+    },
+    {
+      "device": "DEV-CTL",
+      "command": "ip route",
+      "contains": [
+        "10.75.0.0/24",
+        "default via 10.75.0.1"
+      ],
+      "points": 20
+    },
+    {
+      "device": "DEV-CTL",
+      "command": "cat /root/iac-lab/main.tf",
+      "contains": [
+        "terraform",
+        "resource",
+        "10.75.0.1"
+      ],
+      "points": 20
+    }
+  ],
+  "guide": "guide.md",
+  "solution": "solution.md"
+}

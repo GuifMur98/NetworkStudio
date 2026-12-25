@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getGNS3Client } from "@/lib/gns3-client";
 import { getGns3HostMeta } from "@/lib/settings";
 import { mapNodePortsWithLinks } from "@/lib/gns3-catalog";
+import { isValidGns3Id, parseJsonBody } from "@/lib/api-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -147,6 +148,10 @@ export async function GET(req: Request) {
     const projectId = searchParams.get("projectId");
     const downloadExport = searchParams.get("export") === "1";
 
+    if (projectId && !isValidGns3Id(projectId)) {
+      return NextResponse.json({ error: "projectId inválido" }, { status: 400 });
+    }
+
     const client = getGNS3Client();
     const status = await client.checkStatus();
     if (!status.online) {
@@ -243,8 +248,14 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: true, project: imported });
     }
 
-    const body = await req.json();
+    const parsed = await parseJsonBody<Record<string, any>>(req);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.data;
     const { action = "create", name, projectId } = body;
+
+    if (action !== "create" && !isValidGns3Id(projectId)) {
+      return NextResponse.json({ error: "projectId inválido o faltante" }, { status: 400 });
+    }
 
     if (action === "create") {
       const cleanName = String(name || "").trim() || `studio-${Date.now()}`;
@@ -314,11 +325,17 @@ export async function POST(req: Request) {
     }
 
     if (action === "restore_snapshot" && projectId && body.snapshotId) {
+      if (!isValidGns3Id(body.snapshotId)) {
+        return NextResponse.json({ error: "snapshotId inválido" }, { status: 400 });
+      }
       const restored = await client.restoreProjectSnapshot(projectId, String(body.snapshotId));
       return NextResponse.json({ success: true, snapshot: restored });
     }
 
     if (action === "delete_snapshot" && projectId && body.snapshotId) {
+      if (!isValidGns3Id(body.snapshotId)) {
+        return NextResponse.json({ error: "snapshotId inválido" }, { status: 400 });
+      }
       await client.deleteProjectSnapshot(projectId, String(body.snapshotId));
       return NextResponse.json({ success: true });
     }
@@ -335,8 +352,8 @@ export async function DELETE(req: Request) {
     const projectId = searchParams.get("projectId");
     const confirmCurriculum = searchParams.get("confirmCurriculum") === "1";
 
-    if (!projectId) {
-      return NextResponse.json({ error: "projectId requerido" }, { status: 400 });
+    if (!isValidGns3Id(projectId)) {
+      return NextResponse.json({ error: "projectId requerido o inválido" }, { status: 400 });
     }
 
     const client = getGNS3Client();

@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
-import { Check, Copy, Image as ImageIcon, Maximize2, Terminal, X } from "lucide-react";
+import { Check, Copy, Image as ImageIcon, Maximize2, Terminal } from "lucide-react";
+import { Modal } from "@/components/ui";
 import { notifyToast } from "@/lib/toast";
 import { slugifyHeading } from "@/lib/markdown-toc";
 
@@ -97,15 +98,6 @@ function CodeBlockFrame({
 function IllustrationFigure({ src, alt }: { src?: string; alt?: string }) {
   const [expanded, setExpanded] = useState(false);
 
-  useEffect(() => {
-    if (!expanded) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setExpanded(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [expanded]);
-
   if (!src) return null;
 
   return (
@@ -121,6 +113,7 @@ function IllustrationFigure({ src, alt }: { src?: string; alt?: string }) {
             onClick={() => setExpanded(true)}
             className="no-print inline-flex items-center gap-1 rounded-md border border-slate-700/80 bg-[#05080f] px-2.5 py-0.5 text-[10px] font-semibold text-slate-300 hover:border-signal hover:text-signal transition"
             title="Ampliar diagrama"
+            aria-label={`Ampliar diagrama: ${alt || "Ilustración técnica"}`}
           >
             <Maximize2 className="h-3 w-3" />
             <span>Ampliar</span>
@@ -143,40 +136,22 @@ function IllustrationFigure({ src, alt }: { src?: string; alt?: string }) {
         )}
       </figure>
 
-      {expanded && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={alt || "Ilustración técnica ampliada"}
-          onClick={() => setExpanded(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-sm p-4 sm:p-8"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="ns-modal-surface relative w-full max-w-6xl max-h-[92vh] overflow-auto rounded-2xl border border-slate-700 bg-[#050a14] p-4 shadow-2xl"
-          >
-            <div className="flex items-center justify-between gap-4 pb-3 mb-3 border-b border-slate-800">
-              <span className="text-xs font-mono text-signal uppercase tracking-wider font-semibold">
-                {alt || "Diagrama Técnico"}
-              </span>
-              <button
-                type="button"
-                onClick={() => setExpanded(false)}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-200 hover:border-signal hover:text-signal transition"
-              >
-                <X className="h-3.5 w-3.5" />
-                Cerrar
-              </button>
-            </div>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={src}
-              alt={alt || "Diagrama técnico"}
-              className="w-full h-auto rounded-xl bg-[#060b16]"
-            />
-          </div>
-        </div>
-      )}
+      <Modal
+        open={expanded}
+        onClose={() => setExpanded(false)}
+        title={alt || "Diagrama Técnico"}
+        icon={<ImageIcon className="h-4 w-4 text-signal" />}
+        size="full"
+        borderTone="default"
+        bodyClassName="p-4"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={src}
+          alt={alt || "Diagrama técnico"}
+          className="w-full h-auto rounded-xl bg-[#060b16]"
+        />
+      </Modal>
     </>
   );
 }

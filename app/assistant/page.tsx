@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useId } from "react";
 import {
   Bot,
   Send,
@@ -40,6 +40,7 @@ const FALLBACK_GEMINI_MODELS = [
 ];
 
 export default function AssistantPage() {
+  const formId = useId();
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
@@ -50,7 +51,7 @@ export default function AssistantPage() {
 - Explicar conceptos de **Switching**, **VLANs**, **STP**, **EtherChannel** y **HSRP**.
 - Resolver dudas de **Subnetting**, cálculo de saltos y máscaras wildcard.
 - Guiarte paso a paso en tus laboratorios de **GNS3** sin regalarte la respuesta de golpe.`,
-      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      time: "Ahora",
     },
   ]);
 
@@ -323,7 +324,7 @@ export default function AssistantPage() {
       : `Auto (${ollamaStatus === "online" ? "Ollama" : brainConfig.hasGeminiKey ? "Gemini" : "Offline"})`;
 
   return (
-    <div className="mx-auto w-full max-w-6xl lg:h-[calc(100vh-3.5rem)] flex flex-col overflow-x-hidden px-4 py-4 sm:px-6 lg:px-8 space-y-3">
+    <div className="mx-auto w-full max-w-6xl lg:h-[calc(100dvh-3.5rem)] flex flex-col overflow-x-hidden px-4 py-4 sm:px-6 lg:px-8 space-y-3">
       {/* Header */}
       <div className="noc-panel shrink-0 rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="min-w-0 space-y-1.5">
@@ -414,10 +415,11 @@ export default function AssistantPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             <div className="space-y-1.5 min-w-0">
-              <label className="font-mono text-[11px] text-slate-400">
+              <label htmlFor={`${formId}-provider`} className="font-mono text-[11px] text-slate-400">
                 Proveedor Activo
               </label>
               <select
+                id={`${formId}-provider`}
                 value={brainConfig.provider}
                 onChange={(e) =>
                   setBrainConfig((prev) => ({
@@ -435,11 +437,12 @@ export default function AssistantPage() {
             </div>
 
             <div className="space-y-1.5 min-w-0">
-              <label className="font-mono text-[11px] text-slate-400">
+              <label htmlFor={`${formId}-gemini-model`} className="font-mono text-[11px] text-slate-400">
                 Modelo Google Gemini {geminiStatus === "api" ? `(${geminiModels.length} disponibles)` : "(catálogo base)"}
               </label>
               <div className="flex gap-2 min-w-0">
                 <select
+                  id={`${formId}-gemini-model`}
                   value={brainConfig.geminiModel}
                   onChange={(e) =>
                     setBrainConfig((prev) => ({ ...prev, geminiModel: e.target.value }))
@@ -469,11 +472,12 @@ export default function AssistantPage() {
             </div>
 
             <div className="space-y-1.5 min-w-0">
-              <label className="font-mono text-[11px] text-slate-400">
+              <label htmlFor={`${formId}-ollama-url`} className="font-mono text-[11px] text-slate-400">
                 URL del Servidor Ollama
               </label>
               <div className="flex gap-2 min-w-0">
                 <input
+                  id={`${formId}-ollama-url`}
                   value={brainConfig.ollamaBaseUrl}
                   onChange={(e) =>
                     setBrainConfig((prev) => ({ ...prev, ollamaBaseUrl: e.target.value }))
@@ -499,11 +503,12 @@ export default function AssistantPage() {
             </div>
 
             <div className="space-y-1.5 min-w-0">
-              <label className="font-mono text-[11px] text-slate-400">
+              <label htmlFor={`${formId}-ollama-model`} className="font-mono text-[11px] text-slate-400">
                 Modelo Ollama Instalado
               </label>
               {ollamaSelectOptions.length > 0 ? (
                 <select
+                  id={`${formId}-ollama-model`}
                   value={brainConfig.ollamaModel}
                   onChange={(e) =>
                     setBrainConfig((prev) => ({ ...prev, ollamaModel: e.target.value }))
@@ -519,6 +524,7 @@ export default function AssistantPage() {
                 </select>
               ) : (
                 <input
+                  id={`${formId}-ollama-model`}
                   value={brainConfig.ollamaModel}
                   onChange={(e) =>
                     setBrainConfig((prev) => ({ ...prev, ollamaModel: e.target.value }))
@@ -530,11 +536,12 @@ export default function AssistantPage() {
             </div>
 
             <div className="md:col-span-2 space-y-1.5 min-w-0">
-              <label className="flex items-center gap-1.5 font-mono text-[11px] text-slate-400">
+              <label htmlFor={`${formId}-gemini-key`} className="flex items-center gap-1.5 font-mono text-[11px] text-slate-400">
                 <KeyRound className="h-3 w-3 text-signal" />
                 Google Gemini API Key (opcional — pega una key y haz clic fuera para descubrir modelos)
               </label>
               <input
+                id={`${formId}-gemini-key`}
                 type="password"
                 value={geminiApiKeyInput}
                 onChange={(e) => setGeminiApiKeyInput(e.target.value)}
@@ -657,6 +664,7 @@ export default function AssistantPage() {
           >
             <input
               type="text"
+              aria-label="Consulta para el Tutor Técnico IA"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Pregúntale al tutor sobre OSPF, VLANs, FortiGate, BGP, Linux..."

@@ -49,6 +49,10 @@ export async function sendTelnetCliLines(
       clearTimeout(timer);
       finish(false);
     });
+    socket.once("close", () => {
+      clearTimeout(timer);
+      finish(false);
+    });
     socket.on("data", (d) => {
       buffer += stripTelnetIac(d);
     });
@@ -161,6 +165,10 @@ export async function runDeviceCommandsTelnet(
     });
 
     socket.on("error", () => {
+      clearTimeout(overallTimer);
+      finish();
+    });
+    socket.once("close", () => {
       clearTimeout(overallTimer);
       finish();
     });

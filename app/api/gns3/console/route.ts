@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import net from "node:net";
 import { getGns3HostMeta } from "@/lib/settings";
+import { parseJsonBody } from "@/lib/api-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +44,9 @@ if (!g.__nsTelnetReaper) {
       }
     }
   }, 60 * 1000);
+  if (typeof g.__nsTelnetReaper.unref === "function") {
+    g.__nsTelnetReaper.unref();
+  }
 }
 
 function getGns3Hostname(): string {
@@ -357,8 +361,9 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const { port, action = "input", data = "" } = body;
+    const parsed = await parseJsonBody<Record<string, any>>(req);
+    if (!parsed.ok) return parsed.response;
+    const { port, action = "input", data = "" } = parsed.data;
 
     const portNum = Number(port);
     if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) {

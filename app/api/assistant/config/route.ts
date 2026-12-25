@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
 import { readAiConfig, discoverOllama, discoverGemini } from "@/lib/ai-config";
 import { isSafeHttpUrl } from "@/lib/security";
+import { parseJsonBody } from "@/lib/api-validation";
+import { normalizeHostUrl, saveRuntimeConfig } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -64,7 +65,9 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
+    const parsed = await parseJsonBody<Record<string, any>>(req);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.data;
 
     if (body.action === "discover") {
       const { geminiApiKey: savedKey, ...config } = readAiConfig();
@@ -83,35 +86,24 @@ export async function POST(req: Request) {
       });
     }
 
-    const { provider, ollamaBaseUrl, ollamaModel, geminiModel, geminiApiKey } = body;
+    const { provider, ollamaBaseUrl, ollamaModel, geminiModel, geminiApiKey, clearGeminiKey } = body;
 
-    const validProvider =
-      provider === "ollama" || provider === "gemini" || provider === "local" || provider === "auto"
-        ? provider
-        : "auto";
-
-    const db = getDb();
-    const upsert = db.prepare(`
-      INSERT INTO user_settings (key, value, updated_at)
-      VALUES (?, ?, CURRENT_TIMESTAMP)
-      ON CONFLICT(key) DO UPDATE SET
-        value = excluded.value,
-        updated_at = CURRENT_TIMESTAMP
-    `);
-
-    upsert.run("ai_provider", validProvider);
+    let normalizedOllamaUrl: string | undefined;
     if (typeof ollamaBaseUrl === "string") {
-      upsert.run("ollama_base_url", ollamaBaseUrl.trim().replace(/\/+$/, "") || "http://localhost:11434");
+      normalizedOllamaUrl = normalizeHostUrl(ollamaBaseUrl || "http://localhost:11434");
+      if (!isSafeHttpUrl(normalizedOllamaUrl)) {
+        return NextResponse.json({ error: "URL de Ollama inválida" }, { status: 400 });
+      }
     }
-    if (typeof ollamaModel === "string") {
-      upsert.run("ollama_model", ollamaModel.trim());
-    }
-    if (typeof geminiModel === "string") {
-      upsert.run("gemini_model", geminiModel.trim() || "gemini-2.5-flash");
-    }
-    if (typeof geminiApiKey === "string" && geminiApiKey.trim().length > 0) {
-      upsert.run("gemini_api_key", geminiApiKey.trim());
-    }
+
+    saveRuntimeConfig({
+      aiProvider: typeof provider === "string" ? provider : "auto",
+      ollamaBaseUrl: normalizedOllamaUrl,
+      ollamaModel: typeof ollamaModel === "string" ? ollamaModel : undefined,
+      geminiModel: typeof geminiModel === "string" ? geminiModel : undefined,
+      geminiApiKey: typeof geminiApiKey === "string" ? geminiApiKey : undefined,
+      clearGeminiKey: Boolean(clearGeminiKey),
+    });
 
     const { geminiApiKey: _omit, ...safeConfig } = readAiConfig();
     return NextResponse.json({ success: true, config: safeConfig });

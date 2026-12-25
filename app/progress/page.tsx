@@ -12,6 +12,7 @@ import {
 import { getAllLabs, getAllModules, getAllTracks } from "@/lib/content";
 import { getDb } from "@/lib/db";
 import { InfraHealthCard } from "@/components/InfraHealthCard";
+import { Badge, EmptyState } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -243,8 +244,11 @@ export default function ProgressPage() {
                   </div>
                   <div className="h-1.5 w-full rounded-full bg-slate-900 overflow-hidden">
                     <div
-                      className="h-full rounded-full"
-                      style={{ width: `${pct}%`, backgroundColor: t.color }}
+                      className="h-full w-full origin-left rounded-full transition-transform duration-200 ease-[var(--ease-out)]"
+                      style={{
+                        transform: `scaleX(${Math.max(0, Math.min(1, pct / 100))})`,
+                        backgroundColor: t.color,
+                      }}
                     />
                   </div>
                 </div>
@@ -267,9 +271,19 @@ export default function ProgressPage() {
         </div>
 
         {examRows.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-800 p-6 text-center text-xs text-slate-500">
-            Aún no has completado ningún simulacro de examen CCNA. ¡Realiza uno de 15 o 60 preguntas para medir tu nivel!
-          </div>
+          <EmptyState
+            icon={<Award className="h-5 w-5 text-signal" />}
+            title="Sin simulacros completados aún"
+            description="Realiza un simulacro de 15, 30, 60 o 90 preguntas para medir tu nivel por dominio."
+            action={
+              <Link
+                href="/exam/ccna"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-signal px-4 py-2 text-xs font-bold text-ink-950 hover:bg-signal-dim transition"
+              >
+                Iniciar Simulacro
+              </Link>
+            }
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs font-mono">
