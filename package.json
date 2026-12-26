@@ -1,6 +1,6 @@
 {
     "name":  "network-studio",
-    "version":  "1.2.1",
+    "version":  "1.2.2",
     "private":  true,
     "scripts":  {
                     "dev":  "next dev",
@@ -8,7 +8,7 @@
                     "start":  "next start",
                     "start:visible":  "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-networkstudio.ps1 -Mode start",
                     "dev:visible":  "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-networkstudio.ps1 -Mode dev",
-                    "test":  "node --test tests/core.test.mjs tests/security-api.test.mjs",
+                    "test":  "node --test tests/core.test.mjs tests/security-api.test.mjs tests/gns3-studio.test.mjs tests/calc-practice.test.mjs tests/exam-simulator.test.mjs",
                     "validate":  "node tools/validate-content.mjs",
                     "dist:win":  "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-exe.ps1",
                     "gns3:setup":  "python tools/gns3/setup_templates.py",

@@ -2,6 +2,26 @@
 
 Todos los cambios notables de **NetworkStudio** se documentan en este archivo siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/) y [Semantic Versioning](https://semver.org/).
 
+## [1.2.2] - 2026-12-26
+
+### Añadido
+- **Paridad GNS3 y Modo Borrador Offline en Sandbox Studio (`app/sandbox/page.tsx`, `lib/gns3-client.ts`, `lib/gns3-catalog.ts`, `app/api/gns3/*`):**
+  - Propagación de `compute_id` en nodos, normalización de plantillas integradas (`resolveGns3Template`), creación/edición completa de plantillas personalizadas, acción `clear_canvas` validada, soporte de `symbol`/`drawings` en despliegue y catálogo de respaldo Cloud/Hub + exportación/importación JSON en modo offline.
+  - Ampliación de `NodeConfigureModal.tsx` para IOU, Dynamips, Docker, VPCS y túneles UDP en Cloud (preservando puertos), pestaña `Inventario`, selector `inspector-node-console`, reconexión/desconexión en `ConsoleTerminalModal.tsx`, vistas Hex/ASCII y timestamps en nanosegundos en `PacketCapturePanel.tsx`/`lib/pcap-parser.ts`, migración aditiva `drawings_json` en SQLite (`lib/db.ts`) y soporte URI multi-protocolo en `lib/external-console.ts`.
+- **Utilidad compartida de portapapeles (`lib/clipboard.ts`, `desktop/main.js`, `desktop/preload.js`):**
+  - Nuevo canal IPC `ns:copy-text` y permiso `clipboard-sanitized-write`/`clipboard-read` limitado al origen local en Electron, junto con `copyToClipboard()` con respaldo `execCommand` en todos los botones de copiar de la plataforma.
+- **Ruta unificada de Exámenes (`/exam`, `app/exam/page.tsx`) y Suites de Prueba (`tests/gns3-studio.test.mjs`, `tests/calc-practice.test.mjs`, `tests/exam-simulator.test.mjs`):**
+  - Deep-linking con `?bank=` en `/exam` y `/exam/ccna`, enlaces directos desde `/tracks/[trackSlug]`, y ampliación de la suite de pruebas a **42 tests**.
+
+### Mejorado y Corregido
+- **Calculadoras IP, Prácticas y Simulador de Examen (`lib/subnet-utils.ts`, `NetworkCalculators.tsx`, `app/practice/subnetting/page.tsx`, `ExamSimulatorClient.tsx`, `QuizWidget.tsx`, `app/api/progress/route.ts`):**
+  - Alineación y detección de desbordamiento VLSM, preservación `/cidr` en sumarización, expansión de prefijos cortos en EUI-64, paridad `/31` y `/32`, Wildcard bidireccional, compresión IPv6 RFC 5952, alternadores de bits binarios y acciones Copiar/Restablecer.
+  - Esqueleto `aria-busy`, filtros de dificultad/enfoque y atajos (`1–4`, `Enter`/`N`) en `/practice/subnetting`, reporte visible de errores al guardar en `QuizWidget.tsx`, hidratación determinística SSR/CSR en el simulador de examen, modo `30P` en CCNA, *clamping* `90P` ↔ `60P`, temporizador proporcional estable en pausa/reanudación, filtros de revisión (`Todas | Incorrectas | Marcadas`) e historial ampliado a `20` intentos.
+- **Consistencia NOC UI/UX, Formularios, Monitor Integrado y Metadatos (`app/globals.css`, `components/ui/*`, `app/settings/page.tsx`, `app/layout.tsx`):**
+  - Definido `metadataBase` en `app/layout.tsx` (eliminando la advertencia de compilación de OpenGraph/Twitter).
+  - Unificación global de `<select>`, `<input>` y `<textarea>` con `color-scheme: dark`, `.noc-select` / `.noc-input` / `.noc-textarea` y primitivas `components/ui/*` (`FormField`, `Button`, `Badge`, `Modal`).
+  - Integración completa del monitor de procesos y consola en vivo directamente en `/settings#procesos` (eliminando la ventana separada redundante y redirigiendo `/monitor` hacia `/settings#procesos`).
+
 ## [1.2.1] - 2026-12-25
 
 ### Añadido
