@@ -34,7 +34,7 @@ export async function GET() {
     { title: "Sandbox Visual Libre en GNS3", href: "/sandbox", kind: "tool", badge: "GNS3" },
     {
       title: `Simuladores de Examen (${totalExamQuestions} Preguntas: CCNA, CCNP, FortiGate, Security, Linux, Kali)`,
-      href: "/exam/ccna",
+      href: "/exam",
       kind: "tool",
       badge: "Examen",
     },

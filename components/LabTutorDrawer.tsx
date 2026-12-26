@@ -286,7 +286,7 @@ export function LabTutorDrawer({
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Pregunta sobre este lab..."
-          className="flex-1 rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-signal focus:outline-none"
+          className="noc-input flex-1"
         />
         <button
           type="submit"

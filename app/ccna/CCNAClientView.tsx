@@ -13,7 +13,7 @@ import {
   Compass,
 } from "lucide-react";
 import type { Module, Lab } from "@/lib/content";
-import { EmptyState } from "@/components/ui";
+import { Badge, EmptyState, Panel } from "@/components/ui";
 
 interface Props {
   modules: Module[];
@@ -96,16 +96,16 @@ export function CCNAClientView({ modules, labs }: Props) {
   return (
     <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8 space-y-8">
       {/* Header Banner */}
-      <div className="noc-panel animate-reveal flex flex-col md:flex-row items-start md:items-center justify-between gap-6 rounded-2xl p-6 sm:p-8">
+      <Panel className="animate-reveal flex flex-col md:flex-row items-start md:items-center justify-between gap-6 p-6 sm:p-8">
         <div className="space-y-3 max-w-2xl">
-          <div className="inline-flex items-center gap-2 rounded-full border border-signal/30 bg-signal/10 px-3 py-1 font-mono text-[11px] font-semibold text-signal">
+          <Badge tone="signal" className="rounded-full px-3 py-1 text-[11px]">
             <Compass className="h-3.5 w-3.5" />
             CERTIFICACIÓN OFICIAL CISCO 200-301 v1.1
-          </div>
+          </Badge>
           <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
             Ruta Completa Cisco CCNA
           </h1>
-          <p className="text-sm text-slate-300 leading-relaxed">
+          <p className="text-sm text-slate-300 leading-relaxed tabular-nums">
             Temario completo con{" "}
             <strong className="text-white">{totalLessons} lecciones teóricas</strong> (incluyendo
             OSPFv2/v3, HSRP, EIGRP y eBGP) con audio y autoevaluación, más{" "}
@@ -116,33 +116,33 @@ export function CCNAClientView({ modules, labs }: Props) {
         <div className="flex flex-col sm:flex-row md:flex-col gap-2.5 shrink-0 w-full md:w-auto">
           <a
             href="#estudio"
-            className="flex items-center justify-center gap-2 rounded-xl bg-signal px-5 py-2.5 text-xs font-bold text-ink-950 transition hover:bg-signal-dim shadow-glow"
+            className="flex items-center justify-center gap-2 rounded-xl bg-signal px-5 py-2.5 text-xs font-bold text-ink-950 transition hover:bg-signal-dim shadow-glow sm:whitespace-nowrap"
           >
             <BookOpen className="h-4 w-4" />
             Ir a Lecciones ({totalLessons})
           </a>
           <a
             href="#labs"
-            className="flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-ink-850 px-5 py-2.5 text-xs font-semibold text-slate-200 transition hover:border-signal hover:text-signal"
+            className="flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-ink-850 px-5 py-2.5 text-xs font-semibold text-slate-200 transition hover:border-signal hover:text-signal sm:whitespace-nowrap"
           >
             <Terminal className="h-4 w-4" />
             Ir a Laboratorios GNS3 ({labs.length})
           </a>
         </div>
-      </div>
+      </Panel>
 
       {/* Filter & Search Toolbar */}
-      <div className="noc-panel rounded-xl p-4 space-y-3">
+      <Panel className="rounded-xl p-4 space-y-3">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               aria-label="Filtrar lecciones y laboratorios CCNA"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filtrar por tema, protocolo o lab (ej: OSPF, EIGRP, BGP, VLAN, ACL, NAT)..."
-              className="w-full rounded-lg border border-slate-800 bg-[#05080f] pl-9 pr-4 py-2 text-xs sm:text-sm text-white placeholder-slate-500 focus:border-signal focus:outline-none"
+              className="noc-input pl-9 pr-4 sm:text-sm"
             />
           </div>
 
@@ -204,7 +204,7 @@ export function CCNAClientView({ modules, labs }: Props) {
             </button>
           ))}
         </div>
-      </div>
+      </Panel>
 
       {/* SECCIÓN 1: ESTUDIO GUIADO */}
       <section id="estudio" className="space-y-6 scroll-mt-20">
@@ -230,28 +230,28 @@ export function CCNAClientView({ modules, labs }: Props) {
             />
           ) : (
             filteredModules.map((m) => (
-            <div
+            <Panel
               key={m.slug}
               id={m.slug}
-              className="noc-panel rounded-2xl p-6 space-y-4 scroll-mt-24"
+              className="p-6 space-y-4 scroll-mt-24"
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-4">
                 <div>
                   <div className="flex items-center gap-2">
                     <span
-                      className="rounded px-2 py-0.5 text-xs font-mono font-bold"
+                      className="rounded px-2 py-0.5 text-xs font-mono font-bold tabular-nums"
                       style={{ backgroundColor: `${m.accent}20`, color: m.accent }}
                     >
                       Módulo {m.order}
                     </span>
-                    <span className="text-xs font-mono text-slate-400">
+                    <span className="text-xs font-mono text-slate-400 tabular-nums">
                       Peso en Examen: {m.weight}
                     </span>
                   </div>
                   <h3 className="font-display text-lg font-bold text-white mt-1">{m.title}</h3>
                   <p className="text-xs text-slate-400">{m.description}</p>
                 </div>
-                <div className="text-xs font-mono text-slate-400 shrink-0">
+                <div className="text-xs font-mono text-slate-400 shrink-0 tabular-nums">
                   {m.lessons.length} temas disponibles
                 </div>
               </div>
@@ -270,11 +270,11 @@ export function CCNAClientView({ modules, labs }: Props) {
                       }`}
                     >
                       <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-[11px] font-mono">
-                          <span className={done ? "text-emerald-400 font-semibold" : "text-slate-500"}>
+                        <div className="flex items-center justify-between text-[11px] font-mono tabular-nums">
+                          <span className={done ? "text-emerald-400 font-semibold" : "text-slate-400"}>
                             Tema {lesson.order}
                           </span>
-                          <span className="flex items-center gap-1 text-slate-500">
+                          <span className="flex items-center gap-1 text-slate-400">
                             {done && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />}
                             <Clock className="h-3 w-3" />
                             {lesson.duration} min
@@ -286,7 +286,7 @@ export function CCNAClientView({ modules, labs }: Props) {
                       </div>
 
                       <div className="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-slate-800/70">
-                        <span className="text-[11px] font-mono text-slate-500">
+                        <span className="text-[11px] font-mono text-slate-400">
                           {done ? "Completado" : "Audio + Quiz"}
                         </span>
                         <span className="text-signal flex items-center gap-1 font-medium group-hover:translate-x-1 transition text-xs">
@@ -297,7 +297,7 @@ export function CCNAClientView({ modules, labs }: Props) {
                   );
                 })}
               </div>
-            </div>
+            </Panel>
             ))
           )}
         </div>
@@ -333,10 +333,8 @@ export function CCNAClientView({ modules, labs }: Props) {
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="rounded bg-signal/15 px-2 py-0.5 text-[10px] font-mono font-bold text-signal">
-                      Lab {lab.order}
-                    </span>
-                    <div className="flex items-center gap-2 text-[11px] font-mono text-slate-400">
+                    <Badge tone="signal">Lab {lab.order}</Badge>
+                    <div className="flex items-center gap-2 text-[11px] font-mono text-slate-400 tabular-nums">
                       {done && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />}
                       <span className="capitalize">{lab.level}</span>
                       <span>•</span>
@@ -364,7 +362,7 @@ export function CCNAClientView({ modules, labs }: Props) {
                 </div>
 
                 <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
-                  <span className="text-[11px] font-mono text-slate-500">
+                  <span className="text-[11px] font-mono text-slate-400 tabular-nums">
                     {done ? "Aprobado" : `${lab.checks.length} verificaciones`}
                   </span>
                   <span className="text-signal font-semibold flex items-center gap-1 group-hover:translate-x-1 transition">

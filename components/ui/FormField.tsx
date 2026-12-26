@@ -24,8 +24,8 @@ export function FieldLabel({
             source === "sqlite"
               ? "bg-signal/15 text-signal"
               : source === "env"
-              ? "bg-cyan-500/15 text-cyan-300"
-              : "bg-slate-800 text-slate-400"
+                ? "bg-cyan-500/15 text-cyan-300"
+                : "bg-slate-800 text-slate-400"
           }`}
         >
           {source}
@@ -40,6 +40,7 @@ export interface TextInputProps extends React.InputHTMLAttributes<HTMLInputEleme
   source?: string;
   error?: string;
   hint?: string;
+  controlSize?: "sm" | "md";
   wrapperClassName?: string;
 }
 
@@ -51,6 +52,7 @@ export const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
       error,
       hint,
       id,
+      controlSize = "md",
       className = "",
       wrapperClassName = "",
       ...props
@@ -78,11 +80,9 @@ export const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
           id={inputId}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy || undefined}
-          className={`w-full rounded-xl border bg-[#05080f] px-3 py-2 font-mono text-xs text-white placeholder-slate-500 transition-colors focus:outline-none focus:ring-1 ${
-            error
-              ? "border-rose-500/70 focus:border-rose-400 focus:ring-rose-400/40"
-              : "border-slate-700 focus:border-signal focus:ring-signal/30"
-          } disabled:opacity-50 ${className}`}
+          className={`noc-input font-mono tabular-nums ${controlSize === "sm" ? "noc-input-sm" : ""} ${
+            error ? "!border-rose-500/75 focus:!border-rose-400 focus:!shadow-[0_0_0_3px_rgba(244,63,94,0.16)]" : ""
+          } ${className}`}
           {...props}
         />
         {hint && !error && (
@@ -106,6 +106,7 @@ export interface SelectInputProps extends React.SelectHTMLAttributes<HTMLSelectE
   source?: string;
   error?: string;
   hint?: string;
+  controlSize?: "sm" | "md";
   wrapperClassName?: string;
 }
 
@@ -117,6 +118,7 @@ export const SelectInput = React.forwardRef<HTMLSelectElement, SelectInputProps>
       error,
       hint,
       id,
+      controlSize = "md",
       className = "",
       wrapperClassName = "",
       children,
@@ -145,11 +147,9 @@ export const SelectInput = React.forwardRef<HTMLSelectElement, SelectInputProps>
           id={selectId}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy || undefined}
-          className={`w-full rounded-xl border bg-[#05080f] px-3 py-2 font-mono text-xs text-white transition-colors focus:outline-none focus:ring-1 ${
-            error
-              ? "border-rose-500/70 focus:border-rose-400 focus:ring-rose-400/40"
-              : "border-slate-700 focus:border-signal focus:ring-signal/30"
-          } disabled:opacity-50 ${className}`}
+          className={`noc-select font-mono tabular-nums ${controlSize === "sm" ? "noc-select-sm" : ""} ${
+            error ? "!border-rose-500/75 focus:!border-rose-400 focus:!shadow-[0_0_0_3px_rgba(244,63,94,0.16)]" : ""
+          } ${className}`}
           {...props}
         >
           {children}
@@ -169,3 +169,55 @@ export const SelectInput = React.forwardRef<HTMLSelectElement, SelectInputProps>
   }
 );
 SelectInput.displayName = "SelectInput";
+
+export interface TextareaInputProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
+  label?: React.ReactNode;
+  source?: string;
+  error?: string;
+  hint?: string;
+  wrapperClassName?: string;
+}
+
+export const TextareaInput = React.forwardRef<HTMLTextAreaElement, TextareaInputProps>(
+  ({ label, source, error, hint, id, className = "", wrapperClassName = "", ...props }, ref) => {
+    const generatedId = useId();
+    const areaId = id || generatedId;
+    const errorId = `${areaId}-error`;
+    const hintId = `${areaId}-hint`;
+
+    const describedBy = [error ? errorId : null, hint ? hintId : null]
+      .filter(Boolean)
+      .join(" ");
+
+    return (
+      <div className={`space-y-1.5 ${wrapperClassName}`}>
+        {label && (
+          <FieldLabel htmlFor={areaId} source={source}>
+            {label}
+          </FieldLabel>
+        )}
+        <textarea
+          ref={ref}
+          id={areaId}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy || undefined}
+          className={`noc-textarea font-mono ${
+            error ? "!border-rose-500/75 focus:!border-rose-400 focus:!shadow-[0_0_0_3px_rgba(244,63,94,0.16)]" : ""
+          } ${className}`}
+          {...props}
+        />
+        {hint && !error && (
+          <p id={hintId} className="font-mono text-[10px] text-slate-400">
+            {hint}
+          </p>
+        )}
+        {error && (
+          <p id={errorId} role="alert" className="font-mono text-[10px] text-rose-300">
+            {error}
+          </p>
+        )}
+      </div>
+    );
+  }
+);
+TextareaInput.displayName = "TextareaInput";
