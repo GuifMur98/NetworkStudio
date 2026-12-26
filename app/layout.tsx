@@ -27,6 +27,7 @@ const monoFont = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
   title: "NetworkStudio | NOC Workbench · CCNA, CCNP, FortiGate, Security, Linux & Kali",
   description:
     "Plataforma integral auto-hospedada con lecciones guiadas, laboratorios GNS3 desplegables en 1 clic, manuales técnicos ilustrados, simulador multi-certificación, 8 calculadoras IP y Sandbox Studio.",
@@ -76,7 +77,7 @@ export default function RootLayout({
       lang="es"
       className={`dark ${displayFont.variable} ${sansFont.variable} ${monoFont.variable}`}
     >
-      <body className="min-h-screen bg-ink-950 font-sans text-slate-100 antialiased selection:bg-signal selection:text-ink-950">
+      <body className="min-h-[100dvh] bg-ink-950 font-sans text-slate-100 antialiased selection:bg-signal selection:text-ink-950">
         <AppShell
           appVersion={appVersion}
           totalLessons={totals.totalLessons}

@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { LabDevice, LabLink, LabAddressing } from "@/lib/content";
 import { launchExternalConsole } from "@/lib/external-console";
+import { copyToClipboard } from "@/lib/clipboard";
+import { notifyToast } from "@/lib/toast";
 import { classifyDeviceKind, NetworkNodeGlyph } from "@/components/NetworkNodeGlyph";
 
 export interface ActiveDeviceInfo {
@@ -616,9 +618,15 @@ export function TopologyViewer({
                 )}
 
                 <button
-                  onClick={() => {
-                    navigator.clipboard.writeText(`telnet ${gns3Host} ${menuLive.consolePort}`);
+                  type="button"
+                  onClick={async () => {
+                    const ok = await copyToClipboard(`telnet ${gns3Host} ${menuLive.consolePort}`);
+                    if (!ok) {
+                      notifyToast("No se pudo copiar el comando", "error", 2200);
+                      return;
+                    }
                     setCopiedTelnet(true);
+                    notifyToast("Comando telnet copiado", "info", 1800);
                     setTimeout(() => setCopiedTelnet(false), 1500);
                   }}
                   className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-slate-300 hover:bg-slate-800/70 transition"
@@ -721,7 +729,7 @@ export function TopologyViewer({
         <div
           onClick={(e) => e.stopPropagation()}
           style={{ left: linkMenu.x, top: linkMenu.y }}
-          className="absolute z-40 w-64 rounded-xl border border-slate-700 bg-[#0a101d]/95 shadow-2xl backdrop-blur-md overflow-hidden text-xs"
+          className="ns-popover-surface absolute z-40 w-64 rounded-xl border border-slate-700 bg-[#0a101d]/95 shadow-2xl backdrop-blur-md overflow-hidden text-xs"
         >
           <div className="flex items-center justify-between border-b border-slate-800 bg-[#060911] px-3.5 py-2.5">
             <div className="flex items-center gap-2 truncate">
