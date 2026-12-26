@@ -1,5 +1,6 @@
 import { Calculator } from "lucide-react";
 import { NetworkCalculators } from "@/components/Calculators/NetworkCalculators";
+import { Badge } from "@/components/ui";
 
 export const metadata = {
   title: "8 Calculadoras de Redes IP & Subneteo | NetworkStudio",
@@ -9,17 +10,17 @@ export const metadata = {
 
 export default function CalculatorsPage() {
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
-      <div className="space-y-2">
-        <div className="inline-flex items-center gap-2 rounded-full border border-signal/30 bg-signal/10 px-3 py-1 text-xs font-semibold text-signal">
+    <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8 space-y-6">
+      <div className="space-y-2 border-b border-ink-800 pb-5">
+        <Badge tone="signal">
           <Calculator className="h-3.5 w-3.5" />
           Herramientas de Ingeniería
-        </div>
-        <h1 className="text-3xl font-extrabold text-white tracking-tight">
+        </Badge>
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
           Suite de 8 Calculadoras de Red
         </h1>
-        <p className="text-sm text-slate-300 max-w-2xl">
-          Calculadoras de precisión técnica para IPv4, IPv6, VLSM, máscaras wildcard invertidas para OSPF/ACLs y supernetting.
+        <p className="text-sm text-slate-300 max-w-2xl leading-relaxed">
+          Calculadoras de precisión técnica para IPv4, IPv6, planificación VLSM, máscaras wildcard para OSPF/ACLs y sumarización de rutas.
         </p>
       </div>
 

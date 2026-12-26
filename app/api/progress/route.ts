@@ -30,8 +30,10 @@ export async function GET() {
     const labs = db.prepare("SELECT * FROM lab_progress").all() as any[];
     const labsCompleted = labs.filter((l) => l.completed === 1 || l.status === "completed").length;
 
-    // 3. Intentos de examen
-    const exams = db.prepare("SELECT * FROM exam_attempts ORDER BY created_at DESC LIMIT 5").all() as any[];
+    // 3. Intentos de examen (últimos 20 para permitir filtrado multi-certificación)
+    const exams = db
+      .prepare("SELECT * FROM exam_attempts ORDER BY created_at DESC, id DESC LIMIT 20")
+      .all() as any[];
 
     // 4. Estadísticas de subneteo
     const row = (db.prepare("SELECT * FROM subnet_stats WHERE id = 1").get() as any) || {
