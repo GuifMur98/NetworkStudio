@@ -4,7 +4,7 @@ import { hasLinkPortConflict } from "@/lib/gns3-catalog";
 import { sanitizeSvgColor } from "@/lib/security";
 import { getGns3HostMeta } from "@/lib/settings";
 import { getBackupCommandForTemplate, runDeviceCommandsTelnet } from "@/lib/gns3-telnet";
-import { isValidGns3Id, parseJsonBody } from "@/lib/api-validation";
+import { isFiniteNonNegInt, isValidGns3Id, parseJsonBody } from "@/lib/api-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -94,7 +94,8 @@ export async function POST(req: Request) {
         nodeName,
         templateId,
         Math.round(Number(x) || 0),
-        Math.round(Number(y) || 0)
+        Math.round(Number(y) || 0),
+        tpl?.compute_id || "local"
       );
       return NextResponse.json({ success: true, node: created });
     }
@@ -165,13 +166,23 @@ export async function POST(req: Request) {
 
     if (action === "batch_node_action") {
       const { nodeIds, nodeAction } = body;
+      const ALLOWED_BATCH_ACTIONS = new Set([
+        "start",
+        "stop",
+        "suspend",
+        "reload",
+        "delete",
+        "lock",
+        "unlock",
+      ]);
       if (
         !Array.isArray(nodeIds) ||
         nodeIds.length === 0 ||
         !nodeIds.every((id) => isValidGns3Id(id)) ||
-        !nodeAction
+        typeof nodeAction !== "string" ||
+        !ALLOWED_BATCH_ACTIONS.has(nodeAction)
       ) {
-        return NextResponse.json({ error: "nodeIds[] válidos y nodeAction requeridos" }, { status: 400 });
+        return NextResponse.json({ error: "nodeIds[] válidos y nodeAction válido requeridos" }, { status: 400 });
       }
       const results = await Promise.allSettled(
         nodeIds.map(async (id: string) => {
@@ -181,8 +192,7 @@ export async function POST(req: Request) {
           if (nodeAction === "reload") return client.reloadNode(projectId, id);
           if (nodeAction === "delete") return client.deleteNode(projectId, id);
           if (nodeAction === "lock") return client.updateNode(projectId, id, { locked: true });
-          if (nodeAction === "unlock") return client.updateNode(projectId, id, { locked: false });
-          throw new Error(`Acción inválida: ${nodeAction}`);
+          return client.updateNode(projectId, id, { locked: false });
         })
       );
       const failed = results.filter((r) => r.status === "rejected").length;
@@ -203,15 +213,26 @@ export async function POST(req: Request) {
       if (!isValidGns3Id(nodeAId) || !isValidGns3Id(nodeBId)) {
         return NextResponse.json({ error: "nodeAId y nodeBId válidos son requeridos" }, { status: 400 });
       }
+      if (
+        !isFiniteNonNegInt(adapterA, 1024) ||
+        !isFiniteNonNegInt(portA, 1024) ||
+        !isFiniteNonNegInt(adapterB, 1024) ||
+        !isFiniteNonNegInt(portB, 1024)
+      ) {
+        return NextResponse.json(
+          { error: "adapterA, portA, adapterB y portB deben ser enteros no negativos válidos." },
+          { status: 400 }
+        );
+      }
       const currentLinks = await client.getProjectLinks(projectId);
       const conflict = hasLinkPortConflict(
         currentLinks,
         nodeAId,
-        Number(adapterA),
-        Number(portA),
+        adapterA,
+        portA,
         nodeBId,
-        Number(adapterB),
-        Number(portB)
+        adapterB,
+        portB
       );
       if (conflict) {
         return NextResponse.json({ error: conflict }, { status: 409 });
@@ -220,11 +241,11 @@ export async function POST(req: Request) {
       const created = await client.createLink(
         projectId,
         nodeAId,
-        Number(adapterA),
-        Number(portA),
+        adapterA,
+        portA,
         nodeBId,
-        Number(adapterB),
-        Number(portB)
+        adapterB,
+        portB
       );
       return NextResponse.json({ success: true, link: created });
     }
@@ -285,6 +306,28 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "drawingId inválido o faltante" }, { status: 400 });
       }
       await client.deleteDrawing(projectId, drawingId);
+      return NextResponse.json({ success: true });
+    }
+
+    if (action === "clear_canvas") {
+      await client.stopProject(projectId).catch(() => {});
+      const [nodes, links, drawings] = await Promise.all([
+        client.getProjectNodes(projectId),
+        client.getProjectLinks(projectId),
+        client.getProjectDrawings(projectId),
+      ]);
+      const stage1 = await Promise.allSettled([
+        ...drawings.map((d) => client.deleteDrawing(projectId, d.drawing_id)),
+        ...links.map((lk) => client.deleteLink(projectId, lk.link_id)),
+      ]);
+      const stage2 = await Promise.allSettled(nodes.map((n) => client.deleteNode(projectId, n.node_id)));
+      const failed = [...stage1, ...stage2].filter((r) => r.status === "rejected").length;
+      if (failed > 0) {
+        return NextResponse.json(
+          { error: `No se pudieron eliminar ${failed} elementos del lienzo en GNS3.`, failed },
+          { status: 502 }
+        );
+      }
       return NextResponse.json({ success: true });
     }
 

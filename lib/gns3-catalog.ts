@@ -9,6 +9,7 @@ export interface CatalogTemplateItem {
   available: boolean;
   missingReason?: string;
   diskImage?: string;
+  hdaDiskInterface?: string;
   computeId?: string;
   adapters: number;
   ram?: number;
@@ -245,6 +246,7 @@ export function evaluateTemplatesCatalog(
       available,
       missingReason,
       diskImage: disk ? basename(disk) : undefined,
+      hdaDiskInterface: tpl.hda_disk_interface || undefined,
       computeId: tpl.compute_id || undefined,
       adapters: typeof tpl.adapters === "number" ? tpl.adapters : isBuiltin ? 8 : 1,
       ram: tpl.ram,
@@ -393,4 +395,72 @@ export function hasLinkPortConflict(
     }
   }
   return null;
+}
+
+export function resolveGns3Template(
+  devTemplate: string,
+  templates: GNS3Template[]
+): GNS3Template | undefined {
+  const tKey = (devTemplate || "").toLowerCase().replace(/\s+/g, " ").trim();
+  if (!tKey) return undefined;
+  const normalizedKey = tKey.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+  const normName = (name: string) => (name || "").toLowerCase().replace(/\s+/g, " ").trim();
+
+  const exact = templates.find((t) => normName(t.name) === tKey);
+  if (exact) return exact;
+
+  const normalizedExact = templates.find((t) => normName(t.name) === normalizedKey);
+  if (normalizedExact) return normalizedExact;
+
+  const builtinTypeAliases: Record<string, string> = {
+    ethernet_hub: "ethernet_hub",
+    "ethernet hub": "ethernet_hub",
+    hub: "ethernet_hub",
+    ethernet_switch: "ethernet_switch",
+    "ethernet switch": "ethernet_switch",
+    cloud: "cloud",
+    nat: "nat",
+    vpcs: "vpcs",
+    frame_relay_switch: "frame_relay_switch",
+    "frame relay switch": "frame_relay_switch",
+    atm_switch: "atm_switch",
+    "atm switch": "atm_switch",
+  };
+  const mappedBuiltinType = builtinTypeAliases[tKey] || builtinTypeAliases[normalizedKey];
+  if (mappedBuiltinType) {
+    const byBuiltinType = templates.find(
+      (t) => (t.template_type || "").toLowerCase() === mappedBuiltinType
+    );
+    if (byBuiltinType) return byBuiltinType;
+  }
+
+  const allowFuzzy = tKey.length >= 2 || normalizedKey.length >= 2;
+  const matched = templates.find((t) => {
+    const n = normName(t.name);
+    const disk = String(t.hda_disk_image || "").toLowerCase();
+    return (
+      (allowFuzzy && n.includes(tKey)) ||
+      (allowFuzzy && normalizedKey !== tKey && n.includes(normalizedKey)) ||
+      (tKey === "vwlc" && (n.includes("vwlc") || disk.includes("vwlc"))) ||
+      (tKey.includes("linux") && (n.includes("noble") || n.includes("ubuntu"))) ||
+      (tKey.includes("switch") && n.includes("l2")) ||
+      (tKey.includes("router") && n.includes("l3")) ||
+      (tKey === "fortimanager" && (n.includes("fortimanager") || disk.includes("fmg_"))) ||
+      (tKey === "fortianalyzer" && (n.includes("fortianalyzer") || disk.includes("faz_"))) ||
+      (tKey.includes("ftd") && disk.includes("ftd")) ||
+      (tKey.includes("fmc") && disk.includes("fmc")) ||
+      (tKey.includes("vbond") && disk.includes("vbond")) ||
+      (tKey.includes("vedge") && disk.includes("vedge")) ||
+      (tKey.includes("pfsense") && (n.includes("pfsense") || disk.includes("pfsense"))) ||
+      (tKey.includes("c8000") && (n.includes("c8000") || disk.includes("c8000"))) ||
+      (tKey.includes("csr1000") && (n.includes("csr1000") || disk.includes("csr1000"))) ||
+      (tKey.includes("nexus9300") && (n.includes("nexus9300") || disk.includes("nexus9300")))
+    );
+  });
+
+  if (matched) return matched;
+  if (tKey === "linux" || tKey === "noble-linux") {
+    return templates.find((t) => normName(t.name).includes("linux"));
+  }
+  return undefined;
 }
