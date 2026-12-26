@@ -9,8 +9,14 @@ export const metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default function ExamPage() {
+interface Props {
+  searchParams?: Promise<{ bank?: string | string[] }>;
+}
+
+export default async function ExamPage({ searchParams }: Props) {
+  const sp = searchParams ? await searchParams : undefined;
+  const rawBank = Array.isArray(sp?.bank) ? sp.bank[0] : sp?.bank;
   const exam = getCCNAExam();
   const trackExams = getTrackExams();
-  return <ExamSimulatorClient exam={exam} trackExams={trackExams} />;
+  return <ExamSimulatorClient exam={exam} trackExams={trackExams} initialBank={rawBank} />;
 }

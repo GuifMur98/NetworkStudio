@@ -262,7 +262,7 @@ export function AppShell({
         { href: "/sandbox", label: "Sandbox GNS3", icon: Box },
         { href: "/calculators", label: "8 Calculadoras IP", icon: Calculator },
         { href: "/practice/subnetting", label: "Práctica Subneteo", icon: Terminal },
-        { href: "/exam/ccna", label: "Simulador Examen", icon: Award },
+        { href: "/exam", label: "Simulador Examen", icon: Award },
       ],
     },
     {
@@ -447,7 +447,7 @@ export function AppShell({
 
                     {!isCompact && item.badge && (
                       <span
-                        className={`ml-1.5 whitespace-nowrap rounded-md px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                        className={`ml-1.5 whitespace-nowrap rounded-md px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums ${
                           active
                             ? "bg-signal/15 text-signal"
                             : "bg-slate-800/80 text-slate-400"
@@ -531,8 +531,10 @@ export function AppShell({
                       </a>
                     )}
                     <button
+                      type="button"
                       onClick={checkGns3}
-                      className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                      aria-label="Verificar conexión GNS3"
+                      className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
                       title="Verificar conexión GNS3"
                     >
                       <RefreshCw
@@ -549,12 +551,14 @@ export function AppShell({
               <Link
                 href="/progress"
                 title={`Progreso Global: ${stats.completed}/${stats.total} (${pct}%)`}
-                className="flex h-9 w-11 flex-col items-center justify-center rounded-xl border border-slate-800/90 bg-[#0b1220] hover:border-signal/40 transition"
+                className="flex h-9 w-11 flex-col items-center justify-center rounded-xl border border-slate-800/90 bg-[#0b1220] hover:border-signal/40 transition-colors"
               >
-                <span className="font-mono text-[10px] font-bold text-signal">{pct}%</span>
+                <span className="font-mono text-[10px] font-bold text-signal tabular-nums">{pct}%</span>
               </Link>
               <button
+                type="button"
                 onClick={checkGns3}
+                aria-label={`GNS3 ${gns3Status.online ? "Online" : "Offline"} (${cleanHost})`}
                 title={`GNS3 ${gns3Status.online ? "Online" : "Offline"} (${cleanHost})`}
                 className={`flex h-9 w-11 items-center justify-center rounded-xl border transition-colors ${
                   gns3Status.online
@@ -575,19 +579,8 @@ export function AppShell({
     );
   };
 
-  if (pathname.startsWith("/monitor")) {
-    return (
-      <div className="min-h-dvh bg-[#05080f] text-slate-100 noc-canvas">
-        <main id="main-content" tabIndex={-1} className="min-h-dvh w-full focus:outline-none">
-          {children}
-        </main>
-        <ToastContainer />
-      </div>
-    );
-  }
-
   return (
-    <div className="flex min-h-screen bg-ink-950 text-slate-100">
+    <div className="flex min-h-[100dvh] bg-ink-950 text-slate-100">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] rounded-xl bg-signal px-4 py-2 text-xs font-bold text-ink-950 shadow-glow"
@@ -659,7 +652,7 @@ export function AppShell({
               <span className="hidden sm:inline font-mono text-[11px] uppercase tracking-wider text-slate-400">
                 Workspace
               </span>
-              <ChevronRight className="hidden sm:inline h-3.5 w-3.5 text-slate-600" />
+              <ChevronRight className="hidden sm:inline h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
               <span className="truncate font-display text-sm font-semibold text-slate-100">
                 {getCurrentLabel()}
               </span>
@@ -669,8 +662,10 @@ export function AppShell({
           {/* Right Quick Actions */}
           <div className="flex items-center gap-2.5 shrink-0">
             <button
+              type="button"
               onClick={() => setSearchOpen(true)}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-800 bg-[#0b1220] px-2.5 py-1.5 text-xs text-slate-300 hover:border-signal/60 hover:text-signal transition"
+              aria-label="Abrir buscador rápido (Ctrl+K)"
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-800 bg-[#0b1220] px-2.5 py-1.5 text-xs text-slate-300 hover:border-signal/60 hover:text-signal transition-colors"
               title="Buscador rápido (Ctrl+K)"
             >
               <Search className="h-3.5 w-3.5 text-signal" />
@@ -737,7 +732,7 @@ export function AppShell({
             </div>
             <Link
               href="/setup"
-              className="rounded-lg bg-signal px-3 py-1 font-bold text-ink-950 hover:bg-signal-dim transition"
+              className="rounded-lg bg-signal px-3 py-1 font-bold text-ink-950 hover:bg-signal-dim transition-colors sm:whitespace-nowrap"
             >
               Abrir Asistente (/setup)
             </Link>
@@ -755,10 +750,10 @@ export function AppShell({
             <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="font-display font-semibold text-slate-200">NetworkStudio</span>
-                <span className="text-slate-600">/</span>
+                <span className="text-slate-500" aria-hidden="true">/</span>
                 <span>Laboratorio Personal Auto-Hospedado CCNA · FortiGate · Linux · CCNP</span>
               </div>
-              <div className="font-mono text-[11px] text-slate-400">
+              <div className="font-mono text-[11px] text-slate-400 tabular-nums">
                 v{appVersion} · {totalLessons} Temas · {totalLabs} Labs GNS3 · {totalManuals} Manuales
               </div>
             </div>

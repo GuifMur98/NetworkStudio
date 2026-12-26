@@ -7,6 +7,7 @@ import rehypeHighlight from "rehype-highlight";
 import { Check, Copy, Image as ImageIcon, Maximize2, Terminal } from "lucide-react";
 import { Modal } from "@/components/ui";
 import { notifyToast } from "@/lib/toast";
+import { copyToClipboard } from "@/lib/clipboard";
 import { slugifyHeading } from "@/lib/markdown-toc";
 
 function extractNodeText(children: React.ReactNode): string {
@@ -45,8 +46,12 @@ function CodeBlockFrame({
   const rawCode = extractNodeText(children).replace(/\n$/, "");
   const langLabel = formatLanguageLabel(className);
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(rawCode);
+  const handleCopy = async () => {
+    const ok = await copyToClipboard(rawCode);
+    if (!ok) {
+      notifyToast("No se pudo copiar al portapapeles", "error", 2200);
+      return;
+    }
     setCrossfading(true);
     setTimeout(() => {
       setCopied(true);

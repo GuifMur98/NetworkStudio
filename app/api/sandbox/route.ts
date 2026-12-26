@@ -6,12 +6,22 @@ import { parseJsonBody } from "@/lib/api-validation";
 
 export const dynamic = "force-dynamic";
 
+function safeParseArray(raw: unknown): any[] {
+  if (typeof raw !== "string" || !raw.trim()) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function GET() {
   try {
     const db = getDb();
     const rows = db
       .prepare(
-        "SELECT id, slug, title, devices_json, links_json, created_at, updated_at FROM custom_topologies ORDER BY updated_at DESC"
+        "SELECT id, slug, title, devices_json, links_json, drawings_json, created_at, updated_at FROM custom_topologies ORDER BY updated_at DESC"
       )
       .all() as any[];
 
@@ -19,8 +29,9 @@ export async function GET() {
       id: r.id,
       slug: r.slug,
       title: r.title,
-      devices: JSON.parse(r.devices_json || "[]"),
-      links: JSON.parse(r.links_json || "[]"),
+      devices: safeParseArray(r.devices_json),
+      links: safeParseArray(r.links_json),
+      drawings: safeParseArray(r.drawings_json),
       createdAt: r.created_at,
       updatedAt: r.updated_at,
     }));
@@ -49,7 +60,7 @@ export async function POST(req: Request) {
   try {
     const parsed = await parseJsonBody<Record<string, any>>(req);
     if (!parsed.ok) return parsed.response;
-    const { slug, title, devices, links } = parsed.data;
+    const { slug, title, devices, links, drawings } = parsed.data;
 
     if (typeof title !== "string" || !title.trim() || !Array.isArray(devices) || devices.length === 0) {
       return NextResponse.json(
@@ -58,23 +69,32 @@ export async function POST(req: Request) {
       );
     }
 
+    const rawSlugSource = typeof slug === "string" && slug.trim() ? slug : title;
     const cleanSlug =
-      (typeof slug === "string" ? slug : title)
+      rawSlugSource
         .toLowerCase()
         .replace(/[^a-z0-9-]+/g, "-")
-        .replace(/^-|-$/g, "")
+        .replace(/^-+|-+$/g, "")
         .slice(0, 48) || `topo-${Date.now()}`;
 
+    const safeDrawings = Array.isArray(drawings) ? drawings : [];
     const db = getDb();
     db.prepare(`
-      INSERT INTO custom_topologies (slug, title, devices_json, links_json, updated_at)
-      VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+      INSERT INTO custom_topologies (slug, title, devices_json, links_json, drawings_json, updated_at)
+      VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
       ON CONFLICT(slug) DO UPDATE SET
         title = excluded.title,
         devices_json = excluded.devices_json,
         links_json = excluded.links_json,
+        drawings_json = excluded.drawings_json,
         updated_at = CURRENT_TIMESTAMP
-    `).run(cleanSlug, title.trim(), JSON.stringify(devices), JSON.stringify(links || []));
+    `).run(
+      cleanSlug,
+      title.trim(),
+      JSON.stringify(devices),
+      JSON.stringify(links || []),
+      JSON.stringify(safeDrawings)
+    );
 
     return NextResponse.json({
       success: true,
@@ -83,6 +103,7 @@ export async function POST(req: Request) {
         title: title.trim(),
         devices,
         links: links || [],
+        drawings: safeDrawings,
       },
     });
   } catch (err: any) {

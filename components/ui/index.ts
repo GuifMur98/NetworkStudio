@@ -7,7 +7,9 @@ export {
   FieldLabel,
   TextInput,
   SelectInput,
+  TextareaInput,
   type FieldLabelProps,
   type TextInputProps,
   type SelectInputProps,
+  type TextareaInputProps,
 } from "./FormField";

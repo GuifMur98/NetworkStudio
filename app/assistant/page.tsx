@@ -427,7 +427,7 @@ export default function AssistantPage() {
                     provider: e.target.value as AiBrainConfig["provider"],
                   }))
                 }
-                className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 text-xs text-white focus:border-signal focus:outline-none"
+                className="noc-select"
               >
                 <option value="auto">Auto (Ollama Local → Gemini → Offline)</option>
                 <option value="ollama">Ollama Local (Privado / Sin costo)</option>
@@ -447,7 +447,7 @@ export default function AssistantPage() {
                   onChange={(e) =>
                     setBrainConfig((prev) => ({ ...prev, geminiModel: e.target.value }))
                   }
-                  className="flex-1 min-w-0 rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-xs text-white focus:border-signal focus:outline-none"
+                  className="noc-select flex-1 min-w-0 font-mono"
                 >
                   {geminiSelectOptions.map((m) => (
                     <option key={m} value={m}>
@@ -483,7 +483,7 @@ export default function AssistantPage() {
                     setBrainConfig((prev) => ({ ...prev, ollamaBaseUrl: e.target.value }))
                   }
                   placeholder="http://localhost:11434"
-                  className="flex-1 min-w-0 rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-xs text-white focus:border-signal focus:outline-none"
+                  className="noc-input flex-1 min-w-0 font-mono"
                 />
                 <button
                   type="button"
@@ -513,7 +513,7 @@ export default function AssistantPage() {
                   onChange={(e) =>
                     setBrainConfig((prev) => ({ ...prev, ollamaModel: e.target.value }))
                   }
-                  className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-xs text-white focus:border-signal focus:outline-none"
+                  className="noc-select font-mono"
                 >
                   <option value="">(Primer modelo disponible)</option>
                   {ollamaSelectOptions.map((m) => (
@@ -530,7 +530,7 @@ export default function AssistantPage() {
                     setBrainConfig((prev) => ({ ...prev, ollamaModel: e.target.value }))
                   }
                   placeholder="Ej: llama3.1:8b, qwen2.5:14b"
-                  className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-xs text-white focus:border-signal focus:outline-none"
+                  className="noc-input font-mono"
                 />
               )}
             </div>
@@ -553,7 +553,7 @@ export default function AssistantPage() {
                     ? "•••••••• (API Key configurada — escribe solo para cambiar)"
                     : "AIza..."
                 }
-                className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-xs text-white focus:border-signal focus:outline-none"
+                className="noc-input font-mono"
               />
             </div>
           </div>
@@ -668,7 +668,7 @@ export default function AssistantPage() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Pregúntale al tutor sobre OSPF, VLANs, FortiGate, BGP, Linux..."
-              className="flex-1 min-w-0 rounded-xl border border-ink-700 bg-ink-900 px-4 py-2.5 sm:py-3 text-xs sm:text-sm text-white placeholder-slate-500 focus:border-signal focus:outline-none"
+              className="noc-input flex-1 min-w-0 px-4 py-2.5 sm:py-3 sm:text-sm"
             />
             <button
               type="submit"

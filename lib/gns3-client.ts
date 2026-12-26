@@ -17,6 +17,7 @@ export interface GNS3Template {
   ram?: number;
   console_type?: string;
   hda_disk_image?: string;
+  hda_disk_interface?: string;
   image?: string;
   port_name_format?: string;
 }
@@ -66,6 +67,11 @@ export interface GNS3Project {
   name: string;
   status: "opened" | "closed";
   path: string;
+  auto_open?: boolean;
+  auto_close?: boolean;
+  auto_start?: boolean;
+  scene_width?: number;
+  scene_height?: number;
 }
 
 export class GNS3Client {
@@ -162,7 +168,8 @@ export class GNS3Client {
     name: string,
     templateId: string,
     x: number,
-    y: number
+    y: number,
+    computeId = "local"
   ): Promise<GNS3Node> {
     return this.request<GNS3Node>(
       `/projects/${encodeURIComponent(projectId)}/templates/${encodeURIComponent(templateId)}`,
@@ -172,7 +179,7 @@ export class GNS3Client {
           name,
           x,
           y,
-          compute_id: "local",
+          compute_id: computeId || "local",
         }),
       }
     );

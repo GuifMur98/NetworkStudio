@@ -20,13 +20,16 @@ import {
   CopyPlus,
   Cpu,
   Download,
+  Eraser,
   ExternalLink,
+  FileJson,
   FolderCog,
   FolderPlus,
   Grid,
   Hand,
   HardDrive,
   Layers,
+  ListTree,
   Lock,
   Minus,
   MonitorUp,
@@ -69,7 +72,9 @@ import { PacketCapturePanel, type CaptureTarget } from "@/components/PacketCaptu
 import { NodeConfigureModal } from "@/components/NodeConfigureModal";
 import { LinkFiltersModal } from "@/components/LinkFiltersModal";
 import { launchExternalConsole } from "@/lib/external-console";
-import { Button, Modal, TextInput } from "@/components/ui";
+import { copyToClipboard } from "@/lib/clipboard";
+import { notifyToast } from "@/lib/toast";
+import { Badge, Button, EmptyState, Modal, Panel, SelectInput, TextInput } from "@/components/ui";
 import type {
   CatalogTemplateItem,
   MappedNodePort,
@@ -84,14 +89,47 @@ interface Gns3ProjectMeta {
   isCurriculum?: boolean;
 }
 
+interface SavedTopologyDevice extends LabDevice {
+  symbol?: string;
+  locked?: boolean;
+  z?: number;
+  ram?: number;
+  adapters?: number;
+  consoleType?: string;
+  nodeType?: string;
+  properties?: Record<string, any>;
+}
+
 interface SavedTopology {
   id: number;
   slug: string;
   title: string;
-  devices: LabDevice[];
+  devices: SavedTopologyDevice[];
   links: LabLink[];
+  drawings?: StudioDrawing[];
   updatedAt?: string;
 }
+
+interface CanvasUndoSnapshot {
+  nodes: StudioNode[];
+  links: StudioLink[];
+  drawings: StudioDrawing[];
+}
+
+const SANDBOX_SYMBOL_OPTIONS = [
+  { value: "", label: "Por defecto del equipo" },
+  { value: ":/symbols/router.svg", label: "Router" },
+  { value: ":/symbols/wireless_router.svg", label: "Wireless Router / WLC" },
+  { value: ":/symbols/multilayer_switch.svg", label: "Switch L3 / Multilayer" },
+  { value: ":/symbols/ethernet_switch.svg", label: "Switch L2" },
+  { value: ":/symbols/ethernet_hub.svg", label: "Ethernet Hub" },
+  { value: ":/symbols/firewall.svg", label: "Firewall" },
+  { value: ":/symbols/server.svg", label: "Server / Linux" },
+  { value: ":/symbols/docker_guest.svg", label: "Docker Guest" },
+  { value: ":/symbols/vpcs_guest.svg", label: "VPCS / Host" },
+  { value: ":/symbols/cloud.svg", label: "Cloud" },
+  { value: ":/symbols/nat.svg", label: "NAT" },
+];
 
 const STARTER_PRESETS = [
   {
@@ -121,15 +159,32 @@ const STARTER_PRESETS = [
 ];
 
 const FALLBACK_OFFLINE_CATALOG: CatalogTemplateItem[] = [
-  { templateId: "offline-vios-l3", name: "vios-l3", templateType: "qemu", category: "router", builtin: false, available: true, adapters: 4, ram: 1024, consoleType: "telnet", defaultNameFormat: "{name}-{0}" },
-  { templateId: "offline-vios-l2", name: "vios-l2", templateType: "qemu", category: "switch", builtin: false, available: true, adapters: 8, ram: 1024, consoleType: "telnet", defaultNameFormat: "{name}-{0}" },
-  { templateId: "offline-fortigate", name: "fortigate", templateType: "qemu", category: "firewall", builtin: false, available: true, adapters: 4, ram: 2048, consoleType: "telnet", defaultNameFormat: "{name}-{0}" },
-  { templateId: "offline-asav", name: "asav", templateType: "qemu", category: "firewall", builtin: false, available: true, adapters: 4, ram: 2048, consoleType: "telnet", defaultNameFormat: "{name}-{0}" },
-  { templateId: "offline-linux", name: "noble-linux", templateType: "qemu", category: "guest", builtin: false, available: true, adapters: 1, ram: 1024, consoleType: "telnet", defaultNameFormat: "{name}-{0}" },
-  { templateId: "offline-vpcs", name: "VPCS", templateType: "vpcs", category: "guest", builtin: true, available: true, adapters: 1, consoleType: "telnet", defaultNameFormat: "PC{0}" },
-  { templateId: "offline-sw", name: "Ethernet switch", templateType: "ethernet_switch", category: "switch", builtin: true, available: true, adapters: 8, defaultNameFormat: "Switch{0}" },
-  { templateId: "offline-nat", name: "NAT", templateType: "nat", category: "guest", builtin: true, available: true, adapters: 1, defaultNameFormat: "NAT{0}" },
+  { templateId: "offline-vios-l3", name: "vios-l3", templateType: "qemu", category: "router", builtin: false, available: true, adapters: 4, ram: 1024, consoleType: "telnet", defaultNameFormat: "{name}-{0}", symbol: ":/symbols/router.svg" },
+  { templateId: "offline-vios-l2", name: "vios-l2", templateType: "qemu", category: "switch", builtin: false, available: true, adapters: 8, ram: 1024, consoleType: "telnet", defaultNameFormat: "{name}-{0}", symbol: ":/symbols/ethernet_switch.svg" },
+  { templateId: "offline-fortigate", name: "fortigate", templateType: "qemu", category: "firewall", builtin: false, available: true, adapters: 4, ram: 2048, consoleType: "telnet", defaultNameFormat: "{name}-{0}", symbol: ":/symbols/firewall.svg" },
+  { templateId: "offline-asav", name: "asav", templateType: "qemu", category: "firewall", builtin: false, available: true, adapters: 4, ram: 2048, consoleType: "telnet", defaultNameFormat: "{name}-{0}", symbol: ":/symbols/firewall.svg" },
+  { templateId: "offline-linux", name: "noble-linux", templateType: "qemu", category: "guest", builtin: false, available: true, adapters: 1, ram: 1024, consoleType: "telnet", defaultNameFormat: "{name}-{0}", symbol: ":/symbols/server.svg" },
+  { templateId: "offline-vpcs", name: "VPCS", templateType: "vpcs", category: "guest", builtin: true, available: true, adapters: 1, consoleType: "telnet", defaultNameFormat: "PC{0}", symbol: ":/symbols/vpcs_guest.svg" },
+  { templateId: "offline-sw", name: "Ethernet switch", templateType: "ethernet_switch", category: "switch", builtin: true, available: true, adapters: 8, defaultNameFormat: "Switch{0}", symbol: ":/symbols/ethernet_switch.svg" },
+  { templateId: "offline-hub", name: "Ethernet hub", templateType: "ethernet_hub", category: "switch", builtin: true, available: true, adapters: 8, defaultNameFormat: "Hub{0}", symbol: ":/symbols/ethernet_hub.svg" },
+  { templateId: "offline-cloud", name: "Cloud", templateType: "cloud", category: "guest", builtin: true, available: true, adapters: 2, defaultNameFormat: "Cloud{0}", symbol: ":/symbols/cloud.svg" },
+  { templateId: "offline-nat", name: "NAT", templateType: "nat", category: "guest", builtin: true, available: true, adapters: 1, defaultNameFormat: "NAT{0}", symbol: ":/symbols/nat.svg" },
 ];
+
+function buildOfflinePorts(nodeType: string, count: number): MappedNodePort[] {
+  const total = Math.max(1, Math.min(32, count || 1));
+  return Array.from({ length: total }, (_, i) => {
+    const label = nodeType === "qemu" ? `Gi0/${i}` : `e${i}`;
+    return {
+      logicalIndex: i,
+      adapterNumber: nodeType === "qemu" ? i : 0,
+      portNumber: nodeType === "qemu" ? 0 : i,
+      name: nodeType === "qemu" ? `GigabitEthernet0/${i}` : `Ethernet${i}`,
+      shortName: label,
+      linkType: "ethernet",
+    };
+  });
+}
 
 export default function SandboxPage() {
   // Server & Catalog state
@@ -158,7 +213,8 @@ export default function SandboxPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>([]);
   const [selectedLinkId, setSelectedLinkId] = useState<string | null>(null);
-  const [rightTab, setRightTab] = useState<"inspector" | "consoles" | "snapshots" | "saved">("inspector");
+  const [rightTab, setRightTab] = useState<"inspector" | "inventory" | "consoles" | "snapshots" | "saved">("inspector");
+  const [mobilePane, setMobilePane] = useState<"catalog" | "canvas" | "inspector">("canvas");
   const [computes, setComputes] = useState<
     { computeId: string; name: string; connected: boolean; cpuUsage: number | null; memoryUsage: number | null }[]
   >([]);
@@ -178,9 +234,30 @@ export default function SandboxPage() {
   // Undo/Redo & AI Topology Analyzer & IDE Docks
   const [showLeftDock, setShowLeftDock] = useState(true);
   const [showRightDock, setShowRightDock] = useState(true);
-  const [undoStack, setUndoStack] = useState<{ nodeId: string; x: number; y: number }[][]>([]);
-  const [redoStack, setRedoStack] = useState<{ nodeId: string; x: number; y: number }[][]>([]);
+  const [undoStack, setUndoStack] = useState<CanvasUndoSnapshot[]>([]);
+  const [redoStack, setRedoStack] = useState<CanvasUndoSnapshot[]>([]);
   const [showLayoutMenu, setShowLayoutMenu] = useState(false);
+
+  // Full Template Editor & Custom Template Creation
+  const [editingTemplate, setEditingTemplate] = useState<CatalogTemplateItem | null>(null);
+  const [tplEditName, setTplEditName] = useState("");
+  const [tplEditCategory, setTplEditCategory] = useState<"router" | "switch" | "firewall" | "guest">("router");
+  const [tplEditRam, setTplEditRam] = useState(1024);
+  const [tplEditAdapters, setTplEditAdapters] = useState(4);
+  const [tplEditConsole, setTplEditConsole] = useState("telnet");
+  const [tplEditSymbol, setTplEditSymbol] = useState("");
+  const [tplEditDiskIf, setTplEditDiskIf] = useState("virtio");
+
+  const [showCustomTplForm, setShowCustomTplForm] = useState(false);
+  const [customTplName, setCustomTplName] = useState("");
+  const [customTplEmulator, setCustomTplEmulator] = useState<"qemu" | "iou" | "dynamips" | "docker">("qemu");
+  const [customTplFilename, setCustomTplFilename] = useState("");
+  const [customTplCategory, setCustomTplCategory] = useState<"router" | "switch" | "firewall" | "guest">("router");
+  const [customTplRam, setCustomTplRam] = useState(1024);
+  const [customTplAdapters, setCustomTplAdapters] = useState(4);
+  const [customTplConsole, setCustomTplConsole] = useState("telnet");
+  const [customTplSymbol, setCustomTplSymbol] = useState(":/symbols/router.svg");
+  const [customTplComputeId, setCustomTplComputeId] = useState("local");
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [aiPrompt, setAiPrompt] = useState(
     "Audita mi topología actual: detecta posibles cuellos de botella, falta de redundancia o buenas prácticas de direccionamiento y seguridad."
@@ -370,6 +447,15 @@ export default function SandboxPage() {
     return pid;
   };
 
+  const pushUndoSnapshot = useCallback(
+    (snap?: CanvasUndoSnapshot) => {
+      const target = snap || { nodes, links, drawings };
+      setUndoStack((prev) => [...prev.slice(-19), target]);
+      setRedoStack([]);
+    },
+    [nodes, links, drawings]
+  );
+
   // Place node onto live GNS3 project (or offline draft)
   const handleAddTemplateAt = async (tpl: CatalogTemplateItem, x = 0, y = 0) => {
     if (!tpl.available) {
@@ -378,31 +464,39 @@ export default function SandboxPage() {
     }
 
     if (!gns3Online) {
-      // Offline draft mode
+      pushUndoSnapshot();
       const idx = nodes.length + 1;
-      const prefix = tpl.name.slice(0, 6).toUpperCase();
+      const prefix = tpl.name.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 8).toUpperCase() || "NODE";
       const draftId = `draft-${Date.now()}-${idx}`;
-      const ports: MappedNodePort[] = Array.from({ length: Math.max(1, tpl.adapters || 4) }, (_, i) => ({
-        logicalIndex: i,
-        adapterNumber: tpl.templateType === "qemu" ? i : 0,
-        portNumber: tpl.templateType === "qemu" ? 0 : i,
-        name: `e${i}`,
-        shortName: `e${i}`,
-      }));
+      const portCount = Math.max(1, tpl.adapters || 4);
+      const ports = buildOfflinePorts(tpl.templateType, portCount);
       setNodes((prev) => [
         ...prev,
         {
           nodeId: draftId,
           name: `${prefix}-${idx}`,
+          templateSlug: tpl.name,
           status: "stopped",
           nodeType: tpl.templateType,
           category: tpl.category,
+          symbol: tpl.symbol,
+          locked: false,
+          z: 1,
+          ram: tpl.ram,
+          adapters: portCount,
+          consoleType: tpl.consoleType || "telnet",
+          diskImage: tpl.diskImage,
+          properties: {
+            ...(tpl.ram ? { ram: tpl.ram } : {}),
+            adapters: portCount,
+          },
           x,
           y,
           ports,
         },
       ]);
       setSelectedNodeIds([draftId]);
+      showToast(`Nodo "${prefix}-${idx}" añadido al borrador local.`);
       return;
     }
 
@@ -470,31 +564,139 @@ export default function SandboxPage() {
 
   const handleMoveNodes = async (updates: { nodeId: string; x: number; y: number }[]) => {
     if (updates.length === 0) return;
-    const snap = nodes.map((n) => ({ nodeId: n.nodeId, x: n.x, y: n.y }));
-    setUndoStack((prev) => [...prev.slice(-19), snap]);
-    setRedoStack([]);
+    pushUndoSnapshot();
     await persistMoveUpdates(updates);
   };
 
+  const restoreCanvasSnapshot = useCallback(
+    async (snap: CanvasUndoSnapshot) => {
+      const prevDrawings = drawings;
+      setNodes(snap.nodes);
+      setLinks(snap.links);
+      setDrawings(snap.drawings);
+
+      if (gns3Online && activeProjectId) {
+        const moveUpdates = snap.nodes
+          .filter((n) => !n.nodeId.startsWith("draft-"))
+          .map((n) => ({ nodeId: n.nodeId, x: n.x, y: n.y }));
+        if (moveUpdates.length > 0) {
+          try {
+            await fetch("/api/gns3/studio", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                action: "move_nodes",
+                projectId: activeProjectId,
+                updates: moveUpdates,
+              }),
+            });
+          } catch {}
+        }
+
+        const prevMap = new Map(prevDrawings.map((d) => [d.drawingId, d]));
+        const snapMap = new Map(snap.drawings.map((d) => [d.drawingId, d]));
+        let drawingsMutated = false;
+
+        for (const oldD of prevDrawings) {
+          if (!snapMap.has(oldD.drawingId) && !oldD.drawingId.startsWith("dn-")) {
+            drawingsMutated = true;
+            await fetch("/api/gns3/studio", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                action: "delete_drawing",
+                projectId: activeProjectId,
+                drawingId: oldD.drawingId,
+              }),
+            }).catch(() => {});
+          }
+        }
+
+        for (const nextD of snap.drawings) {
+          const prevD = prevMap.get(nextD.drawingId);
+          if (!prevD) {
+            drawingsMutated = true;
+            await fetch("/api/gns3/studio", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                action: "add_drawing",
+                projectId: activeProjectId,
+                kind: nextD.kind || "note",
+                text: nextD.text || "",
+                x: nextD.x,
+                y: nextD.y,
+                z: nextD.z,
+                width: nextD.width,
+                height: nextD.height,
+                fill: nextD.fill,
+                stroke: nextD.stroke,
+              }),
+            }).catch(() => {});
+          } else if (
+            prevD.x !== nextD.x ||
+            prevD.y !== nextD.y ||
+            prevD.z !== nextD.z ||
+            prevD.locked !== nextD.locked ||
+            prevD.text !== nextD.text ||
+            prevD.kind !== nextD.kind ||
+            prevD.width !== nextD.width ||
+            prevD.height !== nextD.height ||
+            prevD.fill !== nextD.fill ||
+            prevD.stroke !== nextD.stroke
+          ) {
+            if (!nextD.drawingId.startsWith("dn-")) {
+              drawingsMutated = true;
+              await fetch("/api/gns3/studio", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  action: "update_drawing",
+                  projectId: activeProjectId,
+                  drawingId: nextD.drawingId,
+                  kind: nextD.kind || "note",
+                  text: nextD.text || "",
+                  x: nextD.x,
+                  y: nextD.y,
+                  z: nextD.z,
+                  locked: nextD.locked,
+                  width: nextD.width,
+                  height: nextD.height,
+                  fill: nextD.fill,
+                  stroke: nextD.stroke,
+                }),
+              }).catch(() => {});
+            }
+          }
+        }
+
+        if (drawingsMutated) {
+          await openProjectSnapshot(activeProjectId).catch(() => {});
+        }
+      }
+    },
+    [activeProjectId, drawings, gns3Online]
+  );
+
   const handleUndo = useCallback(async () => {
     if (undoStack.length === 0) return;
-    const currentSnap = nodes.map((n) => ({ nodeId: n.nodeId, x: n.x, y: n.y }));
+    const currentSnap: CanvasUndoSnapshot = { nodes, links, drawings };
     const prevSnap = undoStack[undoStack.length - 1];
     setUndoStack((s) => s.slice(0, -1));
     setRedoStack((s) => [...s.slice(-19), currentSnap]);
-    await persistMoveUpdates(prevSnap);
-    showToast("Movimiento deshecho (Undo).");
-  }, [nodes, undoStack, persistMoveUpdates]);
+    await restoreCanvasSnapshot(prevSnap);
+    showToast("Cambio deshecho (Undo).");
+  }, [nodes, links, drawings, undoStack, restoreCanvasSnapshot]);
 
   const handleRedo = useCallback(async () => {
     if (redoStack.length === 0) return;
-    const currentSnap = nodes.map((n) => ({ nodeId: n.nodeId, x: n.x, y: n.y }));
+    const currentSnap: CanvasUndoSnapshot = { nodes, links, drawings };
     const nextSnap = redoStack[redoStack.length - 1];
     setRedoStack((s) => s.slice(0, -1));
     setUndoStack((s) => [...s.slice(-19), currentSnap]);
-    await persistMoveUpdates(nextSnap);
-    showToast("Movimiento rehecho (Redo).");
-  }, [nodes, redoStack, persistMoveUpdates]);
+    await restoreCanvasSnapshot(nextSnap);
+    showToast("Cambio rehecho (Redo).");
+  }, [nodes, links, drawings, redoStack, restoreCanvasSnapshot]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -518,9 +720,7 @@ export default function SandboxPage() {
   const handleAutoLayout = async (mode: "grid" | "ring" | "star") => {
     if (nodes.length === 0) return;
     setShowLayoutMenu(false);
-    const snap = nodes.map((n) => ({ nodeId: n.nodeId, x: n.x, y: n.y }));
-    setUndoStack((prev) => [...prev.slice(-19), snap]);
-    setRedoStack([]);
+    pushUndoSnapshot();
 
     const updates: { nodeId: string; x: number; y: number }[] = [];
     if (mode === "grid") {
@@ -568,8 +768,14 @@ export default function SandboxPage() {
   };
 
   const handleToggleLockAll = async () => {
-    if (!activeProjectId || !gns3Online || nodes.length === 0) return;
+    if (nodes.length === 0) return;
     const allLocked = nodes.every((n) => n.locked);
+    if (!gns3Online || !activeProjectId) {
+      pushUndoSnapshot();
+      setNodes((prev) => prev.map((n) => ({ ...n, locked: !allLocked })));
+      showToast(allLocked ? "Nodos desbloqueados en el lienzo." : "Todos los nodos fijados (Lock).");
+      return;
+    }
     const nodeAction = allLocked ? "unlock" : "lock";
     setBusyAction(allLocked ? "Soltando todos los nodos..." : "Fijando todos los nodos...");
     try {
@@ -660,6 +866,11 @@ export default function SandboxPage() {
     bPort: MappedNodePort
   ) => {
     if (!gns3Online || !activeProjectId) {
+      if (aNode.nodeId === bNode.nodeId) {
+        setErrorMsg("No se puede conectar un dispositivo consigo mismo.");
+        return;
+      }
+      pushUndoSnapshot();
       const linkId = `draft-lk-${Date.now()}`;
       setLinks((prev) => [
         ...prev,
@@ -669,12 +880,40 @@ export default function SandboxPage() {
           aNodeId: aNode.nodeId,
           aPort: aPort.logicalIndex,
           aPortLabel: aPort.shortName,
+          aPortName: aPort.name,
           b: bNode.name,
           bNodeId: bNode.nodeId,
           bPort: bPort.logicalIndex,
           bPortLabel: bPort.shortName,
+          bPortName: bPort.name,
         },
       ]);
+      setNodes((prev) =>
+        prev.map((n) => {
+          if (n.nodeId === aNode.nodeId) {
+            return {
+              ...n,
+              ports: n.ports.map((pt) =>
+                pt.logicalIndex === aPort.logicalIndex
+                  ? { ...pt, linkId, peerNodeName: bNode.name, peerPortName: bPort.name }
+                  : pt
+              ),
+            };
+          }
+          if (n.nodeId === bNode.nodeId) {
+            return {
+              ...n,
+              ports: n.ports.map((pt) =>
+                pt.logicalIndex === bPort.logicalIndex
+                  ? { ...pt, linkId, peerNodeName: aNode.name, peerPortName: aPort.name }
+                  : pt
+              ),
+            };
+          }
+          return n;
+        })
+      );
+      showToast(`Enlace conectado en borrador: ${aNode.name}:${aPort.shortName} ↔ ${bNode.name}:${bPort.shortName}`);
       return;
     }
 
@@ -708,10 +947,64 @@ export default function SandboxPage() {
 
   const handleNodeAction = async (node: StudioNode, action: SingleNodeAction) => {
     if (!gns3Online || !activeProjectId) {
+      pushUndoSnapshot();
       if (action === "delete") {
-        setNodes((prev) => prev.filter((n) => n.nodeId !== node.nodeId));
+        setNodes((prev) =>
+          prev
+            .filter((n) => n.nodeId !== node.nodeId)
+            .map((n) => ({
+              ...n,
+              ports: n.ports.map((pt) =>
+                pt.peerNodeName === node.name
+                  ? { ...pt, linkId: undefined, peerNodeName: undefined, peerPortName: undefined, linkSuspended: undefined }
+                  : pt
+              ),
+            }))
+        );
         setLinks((prev) => prev.filter((l) => l.aNodeId !== node.nodeId && l.bNodeId !== node.nodeId));
         setSelectedNodeIds((prev) => prev.filter((id) => id !== node.nodeId));
+        showToast(`Nodo "${node.name}" eliminado del borrador.`);
+      } else if (action === "duplicate") {
+        const copyId = `draft-${Date.now()}-${nodes.length + 1}`;
+        const existingNames = new Set(nodes.map((n) => n.name.toLowerCase()));
+        const copyName = getUniqueCopyName(node.name, existingNames);
+        const cloned: StudioNode = {
+          ...node,
+          nodeId: copyId,
+          name: copyName,
+          status: "stopped",
+          x: node.x + 80,
+          y: node.y + 60,
+          ports: node.ports.map((pt) => ({
+            ...pt,
+            linkId: undefined,
+            peerNodeName: undefined,
+            peerPortName: undefined,
+            linkSuspended: undefined,
+          })),
+        };
+        setNodes((prev) => [...prev, cloned]);
+        setSelectedNodeIds([copyId]);
+        showToast(`Nodo "${node.name}" duplicado como "${copyName}" en borrador.`);
+      } else if (action === "lock" || action === "unlock") {
+        setNodes((prev) =>
+          prev.map((n) => (n.nodeId === node.nodeId ? { ...n, locked: action === "lock" } : n))
+        );
+      } else if (action === "raise" || action === "lower") {
+        setNodes((prev) =>
+          prev.map((n) =>
+            n.nodeId === node.nodeId
+              ? { ...n, z: action === "raise" ? (n.z ?? 1) + 1 : Math.max(-5, (n.z ?? 1) - 1) }
+              : n
+          )
+        );
+      } else if (action === "start" || action === "stop" || action === "suspend" || action === "reload") {
+        const nextStatus: StudioNode["status"] =
+          action === "stop" ? "stopped" : action === "suspend" ? "suspended" : "started";
+        setNodes((prev) =>
+          prev.map((n) => (n.nodeId === node.nodeId ? { ...n, status: nextStatus } : n))
+        );
+        showToast(`Estado local de "${node.name}": ${nextStatus}.`);
       }
       return;
     }
@@ -797,12 +1090,71 @@ export default function SandboxPage() {
     }
 
     if (!gns3Online || !activeProjectId) {
+      pushUndoSnapshot();
+      const idSet = new Set(nodeIds);
       if (action === "delete") {
-        const delSet = new Set(nodeIds);
-        setNodes((prev) => prev.filter((n) => !delSet.has(n.nodeId)));
-        setLinks((prev) => prev.filter((l) => !delSet.has(l.aNodeId) && !delSet.has(l.bNodeId)));
+        const deletedLinkIds = new Set(
+          links
+            .filter((l) => idSet.has(l.aNodeId) || idSet.has(l.bNodeId))
+            .map((l) => l.linkId)
+        );
+        setNodes((prev) =>
+          prev
+            .filter((n) => !idSet.has(n.nodeId))
+            .map((n) => ({
+              ...n,
+              ports: n.ports.map((pt) =>
+                pt.linkId && deletedLinkIds.has(pt.linkId)
+                  ? {
+                      ...pt,
+                      linkId: undefined,
+                      peerNodeName: undefined,
+                      peerPortName: undefined,
+                      linkSuspended: undefined,
+                    }
+                  : pt
+              ),
+            }))
+        );
+        setLinks((prev) => prev.filter((l) => !idSet.has(l.aNodeId) && !idSet.has(l.bNodeId)));
         setSelectedNodeIds([]);
+      } else if (action === "duplicate") {
+        const existingNames = new Set(nodes.map((n) => n.name.toLowerCase()));
+        const clones: StudioNode[] = nodes
+          .filter((n) => idSet.has(n.nodeId))
+          .map((n, idx) => {
+            const copyName = getUniqueCopyName(n.name, existingNames);
+            existingNames.add(copyName.toLowerCase());
+            return {
+              ...n,
+              nodeId: `draft-${Date.now()}-${idx}`,
+              name: copyName,
+              status: "stopped",
+              x: n.x + 80,
+              y: n.y + 60,
+              ports: n.ports.map((pt) => ({
+                ...pt,
+                linkId: undefined,
+                peerNodeName: undefined,
+                peerPortName: undefined,
+                linkSuspended: undefined,
+              })),
+            };
+          });
+        setNodes((prev) => [...prev, ...clones]);
+        setSelectedNodeIds(clones.map((c) => c.nodeId));
+      } else if (action === "lock" || action === "unlock") {
+        setNodes((prev) =>
+          prev.map((n) => (idSet.has(n.nodeId) ? { ...n, locked: action === "lock" } : n))
+        );
+      } else if (action === "start" || action === "stop" || action === "suspend" || action === "reload") {
+        const nextStatus: StudioNode["status"] =
+          action === "stop" ? "stopped" : action === "suspend" ? "suspended" : "started";
+        setNodes((prev) =>
+          prev.map((n) => (idSet.has(n.nodeId) ? { ...n, status: nextStatus } : n))
+        );
       }
+      showToast(`Acción "${action}" aplicada localmente a ${nodeIds.length} nodos.`);
       return;
     }
 
@@ -854,9 +1206,39 @@ export default function SandboxPage() {
       return;
     }
 
-    if (!activeProjectId) {
+    if (!gns3Online || !activeProjectId) {
       if (action === "delete") {
+        pushUndoSnapshot();
         setLinks((prev) => prev.filter((l) => l.linkId !== link.linkId));
+        setNodes((prev) =>
+          prev.map((n) => ({
+            ...n,
+            ports: n.ports.map((pt) =>
+              pt.linkId === link.linkId
+                ? { ...pt, linkId: undefined, peerNodeName: undefined, peerPortName: undefined, linkSuspended: undefined }
+                : pt
+            ),
+          }))
+        );
+        if (selectedLinkId === link.linkId) setSelectedLinkId(null);
+        showToast("Enlace eliminado del borrador.");
+      } else if (action === "suspend_toggle") {
+        pushUndoSnapshot();
+        const nextSuspend = !link.suspend;
+        setLinks((prev) =>
+          prev.map((l) => (l.linkId === link.linkId ? { ...l, suspend: nextSuspend } : l))
+        );
+        setNodes((prev) =>
+          prev.map((n) => ({
+            ...n,
+            ports: n.ports.map((pt) =>
+              pt.linkId === link.linkId ? { ...pt, linkSuspended: nextSuspend } : pt
+            ),
+          }))
+        );
+        showToast(nextSuspend ? "Enlace suspendido en borrador (Down)." : "Enlace reanudado en borrador (Up).");
+      } else {
+        setErrorMsg("La captura de paquetes Wireshark requiere conexión activa con GNS3.");
       }
       return;
     }
@@ -933,7 +1315,32 @@ export default function SandboxPage() {
     linkId: string,
     payload: { suspend?: boolean; filters?: StudioLinkFilters }
   ) => {
-    if (!activeProjectId || !gns3Online) return;
+    if (!activeProjectId || !gns3Online) {
+      pushUndoSnapshot();
+      setLinks((prev) =>
+        prev.map((l) =>
+          l.linkId === linkId
+            ? {
+                ...l,
+                ...(typeof payload.suspend === "boolean" ? { suspend: payload.suspend } : {}),
+                ...(payload.filters ? { filters: payload.filters } : {}),
+              }
+            : l
+        )
+      );
+      if (typeof payload.suspend === "boolean") {
+        setNodes((prev) =>
+          prev.map((n) => ({
+            ...n,
+            ports: n.ports.map((pt) =>
+              pt.linkId === linkId ? { ...pt, linkSuspended: payload.suspend } : pt
+            ),
+          }))
+        );
+      }
+      showToast("Filtros y estado del enlace guardados en borrador local.");
+      return;
+    }
     setBusyAction("Aplicando filtros de enlace...");
     setErrorMsg(null);
     try {
@@ -999,7 +1406,90 @@ export default function SandboxPage() {
       properties?: Record<string, any>;
     }
   ) => {
-    if (!activeProjectId || !gns3Online) return;
+    if (!activeProjectId || !gns3Online) {
+      pushUndoSnapshot();
+      const targetNode = nodes.find((n) => n.nodeId === nodeId);
+      const oldName = targetNode?.name;
+      const nextName = payload.name.trim() || oldName || "NODE";
+      const nextProps = { ...(targetNode?.properties || {}), ...(payload.properties || {}) };
+      const requestedAdapters =
+        typeof nextProps.adapters === "number"
+          ? nextProps.adapters
+          : typeof nextProps.ethernet_adapters === "number"
+          ? Math.max(1, nextProps.ethernet_adapters * 4 + (Number(nextProps.serial_adapters) || 0) * 4)
+          : undefined;
+
+      setNodes((prev) =>
+        prev.map((n) => {
+          if (n.nodeId !== nodeId) return n;
+          let updatedPorts = n.ports;
+          if (Array.isArray(nextProps.ports_mapping)) {
+            updatedPorts = nextProps.ports_mapping.map((pm: any, idx: number) => {
+              const existing = n.ports[idx];
+              return {
+                logicalIndex: idx,
+                adapterNumber: 0,
+                portNumber: typeof pm.port_number === "number" ? pm.port_number : idx,
+                name: pm.name || `Port${idx}`,
+                shortName: pm.name || `p${idx}`,
+                linkType: pm.type || "ethernet",
+                linkId: existing?.linkId,
+                linkSuspended: existing?.linkSuspended,
+                peerNodeName: existing?.peerNodeName,
+                peerPortName: existing?.peerPortName,
+              };
+            });
+          } else if (typeof requestedAdapters === "number" && requestedAdapters !== n.ports.length) {
+            const fresh = buildOfflinePorts(n.nodeType, requestedAdapters);
+            updatedPorts = fresh.map((pt, idx) => {
+              const existing = n.ports[idx];
+              return existing
+                ? {
+                    ...pt,
+                    linkId: existing.linkId,
+                    linkSuspended: existing.linkSuspended,
+                    peerNodeName: existing.peerNodeName,
+                    peerPortName: existing.peerPortName,
+                  }
+                : pt;
+            });
+          }
+          if (Array.isArray(payload.customAdapters)) {
+            updatedPorts = updatedPorts.map((pt) => {
+              const custom = payload.customAdapters?.find((ca) => ca.adapter_number === pt.adapterNumber);
+              return custom?.port_name ? { ...pt, name: custom.port_name } : pt;
+            });
+          }
+          return {
+            ...n,
+            name: nextName,
+            consoleType: payload.consoleType,
+            consoleAutoStart: payload.consoleAutoStart,
+            symbol: payload.symbol ?? n.symbol,
+            locked: typeof payload.locked === "boolean" ? payload.locked : n.locked,
+            z: typeof payload.z === "number" ? payload.z : n.z,
+            x: payload.x,
+            y: payload.y,
+            ram: typeof nextProps.ram === "number" ? nextProps.ram : n.ram,
+            adapters: updatedPorts.length,
+            customAdapters: payload.customAdapters ?? n.customAdapters,
+            properties: nextProps,
+            ports: updatedPorts,
+          };
+        })
+      );
+      if (oldName && oldName !== nextName) {
+        setLinks((prev) =>
+          prev.map((l) => ({
+            ...l,
+            a: l.aNodeId === nodeId ? nextName : l.a,
+            b: l.bNodeId === nodeId ? nextName : l.b,
+          }))
+        );
+      }
+      showToast(`Configuración de "${nextName}" guardada en borrador local.`);
+      return;
+    }
     setBusyAction(`Guardando configuración de ${payload.name}...`);
     setErrorMsg(null);
     try {
@@ -1024,16 +1514,70 @@ export default function SandboxPage() {
 
   const handleSaveNodeInspector = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedNode || !activeProjectId || !gns3Online) return;
+    if (!selectedNode) return;
+    const nextName = editNodeName.trim() || selectedNode.name;
+    const nextRam = editNodeRam && Number(editNodeRam) >= 64 ? Number(editNodeRam) : undefined;
+    const nextAdapters =
+      editNodeAdapters && Number(editNodeAdapters) >= 1
+        ? Math.min(32, Number(editNodeAdapters))
+        : undefined;
+
+    if (!activeProjectId || !gns3Online) {
+      pushUndoSnapshot();
+      const oldName = selectedNode.name;
+      setNodes((prev) =>
+        prev.map((n) => {
+          if (n.nodeId !== selectedNode.nodeId) return n;
+          let updatedPorts = n.ports;
+          if (n.status !== "started" && nextAdapters && nextAdapters !== n.ports.length) {
+            const fresh = buildOfflinePorts(n.nodeType, nextAdapters);
+            updatedPorts = fresh.map((pt, idx) =>
+              n.ports[idx]
+                ? {
+                    ...pt,
+                    linkId: n.ports[idx].linkId,
+                    linkSuspended: n.ports[idx].linkSuspended,
+                    peerNodeName: n.ports[idx].peerNodeName,
+                    peerPortName: n.ports[idx].peerPortName,
+                  }
+                : pt
+            );
+          }
+          return {
+            ...n,
+            name: nextName,
+            consoleType: n.status !== "started" ? editNodeConsole : n.consoleType,
+            ram: n.status !== "started" && nextRam ? nextRam : n.ram,
+            adapters: updatedPorts.length,
+            properties: {
+              ...(n.properties || {}),
+              ...(n.status !== "started" && nextRam ? { ram: nextRam } : {}),
+              ...(n.status !== "started" && nextAdapters ? { adapters: nextAdapters } : {}),
+            },
+            ports: updatedPorts,
+          };
+        })
+      );
+      if (oldName !== nextName) {
+        setLinks((prev) =>
+          prev.map((l) => ({
+            ...l,
+            a: l.aNodeId === selectedNode.nodeId ? nextName : l.a,
+            b: l.bNodeId === selectedNode.nodeId ? nextName : l.b,
+          }))
+        );
+      }
+      showToast(`Propiedades de "${nextName}" actualizadas en borrador.`);
+      return;
+    }
+
     setBusyAction(`Actualizando ${selectedNode.name}...`);
     setErrorMsg(null);
     try {
       const properties: Record<string, any> = {};
       if (selectedNode.status !== "started") {
-        if (editNodeRam && Number(editNodeRam) >= 64) properties.ram = Number(editNodeRam);
-        if (editNodeAdapters && Number(editNodeAdapters) >= 1) {
-          properties.adapters = Math.min(16, Number(editNodeAdapters));
-        }
+        if (nextRam) properties.ram = nextRam;
+        if (nextAdapters) properties.adapters = nextAdapters;
       }
       const res = await fetch("/api/gns3/studio", {
         method: "POST",
@@ -1042,7 +1586,7 @@ export default function SandboxPage() {
           action: "update_node",
           projectId: activeProjectId,
           nodeId: selectedNode.nodeId,
-          name: editNodeName.trim() || selectedNode.name,
+          name: nextName,
           consoleType: selectedNode.status !== "started" ? editNodeConsole : undefined,
           properties: Object.keys(properties).length > 0 ? properties : undefined,
         }),
@@ -1222,47 +1766,166 @@ export default function SandboxPage() {
     });
   };
 
-  const handleSaveSnapshotToSqlite = async () => {
+  const handleSaveSnapshotToSqlite = () => {
     if (nodes.length === 0) {
       setErrorMsg("Añade al menos un nodo antes de guardar un snapshot.");
       return;
     }
-    setBusyAction("Guardando en SQLite...");
-    try {
-      const devicesSpec: LabDevice[] = nodes.map((n) => ({
-        name: n.name,
-        template: n.nodeType === "qemu" && n.diskImage ? guessTemplateSlugFromNode(n, catalog) : n.nodeType === "ethernet_switch" ? "Ethernet switch" : n.nodeType === "vpcs" ? "vpcs" : n.name,
-        x: n.x,
-        y: n.y,
-      }));
-      const linksSpec: LabLink[] = links.map((l) => ({
-        a: l.a,
-        aPort: l.aPort,
-        b: l.b,
-        bPort: l.bPort,
-      }));
-      const res = await fetch("/api/sandbox", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          slug: activeProjectName,
-          title: activeProjectName || `Snapshot ${new Date().toLocaleTimeString()}`,
-          devices: devicesSpec,
-          links: linksSpec,
-        }),
-      });
-      const d = await res.json();
-      if (!res.ok || d.error) throw new Error(d.error);
-      await loadSavedTopologies();
-      showToast(`Snapshot "${d.topology.title}" guardado en SQLite.`);
-    } catch (e: any) {
-      setErrorMsg(e.message);
-    } finally {
-      setBusyAction(null);
-    }
+    const baseName =
+      activeProjectName && activeProjectName !== "Sin proyecto activo" && activeProjectName !== "Sin proyectos en GNS3"
+        ? activeProjectName
+        : "sandbox";
+    const stamp = new Date().toISOString().slice(11, 16).replace(":", "");
+    const suggestedTitle = `${baseName}-${stamp}`;
+
+    setPromptDialog({
+      title: "Guardar Snapshot en SQLite",
+      label: "Nombre único de la topología",
+      value: suggestedTitle,
+      confirmLabel: "Guardar en SQLite",
+      onConfirm: async (chosenTitle) => {
+        const cleanTitle = chosenTitle.trim() || suggestedTitle;
+        const cleanSlug =
+          cleanTitle
+            .toLowerCase()
+            .replace(/[^a-z0-9-]+/g, "-")
+            .replace(/^-|-$/g, "")
+            .slice(0, 48) || `topo-${Date.now()}`;
+        setBusyAction("Guardando en SQLite...");
+        setErrorMsg(null);
+        try {
+          const devicesSpec: SavedTopologyDevice[] = nodes.map((n) => ({
+            name: n.name,
+            template: guessTemplateSlugFromNode(n, catalog),
+            x: n.x,
+            y: n.y,
+            ...(n.symbol ? { symbol: n.symbol } : {}),
+            ...(typeof n.locked === "boolean" ? { locked: n.locked } : {}),
+            ...(typeof n.z === "number" ? { z: n.z } : {}),
+            ...(typeof n.ram === "number" ? { ram: n.ram } : {}),
+            ...(typeof n.adapters === "number" ? { adapters: n.adapters } : {}),
+            ...(n.consoleType ? { consoleType: n.consoleType } : {}),
+            nodeType: n.nodeType,
+          }));
+          const linksSpec: LabLink[] = links.map((l) => ({
+            a: l.a,
+            aPort: l.aPort,
+            b: l.b,
+            bPort: l.bPort,
+          }));
+          const res = await fetch("/api/sandbox", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              slug: cleanSlug,
+              title: cleanTitle,
+              devices: devicesSpec,
+              links: linksSpec,
+              drawings,
+            }),
+          });
+          const d = await res.json();
+          if (!res.ok || d.error) throw new Error(d.error);
+          await loadSavedTopologies();
+          showToast(`Snapshot "${d.topology.title}" guardado en SQLite.`);
+        } catch (e: any) {
+          setErrorMsg(e.message);
+        } finally {
+          setBusyAction(null);
+        }
+      },
+    });
   };
 
+  const hydrateDraftTopology = useCallback(
+    (title: string, devList: SavedTopologyDevice[], linkList: LabLink[], drawingList: StudioDrawing[] = []) => {
+      pushUndoSnapshot();
+      const baseTs = Date.now();
+      const hydratedNodes: StudioNode[] = devList.map((d, idx) => {
+        const tplMatch = catalog.find(
+          (c) =>
+            c.name.toLowerCase() === (d.template || "").toLowerCase() ||
+            c.templateType.toLowerCase() === (d.nodeType || d.template || "").toLowerCase()
+        );
+        const nodeType = d.nodeType || tplMatch?.templateType || "qemu";
+        const portCount = Math.max(
+          d.adapters || tplMatch?.adapters || 4,
+          ...linkList
+            .filter((lk) => lk.a === d.name || lk.b === d.name)
+            .map((lk) => (lk.a === d.name ? lk.aPort + 1 : lk.bPort + 1)),
+          1
+        );
+        return {
+          nodeId: `draft-${baseTs}-${idx}`,
+          name: d.name,
+          templateSlug: d.template || tplMatch?.name,
+          status: "stopped",
+          nodeType,
+          category: tplMatch?.category || "router",
+          symbol: d.symbol || tplMatch?.symbol,
+          locked: !!d.locked,
+          z: typeof d.z === "number" ? d.z : 1,
+          ram: d.ram ?? tplMatch?.ram,
+          adapters: portCount,
+          consoleType: d.consoleType || tplMatch?.consoleType || "telnet",
+          x: d.x || 0,
+          y: d.y || 0,
+          properties: d.properties || (d.ram ? { ram: d.ram, adapters: portCount } : { adapters: portCount }),
+          ports: buildOfflinePorts(nodeType, portCount),
+        };
+      });
+
+      const nodeByName = new Map(hydratedNodes.map((n) => [n.name, n]));
+      const hydratedLinks: StudioLink[] = linkList
+        .map((lk, idx) => {
+          const nA = nodeByName.get(lk.a);
+          const nB = nodeByName.get(lk.b);
+          if (!nA || !nB) return null;
+          const pA = nA.ports[lk.aPort] || nA.ports[0];
+          const pB = nB.ports[lk.bPort] || nB.ports[0];
+          const linkId = `draft-lk-${baseTs}-${idx}`;
+          if (pA) {
+            pA.linkId = linkId;
+            pA.peerNodeName = nB.name;
+            pA.peerPortName = pB?.name || `e${lk.bPort}`;
+          }
+          if (pB) {
+            pB.linkId = linkId;
+            pB.peerNodeName = nA.name;
+            pB.peerPortName = pA?.name || `e${lk.aPort}`;
+          }
+          return {
+            linkId,
+            a: nA.name,
+            aNodeId: nA.nodeId,
+            aPort: lk.aPort,
+            aPortLabel: pA?.shortName || `e${lk.aPort}`,
+            aPortName: pA?.name || `e${lk.aPort}`,
+            b: nB.name,
+            bNodeId: nB.nodeId,
+            bPort: lk.bPort,
+            bPortLabel: pB?.shortName || `e${lk.bPort}`,
+            bPortName: pB?.name || `e${lk.bPort}`,
+          } as StudioLink;
+        })
+        .filter((x): x is StudioLink => !!x);
+
+      setNodes(hydratedNodes);
+      setLinks(hydratedLinks);
+      setDrawings(Array.isArray(drawingList) ? drawingList : []);
+      setSelectedNodeIds([]);
+      setSelectedLinkId(null);
+      setActiveProjectName(title || "Borrador local");
+    },
+    [catalog, pushUndoSnapshot]
+  );
+
   const handleLoadSavedSnapshot = async (topo: SavedTopology) => {
+    if (!gns3Online) {
+      hydrateDraftTopology(topo.title, topo.devices, topo.links, topo.drawings || []);
+      showToast(`Topología "${topo.title}" cargada en borrador local.`);
+      return;
+    }
     setBusyAction(`Desplegando ${topo.title}...`);
     setErrorMsg(null);
     try {
@@ -1273,6 +1936,7 @@ export default function SandboxPage() {
           sandboxSlug: topo.slug,
           customDevices: topo.devices,
           customLinks: topo.links,
+          customDrawings: topo.drawings || [],
           action: "start",
         }),
       });
@@ -1285,6 +1949,111 @@ export default function SandboxPage() {
     } finally {
       setBusyAction(null);
     }
+  };
+
+  const handleExportDraftJson = () => {
+    if (nodes.length === 0 && drawings.length === 0) {
+      setErrorMsg("No hay nodos ni dibujos para exportar.");
+      return;
+    }
+    const payload = {
+      title: activeProjectName || "networkstudio-draft",
+      exportedAt: new Date().toISOString(),
+      devices: nodes.map((n) => ({
+        name: n.name,
+        template: guessTemplateSlugFromNode(n, catalog),
+        nodeType: n.nodeType,
+        symbol: n.symbol,
+        locked: n.locked,
+        z: n.z,
+        ram: n.ram,
+        adapters: n.adapters,
+        consoleType: n.consoleType,
+        x: n.x,
+        y: n.y,
+        properties: n.properties,
+      })),
+      links: links.map((l) => ({
+        a: l.a,
+        aPort: l.aPort,
+        b: l.b,
+        bPort: l.bPort,
+      })),
+      drawings,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${(activeProjectName || "sandbox-draft").replace(/[^a-zA-Z0-9_-]/g, "_")}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Borrador JSON exportado.");
+  };
+
+  const handleImportDraftJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const txt = await file.text();
+      const parsed = JSON.parse(txt);
+      if (!Array.isArray(parsed?.devices)) {
+        throw new Error("Formato JSON inválido: se esperaba un arreglo 'devices'.");
+      }
+      hydrateDraftTopology(
+        String(parsed.title || file.name.replace(/\.json$/i, "")),
+        parsed.devices,
+        Array.isArray(parsed.links) ? parsed.links : [],
+        Array.isArray(parsed.drawings) ? parsed.drawings : []
+      );
+      showToast(`Borrador "${parsed.title || file.name}" importado en el lienzo.`);
+    } catch (err: any) {
+      setErrorMsg(err.message || "No se pudo importar el archivo JSON.");
+    }
+  };
+
+  const handleResetCanvas = () => {
+    if (nodes.length === 0 && links.length === 0 && drawings.length === 0) return;
+    setConfirmDialog({
+      title: "Limpiar / Resetear lienzo",
+      message: gns3Online && activeProjectId
+        ? `¿Eliminar todos los nodos (${nodes.length}), enlaces (${links.length}) y dibujos (${drawings.length}) del proyecto "${activeProjectName}"?`
+        : "¿Limpiar todos los nodos, enlaces y dibujos del lienzo local?",
+      confirmLabel: "Sí, limpiar lienzo",
+      tone: "danger",
+      onConfirm: async () => {
+        if (!gns3Online || !activeProjectId) {
+          pushUndoSnapshot();
+          setNodes([]);
+          setLinks([]);
+          setDrawings([]);
+          setSelectedNodeIds([]);
+          setSelectedLinkId(null);
+          showToast("Lienzo local limpiado.");
+          return;
+        }
+        setBusyAction("Limpiando lienzo en GNS3...");
+        setErrorMsg(null);
+        try {
+          const res = await fetch("/api/gns3/studio", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "clear_canvas", projectId: activeProjectId }),
+          });
+          const d = await res.json();
+          if (!res.ok || d.error) throw new Error(d.error);
+          setSelectedNodeIds([]);
+          setSelectedLinkId(null);
+          await openProjectSnapshot(activeProjectId);
+          showToast("Lienzo GNS3 reiniciado.");
+        } catch (err: any) {
+          setErrorMsg(err.message);
+        } finally {
+          setBusyAction(null);
+        }
+      },
+    });
   };
 
   const handleRegisterImageTemplate = async (img: UnregisteredImageItem, andAddToCanvas = false) => {
@@ -1384,32 +2153,135 @@ export default function SandboxPage() {
     }
   };
 
-  const handleRenameTemplate = (tpl: CatalogTemplateItem) => {
-    setPromptDialog({
-      title: `Renombrar plantilla "${tpl.name}"`,
-      label: `Nuevo nombre (${tpl.diskImage || tpl.templateType})`,
-      value: tpl.name,
-      confirmLabel: "Guardar nombre",
-      onConfirm: async (nextName) => {
-        if (!nextName.trim() || nextName.trim() === tpl.name) return;
-        setBusyAction("Renombrando plantilla...");
-        try {
-          const res = await fetch("/api/gns3/catalog", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "update_template", templateId: tpl.templateId, name: nextName.trim() }),
-          });
-          const d = await res.json();
-          if (!res.ok || d.error) throw new Error(d.error);
-          await loadCatalogAndProjects(activeProjectId || undefined);
-          showToast(`Plantilla renombrada a "${nextName.trim()}".`);
-        } catch (e: any) {
-          setErrorMsg(e.message);
-        } finally {
-          setBusyAction(null);
-        }
-      },
-    });
+  const openTemplateEditor = (tpl: CatalogTemplateItem) => {
+    setEditingTemplate(tpl);
+    setTplEditName(tpl.name);
+    setTplEditCategory(tpl.category);
+    setTplEditRam(tpl.ram ?? 1024);
+    setTplEditAdapters(tpl.adapters || 1);
+    setTplEditConsole(tpl.consoleType || "telnet");
+    setTplEditSymbol(tpl.symbol || "");
+    setTplEditDiskIf(tpl.hdaDiskInterface || "virtio");
+  };
+
+  const handleSaveTemplateEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTemplate) return;
+    if (!gns3Online) {
+      setCatalog((prev) =>
+        prev.map((c) =>
+          c.templateId === editingTemplate.templateId
+            ? {
+                ...c,
+                name: tplEditName.trim() || c.name,
+                category: tplEditCategory,
+                ram: tplEditRam,
+                adapters: tplEditAdapters,
+                consoleType: tplEditConsole,
+                symbol: tplEditSymbol || c.symbol,
+                hdaDiskInterface: tplEditDiskIf,
+              }
+            : c
+        )
+      );
+      setEditingTemplate(null);
+      showToast(`Plantilla "${tplEditName.trim() || editingTemplate.name}" actualizada en modo local.`);
+      return;
+    }
+    setBusyAction("Actualizando plantilla...");
+    setErrorMsg(null);
+    try {
+      const res = await fetch("/api/gns3/catalog", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "update_template",
+          templateId: editingTemplate.templateId,
+          name: tplEditName.trim() || editingTemplate.name,
+          category: tplEditCategory,
+          ram: Number(tplEditRam) || 1024,
+          adapters: Math.max(1, Math.min(32, Number(tplEditAdapters) || 1)),
+          console_type: tplEditConsole,
+          ...(tplEditSymbol ? { symbol: tplEditSymbol } : {}),
+          ...(editingTemplate.templateType === "qemu" ? { hda_disk_interface: tplEditDiskIf } : {}),
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok || d.error) throw new Error(d.error);
+      setEditingTemplate(null);
+      await loadCatalogAndProjects(activeProjectId || undefined);
+      showToast(`Plantilla "${tplEditName.trim() || editingTemplate.name}" actualizada.`);
+    } catch (e: any) {
+      setErrorMsg(e.message);
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleCreateCustomTemplate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = customTplName.trim();
+    const filename = customTplFilename.trim();
+    if (!name) return;
+
+    if (!gns3Online) {
+      const newTpl: CatalogTemplateItem = {
+        templateId: `offline-custom-${Date.now()}`,
+        name,
+        templateType: customTplEmulator,
+        category: customTplCategory,
+        builtin: false,
+        available: true,
+        diskImage: filename || undefined,
+        computeId: customTplComputeId || "local",
+        adapters: Math.max(1, Math.min(32, Number(customTplAdapters) || 1)),
+        ram: Number(customTplRam) || 1024,
+        consoleType: customTplConsole,
+        defaultNameFormat: "{name}-{0}",
+        symbol: customTplSymbol || ":/symbols/router.svg",
+      };
+      setCatalog((prev) => [newTpl, ...prev]);
+      setShowCustomTplForm(false);
+      setCustomTplName("");
+      showToast(`Plantilla personalizada "${name}" añadida al catálogo offline.`);
+      return;
+    }
+
+    if (!filename) {
+      setErrorMsg("Selecciona o escribe el nombre de imagen existente en GNS3.");
+      return;
+    }
+
+    setBusyAction(`Creando plantilla "${name}"...`);
+    setErrorMsg(null);
+    try {
+      const res = await fetch("/api/gns3/catalog", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "register",
+          filename,
+          emulator: customTplEmulator,
+          computeId: customTplComputeId || "local",
+          name,
+          category: customTplCategory,
+          ram: Number(customTplRam) || 1024,
+          adapters: Math.max(1, Math.min(32, Number(customTplAdapters) || 1)),
+          consoleType: customTplConsole,
+          symbol: customTplSymbol || undefined,
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok || d.error) throw new Error(d.error);
+      setShowCustomTplForm(false);
+      setCustomTplName("");
+      await loadCatalogAndProjects(activeProjectId || undefined);
+      showToast(`Plantilla personalizada "${name}" creada en GNS3.`);
+    } catch (e: any) {
+      setErrorMsg(e.message);
+    } finally {
+      setBusyAction(null);
+    }
   };
 
   const handleDeleteTemplate = (tpl: CatalogTemplateItem) => {
@@ -1630,7 +2502,7 @@ export default function SandboxPage() {
                 <select
                   value={activeProjectId}
                   onChange={(e) => openProjectSnapshot(e.target.value)}
-                  className="rounded-xl border border-slate-700 bg-[#05080f] px-3 py-1.5 font-mono text-xs text-white focus:border-signal focus:outline-none max-w-[240px]"
+                  className="noc-select noc-select-sm font-mono w-auto max-w-[240px]"
                   aria-label="Proyecto GNS3 activo"
                 >
                   {projects.length === 0 && <option value="">Sin proyectos en GNS3</option>}
@@ -1710,9 +2582,27 @@ export default function SandboxPage() {
 
             <button
               type="button"
+              onClick={handleExportDraftJson}
+              disabled={nodes.length === 0 && drawings.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-[#05080f] px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-signal hover:text-signal transition disabled:opacity-40 whitespace-nowrap"
+              title="Exportar topología actual como archivo JSON"
+            >
+              <FileJson className="h-3.5 w-3.5" /> JSON
+            </button>
+
+            <label
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-[#05080f] px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-signal hover:text-signal transition cursor-pointer whitespace-nowrap"
+              title="Importar borrador JSON al lienzo"
+            >
+              <Upload className="h-3.5 w-3.5" /> Cargar JSON
+              <input type="file" accept=".json,application/json" onChange={handleImportDraftJson} className="hidden" />
+            </label>
+
+            <button
+              type="button"
               onClick={handleSaveSnapshotToSqlite}
               disabled={nodes.length === 0 || !!busyAction}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 transition disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 transition disabled:opacity-40 whitespace-nowrap"
               title="Guardar copia en SQLite"
             >
               <Save className="h-3.5 w-3.5" /> Guardar
@@ -1770,7 +2660,7 @@ export default function SandboxPage() {
                 type="button"
                 onClick={() => setToolMode("pan")}
                 className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 transition ${
-                  toolMode === "pan" ? "bg-sky-400 text-ink-950 font-bold" : "text-slate-300 hover:text-white"
+                  toolMode === "pan" ? "bg-signal text-ink-950 font-bold" : "text-slate-300 hover:text-white"
                 }`}
                 title="Desplazar Lienzo (Mano)"
               >
@@ -1780,7 +2670,7 @@ export default function SandboxPage() {
                 type="button"
                 onClick={() => setToolMode("connect")}
                 className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 transition ${
-                  toolMode === "connect" ? "bg-amber-400 text-ink-950 font-bold" : "text-slate-300 hover:text-white"
+                  toolMode === "connect" ? "bg-signal text-ink-950 font-bold" : "text-slate-300 hover:text-white"
                 }`}
                 title="Añadir Enlace entre Interfaces"
               >
@@ -1790,7 +2680,7 @@ export default function SandboxPage() {
                 type="button"
                 onClick={() => setToolMode("note")}
                 className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 transition ${
-                  toolMode === "note" ? "bg-indigo-400 text-ink-950 font-bold" : "text-slate-300 hover:text-white"
+                  toolMode === "note" ? "bg-signal text-ink-950 font-bold" : "text-slate-300 hover:text-white"
                 }`}
                 title="Añadir Nota de Texto"
               >
@@ -1800,7 +2690,7 @@ export default function SandboxPage() {
                 type="button"
                 onClick={() => setToolMode("rect")}
                 className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 transition ${
-                  toolMode === "rect" ? "bg-indigo-400 text-ink-950 font-bold" : "text-slate-300 hover:text-white"
+                  toolMode === "rect" ? "bg-signal text-ink-950 font-bold" : "text-slate-300 hover:text-white"
                 }`}
                 title="Dibujar Rectángulo / Zona VLAN"
               >
@@ -1810,7 +2700,7 @@ export default function SandboxPage() {
                 type="button"
                 onClick={() => setToolMode("ellipse")}
                 className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 transition ${
-                  toolMode === "ellipse" ? "bg-indigo-400 text-ink-950 font-bold" : "text-slate-300 hover:text-white"
+                  toolMode === "ellipse" ? "bg-signal text-ink-950 font-bold" : "text-slate-300 hover:text-white"
                 }`}
                 title="Dibujar Elipse"
               >
@@ -1820,7 +2710,7 @@ export default function SandboxPage() {
                 type="button"
                 onClick={() => setToolMode("line")}
                 className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 transition ${
-                  toolMode === "line" ? "bg-indigo-400 text-ink-950 font-bold" : "text-slate-300 hover:text-white"
+                  toolMode === "line" ? "bg-signal text-ink-950 font-bold" : "text-slate-300 hover:text-white"
                 }`}
                 title="Dibujar Línea Separadora"
               >
@@ -1888,7 +2778,8 @@ export default function SandboxPage() {
                   onClick={handleUndo}
                   disabled={undoStack.length === 0}
                   className="rounded-xl border border-slate-800 bg-[#05080f] p-1.5 text-slate-300 hover:border-signal hover:text-signal disabled:opacity-35 transition"
-                  title="Deshacer movimiento (Ctrl+Z)"
+                  title="Deshacer cambio (Ctrl+Z)"
+                  aria-label="Deshacer último cambio"
                 >
                   <Undo2 className="h-3.5 w-3.5" />
                 </button>
@@ -1897,7 +2788,8 @@ export default function SandboxPage() {
                   onClick={handleRedo}
                   disabled={redoStack.length === 0}
                   className="rounded-xl border border-slate-800 bg-[#05080f] p-1.5 text-slate-300 hover:border-signal hover:text-signal disabled:opacity-35 transition"
-                  title="Rehacer movimiento (Ctrl+Y)"
+                  title="Rehacer cambio (Ctrl+Y)"
+                  aria-label="Rehacer cambio"
                 >
                   <Redo2 className="h-3.5 w-3.5" />
                 </button>
@@ -1912,7 +2804,7 @@ export default function SandboxPage() {
                     <LayoutGrid className="h-3.5 w-3.5" /> Organizar
                   </button>
                   {showLayoutMenu && (
-                    <div className="absolute left-0 top-9 z-40 w-40 rounded-xl border border-slate-700 bg-[#0a101d] p-1.5 shadow-2xl space-y-1 text-xs font-mono">
+                    <div className="ns-popover-surface absolute left-0 top-9 z-40 w-40 rounded-xl border border-slate-700 bg-[#0a101d] p-1.5 shadow-2xl space-y-1 text-xs font-mono">
                       <button
                         type="button"
                         onClick={() => handleAutoLayout("grid")}
@@ -1941,7 +2833,7 @@ export default function SandboxPage() {
                 <button
                   type="button"
                   onClick={handleToggleLockAll}
-                  disabled={!gns3Online || !!busyAction}
+                  disabled={!!busyAction}
                   className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-[#05080f] px-2.5 py-1.5 font-mono text-[11px] text-slate-300 hover:border-amber-400 hover:text-amber-300 transition disabled:opacity-40"
                   title="Fijar o desbloquear posición de todos los equipos"
                 >
@@ -1956,6 +2848,18 @@ export default function SandboxPage() {
                   )}
                 </button>
               </>
+            )}
+
+            {(nodes.length > 0 || links.length > 0 || drawings.length > 0) && (
+              <button
+                type="button"
+                onClick={handleResetCanvas}
+                disabled={!!busyAction}
+                className="inline-flex items-center gap-1 rounded-xl border border-rose-500/35 bg-rose-500/10 px-2.5 py-1.5 font-mono text-[11px] text-rose-300 hover:bg-rose-500/20 transition disabled:opacity-40"
+                title="Limpiar / resetear todo el lienzo"
+              >
+                <Eraser className="h-3.5 w-3.5" /> Limpiar
+              </button>
             )}
           </div>
 
@@ -1981,6 +2885,7 @@ export default function SandboxPage() {
                   disabled={!!busyAction || nodes.length === 0}
                   className="inline-flex items-center gap-1 rounded-xl bg-amber-500/10 border border-amber-500/35 px-2.5 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/20 transition disabled:opacity-40"
                   title="Suspender todos los nodos"
+                  aria-label="Suspender todos los nodos"
                 >
                   <Pause className="h-3.5 w-3.5" />
                 </button>
@@ -1990,6 +2895,7 @@ export default function SandboxPage() {
                   disabled={!!busyAction || nodes.length === 0}
                   className="inline-flex items-center gap-1 rounded-xl bg-amber-500/10 border border-amber-500/35 px-2.5 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/20 transition disabled:opacity-40"
                   title="Reiniciar todos los nodos"
+                  aria-label="Reiniciar todos los nodos"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                 </button>
@@ -2005,7 +2911,7 @@ export default function SandboxPage() {
                   <button
                     type="button"
                     onClick={() => setAiModalOpen(true)}
-                    className="inline-flex items-center gap-1 rounded-xl border border-purple-500/40 bg-purple-500/10 px-2.5 py-1.5 text-xs font-bold text-purple-300 hover:bg-purple-500/20 transition"
+                    className="inline-flex items-center gap-1 rounded-xl border border-signal/40 bg-signal/10 px-2.5 py-1.5 text-xs font-bold text-signal hover:bg-signal/20 transition"
                     title="Auditar arquitectura y direccionamiento con Tutor IA"
                   >
                     <Bot className="h-3.5 w-3.5" /> IA Lab
@@ -2044,7 +2950,7 @@ export default function SandboxPage() {
                           }, idx * 140);
                         });
                       }}
-                      className="inline-flex items-center gap-1 rounded-xl border border-sky-500/40 bg-sky-500/10 px-2.5 py-1.5 text-xs font-bold text-sky-300 hover:bg-sky-500/20 transition"
+                      className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-[#05080f] px-2.5 py-1.5 text-xs font-bold text-slate-200 hover:border-signal hover:text-signal transition"
                       title="Lanzar consola externa (PuTTY / Cliente configurado) para todos los encendidos"
                     >
                       <MonitorUp className="h-3.5 w-3.5" /> PuTTY Todos
@@ -2062,6 +2968,7 @@ export default function SandboxPage() {
                   : "border-slate-700 bg-[#05080f] text-slate-400 hover:text-white"
               }`}
               title={showLeftDock ? "Ocultar panel de equipos" : "Mostrar panel de equipos"}
+              aria-label={showLeftDock ? "Ocultar panel de equipos" : "Mostrar panel de equipos"}
             >
               <PanelLeft className="h-3.5 w-3.5" />
             </button>
@@ -2074,6 +2981,7 @@ export default function SandboxPage() {
                   : "border-slate-700 bg-[#05080f] text-slate-400 hover:text-white"
               }`}
               title={showRightDock ? "Ocultar inspector lateral" : "Mostrar inspector lateral"}
+              aria-label={showRightDock ? "Ocultar inspector lateral" : "Mostrar inspector lateral"}
             >
               <PanelRight className="h-3.5 w-3.5" />
             </button>
@@ -2083,6 +2991,7 @@ export default function SandboxPage() {
               disabled={!!busyAction}
               className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-[#05080f] px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-signal hover:text-signal transition"
               title="Sincronizar con GNS3"
+              aria-label="Sincronizar catálogo y proyectos con GNS3"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${busyAction ? "animate-spin" : ""}`} />
             </button>
@@ -2096,7 +3005,7 @@ export default function SandboxPage() {
             <AlertTriangle className="h-4 w-4 text-rose-400 shrink-0" />
             {errorMsg}
           </span>
-          <button onClick={() => setErrorMsg(null)} className="text-rose-400 hover:text-white">
+          <button onClick={() => setErrorMsg(null)} aria-label="Cerrar mensaje de error" className="text-rose-400 hover:text-white">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -2105,21 +3014,45 @@ export default function SandboxPage() {
       {noticeMsg && (
         <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/25 px-4 py-2 text-xs text-emerald-300 flex items-center justify-between">
           <span>{noticeMsg}</span>
-          <button onClick={() => setNoticeMsg(null)} className="text-emerald-400 hover:text-white">
+          <button onClick={() => setNoticeMsg(null)} aria-label="Cerrar notificación" className="text-emerald-400 hover:text-white">
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
       )}
 
+      {/* Mobile / Tablet Pane Switcher (< xl) */}
+      <div className="xl:hidden grid grid-cols-3 gap-1.5 rounded-xl border border-slate-800 bg-[#0a101d] p-1 text-xs font-mono shrink-0">
+        {(
+          [
+            { id: "catalog", label: `Equipos (${catalog.filter((c) => c.available).length})` },
+            { id: "canvas", label: `Lienzo (${nodes.length})` },
+            { id: "inspector", label: "Inspector" },
+          ] as const
+        ).map((pane) => (
+          <button
+            key={pane.id}
+            type="button"
+            onClick={() => setMobilePane(pane.id)}
+            className={`rounded-lg py-1.5 transition ${
+              mobilePane === pane.id
+                ? "bg-signal text-ink-950 font-bold"
+                : "text-slate-300 hover:text-white"
+            }`}
+          >
+            {pane.label}
+          </button>
+        ))}
+      </div>
+
       {/* Main 3-Pane Full-Viewport Studio IDE */}
       <div className="flex-1 min-h-0 flex flex-col xl:flex-row gap-3">
         {/* LEFT DOCK: Image-Verified Templates */}
         {showLeftDock && (
-          <div className="xl:w-72 2xl:w-80 shrink-0 xl:h-full noc-panel rounded-2xl p-3.5 flex flex-col gap-3 min-h-0">
+          <div className={`${mobilePane === "catalog" ? "flex" : "hidden xl:flex"} xl:w-72 2xl:w-80 shrink-0 xl:h-full noc-panel rounded-2xl p-3.5 flex-col gap-3 min-h-0`}>
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-bold text-white">
               <Server className="h-4 w-4 text-signal" />
-              <span>Equipos ({catalog.filter((c) => c.available).length} + {unregisteredImages.length})</span>
+              <span className="tabular-nums">Equipos ({catalog.filter((c) => c.available).length} + {unregisteredImages.length})</span>
             </div>
             <button
               type="button"
@@ -2127,17 +3060,18 @@ export default function SandboxPage() {
               className="inline-flex items-center gap-1 rounded-lg border border-signal/40 bg-signal/15 px-2 py-1 font-mono text-[10px] font-bold text-signal hover:bg-signal/25 transition"
               title="Gestionar o subir imágenes QEMU / IOU / Dynamips / Docker en GNS3"
             >
-              <HardDrive className="h-3 w-3" /> {unregisteredImages.length > 0 ? `+${unregisteredImages.length} Imágenes` : "Subir / Imágenes"}
+              <HardDrive className="h-3 w-3" /> {unregisteredImages.length > 0 ? `+${unregisteredImages.length} Imágenes` : "Plantillas / Img"}
             </button>
           </div>
 
-          <div className="relative">
-            <Search className="h-3.5 w-3.5 text-slate-500 absolute left-2.5 top-2.5" />
+            <div className="relative">
+            <Search className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" />
             <input
+              aria-label="Buscar equipo o plantilla en el catálogo"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Buscar router, ise, fmg, iou, asa..."
-              className="w-full rounded-xl border border-slate-800 bg-[#05080f] pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-signal focus:outline-none"
+              className="noc-input noc-input-sm pl-8 pr-3"
             />
           </div>
 
@@ -2203,12 +3137,13 @@ export default function SandboxPage() {
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
-                    {!tpl.builtin && gns3Online && (
+                    {!tpl.builtin && (
                       <button
                         type="button"
-                        onClick={() => handleRenameTemplate(tpl)}
-                        className="rounded p-1 text-slate-500 hover:text-signal"
-                        title="Renombrar plantilla GNS3"
+                        onClick={() => openTemplateEditor(tpl)}
+                        className="rounded p-1 text-slate-400 hover:text-signal"
+                        title="Editar propiedades de la plantilla"
+                        aria-label={`Editar plantilla ${tpl.name}`}
                       >
                         <Pencil className="h-3 w-3" />
                       </button>
@@ -2287,7 +3222,7 @@ export default function SandboxPage() {
         )}
 
         {/* CENTER CANVAS */}
-        <div className="flex-1 min-w-0 xl:h-full flex flex-col min-h-0">
+        <div className={`${mobilePane === "canvas" ? "flex" : "hidden xl:flex"} flex-1 min-w-0 xl:h-full flex-col min-h-0`}>
           <Gns3StudioCanvas
             nodes={nodes}
             links={links}
@@ -2296,6 +3231,8 @@ export default function SandboxPage() {
             snapToGrid={snapToGrid}
             showGrid={showGrid}
             showInterfaceLabels={showInterfaceLabels}
+            sceneWidth={projectMeta?.scene_width ?? projSceneW}
+            sceneHeight={projectMeta?.scene_height ?? projSceneH}
             selectedNodeIds={selectedNodeIds}
             selectedLinkId={selectedLinkId}
             gns3Host={gns3Host}
@@ -2305,6 +3242,7 @@ export default function SandboxPage() {
             onDropTemplate={handleDropTemplateId}
             onConnectPorts={handleConnectPorts}
             onAddDrawing={async (params) => {
+              pushUndoSnapshot();
               if (!activeProjectId || !gns3Online) {
                 setDrawings((prev) => [...prev, { drawingId: `dn-${Date.now()}`, ...params }]);
                 return;
@@ -2317,6 +3255,7 @@ export default function SandboxPage() {
               if (res.ok) await openProjectSnapshot(activeProjectId);
             }}
             onUpdateDrawing={async (drawingId, payload) => {
+              pushUndoSnapshot();
               if (!activeProjectId || !gns3Online) {
                 setDrawings((prev) =>
                   prev.map((d) => (d.drawingId === drawingId ? { ...d, ...payload } : d))
@@ -2336,6 +3275,7 @@ export default function SandboxPage() {
               await openProjectSnapshot(activeProjectId);
             }}
             onDeleteDrawing={async (drawingId) => {
+              pushUndoSnapshot();
               if (!activeProjectId || !gns3Online) {
                 setDrawings((prev) => prev.filter((d) => d.drawingId !== drawingId));
                 return;
@@ -2355,23 +3295,33 @@ export default function SandboxPage() {
           />
         </div>
 
-        {/* RIGHT PANEL: Inspector + Consoles + Snapshots + Saved Topologies */}
+        {/* RIGHT PANEL: Inspector + Inventory + Consoles + Snapshots + Saved Topologies */}
         {showRightDock && (
-          <div className="xl:w-80 2xl:w-[340px] shrink-0 xl:h-full xl:overflow-y-auto noc-panel rounded-2xl p-3.5 space-y-3">
-          <div className="grid grid-cols-4 gap-1 rounded-xl border border-slate-800 bg-[#05080f] p-1 text-[10px] font-semibold">
+          <div className={`${mobilePane === "inspector" ? "block" : "hidden xl:block"} xl:w-80 2xl:w-[340px] shrink-0 xl:h-full xl:overflow-y-auto noc-panel rounded-2xl p-3.5 space-y-3`}>
+          <div className="grid grid-cols-5 gap-1 rounded-xl border border-slate-800 bg-[#05080f] p-1 text-[10px] font-semibold">
             <button
               type="button"
               onClick={() => setRightTab("inspector")}
-              className={`rounded-lg py-1.5 transition ${
+              className={`rounded-lg py-1.5 transition truncate px-1 ${
                 rightTab === "inspector" ? "bg-signal text-ink-950 font-bold" : "text-slate-400 hover:text-white"
               }`}
             >
-              Inspector
+              Insp.
+            </button>
+            <button
+              type="button"
+              onClick={() => setRightTab("inventory")}
+              className={`rounded-lg py-1.5 transition truncate px-1 ${
+                rightTab === "inventory" ? "bg-signal text-ink-950 font-bold" : "text-slate-400 hover:text-white"
+              }`}
+              title="Inventario de nodos y enlaces"
+            >
+              Inv. ({nodes.length})
             </button>
             <button
               type="button"
               onClick={() => setRightTab("consoles")}
-              className={`rounded-lg py-1.5 transition ${
+              className={`rounded-lg py-1.5 transition truncate px-1 ${
                 rightTab === "consoles" ? "bg-signal text-ink-950 font-bold" : "text-slate-400 hover:text-white"
               }`}
             >
@@ -2380,16 +3330,16 @@ export default function SandboxPage() {
             <button
               type="button"
               onClick={() => setRightTab("snapshots")}
-              className={`rounded-lg py-1.5 transition ${
+              className={`rounded-lg py-1.5 transition truncate px-1 ${
                 rightTab === "snapshots" ? "bg-signal text-ink-950 font-bold" : "text-slate-400 hover:text-white"
               }`}
             >
-              Snaps ({gns3Snapshots.length})
+              Snaps
             </button>
             <button
               type="button"
               onClick={() => setRightTab("saved")}
-              className={`rounded-lg py-1.5 transition ${
+              className={`rounded-lg py-1.5 transition truncate px-1 ${
                 rightTab === "saved" ? "bg-signal text-ink-950 font-bold" : "text-slate-400 hover:text-white"
               }`}
             >
@@ -2616,8 +3566,28 @@ export default function SandboxPage() {
                         id="inspector-node-name"
                         value={editNodeName}
                         onChange={(e) => setEditNodeName(e.target.value)}
-                        className="mt-0.5 w-full rounded-lg border border-slate-700 bg-ink-900 px-2.5 py-1.5 font-mono text-xs text-white"
+                        className="noc-input noc-input-sm mt-0.5 font-mono"
                       />
+                    </div>
+                    <div>
+                      <label htmlFor="inspector-node-console" className="font-mono text-[10px] text-slate-400">
+                        Tipo de Consola
+                      </label>
+                      <select
+                        id="inspector-node-console"
+                        disabled={selectedNode.status === "started"}
+                        value={editNodeConsole}
+                        onChange={(e) => setEditNodeConsole(e.target.value)}
+                        className="noc-select noc-select-sm mt-0.5 font-mono"
+                      >
+                        <option value="telnet">telnet</option>
+                        <option value="ssh">ssh</option>
+                        <option value="vnc">vnc</option>
+                        <option value="spice">spice</option>
+                        <option value="http">http</option>
+                        <option value="https">https</option>
+                        <option value="none">none</option>
+                      </select>
                     </div>
                     {selectedNode.nodeType === "qemu" && (
                       <div className="grid grid-cols-2 gap-2">
@@ -2631,7 +3601,7 @@ export default function SandboxPage() {
                             disabled={selectedNode.status === "started"}
                             value={editNodeRam}
                             onChange={(e) => setEditNodeRam(e.target.value)}
-                            className="mt-0.5 w-full rounded-lg border border-slate-700 bg-ink-900 px-2.5 py-1.5 font-mono text-xs text-white disabled:opacity-50"
+                            className="noc-input noc-input-sm mt-0.5 font-mono"
                           />
                         </div>
                         <div>
@@ -2646,17 +3616,17 @@ export default function SandboxPage() {
                             disabled={selectedNode.status === "started"}
                             value={editNodeAdapters}
                             onChange={(e) => setEditNodeAdapters(e.target.value)}
-                            className="mt-0.5 w-full rounded-lg border border-slate-700 bg-ink-900 px-2.5 py-1.5 font-mono text-xs text-white disabled:opacity-50"
+                            className="noc-input noc-input-sm mt-0.5 font-mono"
                           />
                         </div>
                       </div>
                     )}
                     <button
                       type="submit"
-                      disabled={!!busyAction || !gns3Online}
-                      className="w-full rounded-lg border border-signal/40 bg-signal/15 py-1.5 font-bold text-signal hover:bg-signal/25 transition"
+                      disabled={!!busyAction}
+                      className="w-full rounded-lg border border-signal/40 bg-signal/15 py-1.5 font-bold text-signal hover:bg-signal/25 transition disabled:opacity-40"
                     >
-                      Aplicar Cambios
+                      {gns3Online ? "Aplicar Cambios" : "Aplicar en Borrador"}
                     </button>
                   </form>
 
@@ -2683,7 +3653,7 @@ export default function SandboxPage() {
                             />
                             <span className="truncate font-semibold">{p.name}</span>
                             {p.shortName && p.shortName !== p.name && (
-                              <span className="text-[9px] text-slate-500 shrink-0">({p.shortName})</span>
+                              <span className="text-[9px] text-slate-400 shrink-0">({p.shortName})</span>
                             )}
                           </span>
                           {p.linkId ? (
@@ -2699,12 +3669,13 @@ export default function SandboxPage() {
                                 }}
                                 className="text-rose-400 hover:text-rose-300"
                                 title="Desconectar cable"
+                                aria-label={`Desconectar interfaz ${p.name}`}
                               >
                                 <X className="h-3 w-3" />
                               </button>
                             </div>
                           ) : (
-                            <span className="text-[10px] text-slate-500">Libre</span>
+                            <span className="text-[10px] text-slate-400">Libre</span>
                           )}
                         </div>
                       ))}
@@ -2766,10 +3737,118 @@ export default function SandboxPage() {
             </div>
           )}
 
+          {rightTab === "inventory" && (
+            <div className="space-y-3 max-h-[540px] overflow-y-auto pr-1 text-xs">
+              <div className="grid grid-cols-3 gap-1.5 font-mono tabular-nums">
+                <Panel variant="well" className="p-2 text-center">
+                  <div className="text-sm font-bold text-white">{nodes.length}</div>
+                  <div className="text-[10px] text-slate-400">Nodos</div>
+                </Panel>
+                <Panel variant="well" className="p-2 text-center">
+                  <div className="text-sm font-bold text-signal">{links.length}</div>
+                  <div className="text-[10px] text-slate-400">Enlaces</div>
+                </Panel>
+                <Panel variant="well" className="p-2 text-center">
+                  <div className="text-sm font-bold text-emerald-300">{drawings.length}</div>
+                  <div className="text-[10px] text-slate-400">Dibujos</div>
+                </Panel>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase text-slate-400">
+                  <ListTree className="h-3.5 w-3.5 text-signal" /> Inventario de Equipos ({nodes.length})
+                </div>
+                {nodes.length === 0 ? (
+                  <EmptyState
+                    icon={<Server className="h-4 w-4 text-slate-400" />}
+                    title="Sin equipos en el lienzo"
+                    description="Añade nodos desde el catálogo izquierdo para ver su inventario."
+                    className="p-4"
+                  />
+                ) : (
+                  <div className="space-y-1.5">
+                    {nodes.map((n) => (
+                      <button
+                        key={n.nodeId}
+                        type="button"
+                        onClick={() => {
+                          setSelectedNodeIds([n.nodeId]);
+                          setSelectedLinkId(null);
+                          setRightTab("inspector");
+                        }}
+                        className="w-full text-left rounded-xl border border-slate-800 bg-[#05080f] p-2.5 hover:border-signal/50 transition space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono font-bold text-white truncate">{n.name}</span>
+                          <Badge tone={n.status === "started" ? "success" : n.status === "suspended" ? "warning" : "danger"}>
+                            {n.status}
+                          </Badge>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] text-slate-400 tabular-nums">
+                          <span>{n.nodeType}</span>
+                          {n.ram ? <span>· {n.ram}MB</span> : null}
+                          <span>· {n.consoleType || "telnet"}{n.consolePort ? `:${n.consolePort}` : ""}</span>
+                          <span>· {n.ports.filter((p) => p.linkId).length}/{n.ports.length}p</span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-1.5 pt-2 border-t border-slate-800/80">
+                <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase text-slate-400">
+                  <Cable className="h-3.5 w-3.5 text-signal" /> Tabla de Enlaces ({links.length})
+                </div>
+                {links.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-slate-800 p-4 text-center text-slate-400">
+                    Sin enlaces conectados.
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    {links.map((lk) => {
+                      const hasFilters = Boolean(
+                        lk.filters &&
+                          ((lk.filters.delay?.length || 0) > 0 ||
+                            (lk.filters.packet_loss?.length || 0) > 0 ||
+                            (lk.filters.frequency_drop?.length || 0) > 0 ||
+                            (lk.filters.corrupt?.length || 0) > 0 ||
+                            (lk.filters.bpf?.length || 0) > 0)
+                      );
+                      return (
+                        <button
+                          key={lk.linkId}
+                          type="button"
+                          onClick={() => {
+                            setSelectedNodeIds([]);
+                            setSelectedLinkId(lk.linkId);
+                            setRightTab("inspector");
+                          }}
+                          className="w-full text-left rounded-xl border border-slate-800 bg-[#05080f] p-2.5 hover:border-signal/50 transition space-y-1"
+                        >
+                          <div className="font-mono text-[11px] font-bold text-slate-200 truncate">
+                            {lk.a}:{lk.aPortLabel} ↔ {lk.b}:{lk.bPortLabel}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Badge tone={lk.suspend ? "danger" : "success"}>
+                              {lk.suspend ? "Suspendido" : "Activo"}
+                            </Badge>
+                            {lk.capturing && <Badge tone="danger">PCAP Live</Badge>}
+                            {hasFilters && <Badge tone="info">Filtros</Badge>}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           {rightTab === "consoles" && (
             <div className="space-y-2 max-h-[520px] overflow-y-auto pr-1 text-xs">
               {nodes.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-800 p-6 text-center text-slate-500">
+                <div className="rounded-xl border border-dashed border-slate-800 p-6 text-center text-slate-400">
                   No hay dispositivos en el proyecto activo.
                 </div>
               ) : (
@@ -2797,9 +3876,14 @@ export default function SandboxPage() {
                         <>
                           <button
                             type="button"
-                            onClick={() => {
-                              navigator.clipboard.writeText(`telnet ${gns3Host} ${n.consolePort}`);
+                            onClick={async () => {
+                              const ok = await copyToClipboard(`telnet ${gns3Host} ${n.consolePort}`);
+                              if (!ok) {
+                                notifyToast("No se pudo copiar el comando", "error", 2200);
+                                return;
+                              }
                               setCopiedPort(n.consolePort!);
+                              notifyToast("Comando telnet copiado", "info", 1800);
                               setTimeout(() => setCopiedPort(null), 1500);
                             }}
                             className="rounded-lg border border-slate-700 p-1.5 text-slate-400 hover:text-signal"
@@ -2849,11 +3933,15 @@ export default function SandboxPage() {
                   <Camera className="h-3.5 w-3.5" /> Snapshots Reales en GNS3
                 </div>
                 <div className="flex gap-1.5">
+                  <label htmlFor="sandbox-new-snapshot-name" className="sr-only">
+                    Nombre del snapshot GNS3
+                  </label>
                   <input
+                    id="sandbox-new-snapshot-name"
                     value={newSnapshotName}
                     onChange={(e) => setNewSnapshotName(e.target.value)}
                     placeholder="Nombre (ej: pre-ospf)"
-                    className="flex-1 rounded-lg border border-slate-700 bg-ink-900 px-2.5 py-1.5 font-mono text-xs text-white"
+                    className="noc-input noc-input-sm flex-1 font-mono"
                   />
                   <button
                     type="submit"
@@ -2866,7 +3954,7 @@ export default function SandboxPage() {
               </form>
 
               {gns3Snapshots.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-800 p-6 text-center text-slate-500">
+                <div className="rounded-xl border border-dashed border-slate-800 p-6 text-center text-slate-400">
                   No hay snapshots en este proyecto GNS3. Crea uno arriba para congelar topología y discos.
                 </div>
               ) : (
@@ -2879,15 +3967,16 @@ export default function SandboxPage() {
                       <div className="flex items-center justify-between gap-2">
                         <div className="min-w-0">
                           <div className="font-mono font-bold text-white truncate">{s.name}</div>
-                          <div className="font-mono text-[10px] text-slate-500">
+                          <div className="font-mono text-[10px] text-slate-400">
                             {new Date(s.created_at * 1000).toLocaleString()}
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => handleDeleteSnapshot(s.snapshot_id)}
-                          className="text-slate-500 hover:text-rose-400"
+                          className="text-slate-400 hover:text-rose-400"
                           title="Eliminar snapshot"
+                          aria-label={`Eliminar snapshot ${s.name}`}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -2910,7 +3999,7 @@ export default function SandboxPage() {
           {rightTab === "saved" && (
             <div className="space-y-2 max-h-[520px] overflow-y-auto pr-1 text-xs">
               {savedTopologies.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-800 p-6 text-center text-slate-500">
+                <div className="rounded-xl border border-dashed border-slate-800 p-6 text-center text-slate-400">
                   Aún no has guardado snapshots en SQLite. Pulsa <strong>Guardar</strong> en la barra superior.
                 </div>
               ) : (
@@ -2922,8 +4011,8 @@ export default function SandboxPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="font-bold text-white">{t.title}</div>
-                        <div className="font-mono text-[10px] text-slate-400">
-                          {t.devices.length} nodos · {t.links.length} enlaces
+                        <div className="font-mono text-[10px] text-slate-400 tabular-nums">
+                          {t.devices.length} nodos · {t.links.length} enlaces{t.drawings?.length ? ` · ${t.drawings.length} dibujos` : ""}
                         </div>
                       </div>
                       <button
@@ -2932,7 +4021,9 @@ export default function SandboxPage() {
                           await fetch(`/api/sandbox?slug=${encodeURIComponent(t.slug)}`, { method: "DELETE" });
                           loadSavedTopologies();
                         }}
-                        className="text-slate-500 hover:text-rose-400"
+                        className="text-slate-400 hover:text-rose-400"
+                        title={`Eliminar topología ${t.title}`}
+                        aria-label={`Eliminar topología guardada ${t.title}`}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -2940,10 +4031,10 @@ export default function SandboxPage() {
                     <button
                       type="button"
                       onClick={() => handleLoadSavedSnapshot(t)}
-                      disabled={!gns3Online || !!busyAction}
+                      disabled={!!busyAction}
                       className="w-full rounded-lg border border-signal/40 bg-signal/10 py-1.5 font-mono text-[11px] font-bold text-signal hover:bg-signal/20 transition disabled:opacity-40"
                     >
-                      Desplegar en GNS3
+                      {gns3Online ? "Desplegar en GNS3" : "Cargar en Borrador Local"}
                     </button>
                   </div>
                 ))
@@ -3029,19 +4120,139 @@ export default function SandboxPage() {
         icon={<HardDrive className="h-4 w-4 text-signal" />}
         size="xl"
         headerActions={
-          unregisteredImages.length > 0 ? (
+          <div className="flex items-center gap-2">
             <Button
               type="button"
+              variant="outline"
               size="xs"
-              disabled={!!busyAction}
-              onClick={handleRegisterAllImages}
+              onClick={() => setShowCustomTplForm((v) => !v)}
             >
-              Registrar Todas ({unregisteredImages.length})
+              <Plus className="h-3 w-3" />
+              {showCustomTplForm ? "Ocultar Formulario" : "Crear plantilla personalizada"}
             </Button>
-          ) : null
+            {unregisteredImages.length > 0 && (
+              <Button
+                type="button"
+                size="xs"
+                disabled={!!busyAction}
+                onClick={handleRegisterAllImages}
+              >
+                Registrar Todas ({unregisteredImages.length})
+              </Button>
+            )}
+          </div>
         }
       >
         <div className="space-y-4">
+          {showCustomTplForm && (
+            <form
+              onSubmit={handleCreateCustomTemplate}
+              className="rounded-xl border border-signal/35 bg-[#060b14] p-4 space-y-3 text-xs"
+            >
+              <div className="font-mono font-bold text-signal">
+                Crear Plantilla Personalizada ({gns3Online ? "POST /api/gns3/catalog" : "Catálogo Local"})
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <TextInput
+                  label="Nombre de Plantilla"
+                  required
+                  value={customTplName}
+                  onChange={(e) => setCustomTplName(e.target.value)}
+                  placeholder="Ej: CSR1000v-Lab"
+                />
+                <SelectInput
+                  label="Emulador"
+                  value={customTplEmulator}
+                  onChange={(e) => setCustomTplEmulator(e.target.value as any)}
+                >
+                  <option value="qemu">qemu</option>
+                  <option value="iou">iou</option>
+                  <option value="dynamips">dynamips</option>
+                  <option value="docker">docker</option>
+                </SelectInput>
+                <TextInput
+                  label="Imagen en GNS3 (filename)"
+                  value={customTplFilename}
+                  onChange={(e) => setCustomTplFilename(e.target.value)}
+                  placeholder="Ej: vios-l3.qcow2"
+                  list="sandbox-known-images"
+                />
+                <datalist id="sandbox-known-images">
+                  {Array.from(
+                    new Set([
+                      ...unregisteredImages.map((i) => i.filename),
+                      ...catalog.map((c) => c.diskImage).filter((d): d is string => !!d),
+                    ])
+                  ).map((fname) => (
+                    <option key={fname} value={fname} />
+                  ))}
+                </datalist>
+                <SelectInput
+                  label="Categoría"
+                  value={customTplCategory}
+                  onChange={(e) => setCustomTplCategory(e.target.value as any)}
+                >
+                  <option value="router">router</option>
+                  <option value="switch">switch</option>
+                  <option value="firewall">firewall</option>
+                  <option value="guest">guest</option>
+                </SelectInput>
+                <TextInput
+                  label="RAM (MB)"
+                  type="number"
+                  min={64}
+                  value={customTplRam}
+                  onChange={(e) => setCustomTplRam(Number(e.target.value) || 512)}
+                />
+                <TextInput
+                  label="Adaptadores NIC"
+                  type="number"
+                  min={1}
+                  max={32}
+                  value={customTplAdapters}
+                  onChange={(e) => setCustomTplAdapters(Number(e.target.value) || 1)}
+                />
+                <SelectInput
+                  label="Consola"
+                  value={customTplConsole}
+                  onChange={(e) => setCustomTplConsole(e.target.value)}
+                >
+                  <option value="telnet">telnet</option>
+                  <option value="vnc">vnc</option>
+                  <option value="ssh">ssh</option>
+                  <option value="none">none</option>
+                </SelectInput>
+                <SelectInput
+                  label="Símbolo"
+                  value={customTplSymbol}
+                  onChange={(e) => setCustomTplSymbol(e.target.value)}
+                >
+                  {SANDBOX_SYMBOL_OPTIONS.filter((s) => s.value).map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
+                </SelectInput>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <TextInput
+                  wrapperClassName="w-40"
+                  controlSize="sm"
+                  label="Compute ID"
+                  value={customTplComputeId}
+                  onChange={(e) => setCustomTplComputeId(e.target.value)}
+                />
+                <div className="flex gap-2">
+                  <Button type="button" variant="outline" size="xs" onClick={() => setShowCustomTplForm(false)}>
+                    Cancelar
+                  </Button>
+                  <Button type="submit" size="xs" disabled={!!busyAction}>
+                    Crear Plantilla
+                  </Button>
+                </div>
+              </div>
+            </form>
+          )}
           {/* Direct Image Upload Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-[#05080f] p-3 text-xs">
             <div className="flex items-center gap-2">
@@ -3052,7 +4263,7 @@ export default function SandboxPage() {
                 id="sandbox-upload-emulator"
                 value={uploadEmulator}
                 onChange={(e) => setUploadEmulator(e.target.value as any)}
-                className="rounded-lg border border-slate-700 bg-ink-900 px-2.5 py-1 font-mono text-white"
+                className="noc-select noc-select-sm w-auto font-mono"
               >
                 <option value="qemu">QEMU (.qcow2 / .img / .vmdk / .iso)</option>
                 <option value="iou">IOU (.bin)</option>
@@ -3135,10 +4346,10 @@ export default function SandboxPage() {
                         <div className="flex items-center gap-1 shrink-0">
                           <button
                             type="button"
-                            onClick={() => handleRenameTemplate(tpl)}
+                            onClick={() => openTemplateEditor(tpl)}
                             className="rounded-lg border border-slate-700 p-1.5 text-slate-300 hover:border-signal hover:text-signal"
-                            title="Renombrar plantilla"
-                            aria-label={`Renombrar plantilla ${tpl.name}`}
+                            title="Editar propiedades de plantilla"
+                            aria-label={`Editar plantilla ${tpl.name}`}
                           >
                             <Pencil className="h-3 w-3" />
                           </button>
@@ -3225,9 +4436,101 @@ export default function SandboxPage() {
         </form>
       </Modal>
 
+      {/* Modal: Editor completo de plantilla GNS3 */}
+      <Modal
+        open={!!editingTemplate}
+        onClose={() => setEditingTemplate(null)}
+        title={editingTemplate ? `Editar Plantilla: ${editingTemplate.name}` : "Editar Plantilla"}
+        subtitle={editingTemplate ? `${editingTemplate.templateType} · ${editingTemplate.diskImage || "sin disco"}` : undefined}
+        icon={<Settings2 className="h-4 w-4 text-signal" />}
+        size="md"
+        footer={
+          <>
+            <Button type="button" variant="outline" onClick={() => setEditingTemplate(null)}>
+              Cancelar
+            </Button>
+            <Button type="submit" form="sandbox-edit-template-form" disabled={!!busyAction}>
+              Guardar Plantilla
+            </Button>
+          </>
+        }
+      >
+        <form id="sandbox-edit-template-form" onSubmit={handleSaveTemplateEdit} className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <TextInput
+            wrapperClassName="sm:col-span-2"
+            label="Nombre de la plantilla"
+            value={tplEditName}
+            onChange={(e) => setTplEditName(e.target.value)}
+            required
+          />
+          <SelectInput
+            label="Categoría"
+            value={tplEditCategory}
+            onChange={(e) => setTplEditCategory(e.target.value as any)}
+          >
+            <option value="router">router</option>
+            <option value="switch">switch</option>
+            <option value="firewall">firewall</option>
+            <option value="guest">guest</option>
+          </SelectInput>
+          <SelectInput
+            label="Consola"
+            value={tplEditConsole}
+            onChange={(e) => setTplEditConsole(e.target.value)}
+          >
+            <option value="telnet">telnet</option>
+            <option value="vnc">vnc</option>
+            <option value="spice">spice</option>
+            <option value="ssh">ssh</option>
+            <option value="http">http</option>
+            <option value="none">none</option>
+          </SelectInput>
+          <TextInput
+            label="Memoria RAM (MB)"
+            type="number"
+            min={64}
+            value={tplEditRam}
+            onChange={(e) => setTplEditRam(Number(e.target.value) || 512)}
+          />
+          <TextInput
+            label="Adaptadores NIC"
+            type="number"
+            min={1}
+            max={32}
+            value={tplEditAdapters}
+            onChange={(e) => setTplEditAdapters(Number(e.target.value) || 1)}
+          />
+          <SelectInput
+            label="Símbolo GNS3"
+            value={tplEditSymbol}
+            onChange={(e) => setTplEditSymbol(e.target.value)}
+          >
+            {SANDBOX_SYMBOL_OPTIONS.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </SelectInput>
+          {editingTemplate?.templateType === "qemu" && (
+            <SelectInput
+              label="Interfaz Disco HDA"
+              value={tplEditDiskIf}
+              onChange={(e) => setTplEditDiskIf(e.target.value)}
+            >
+              <option value="virtio">virtio</option>
+              <option value="ide">ide</option>
+              <option value="sata">sata</option>
+              <option value="scsi">scsi</option>
+              <option value="nvme">nvme</option>
+            </SelectInput>
+          )}
+        </form>
+      </Modal>
+
       {/* Live Captures & Console Modals */}
       <PacketCapturePanel
         target={captureTarget}
+        variant="drawer"
         onStopCapture={async (linkId) => {
           const lk = links.find((x) => x.linkId === linkId);
           if (lk) await handleLinkAction(lk, "stop_capture");
@@ -3246,6 +4549,7 @@ export default function SandboxPage() {
 
       <LinkFiltersModal
         link={filterModalLink}
+        isOffline={!gns3Online}
         onClose={() => setFilterLinkId(null)}
         onSaveLink={handleSaveLinkFilters}
       />
@@ -3254,9 +4558,9 @@ export default function SandboxPage() {
         open={aiModalOpen}
         onClose={() => setAiModalOpen(false)}
         title={`Analizar Topología Actual con Tutor IA (${nodes.length} equipos · ${links.length} enlaces)`}
-        icon={<Bot className="h-4 w-4 text-purple-300" />}
+        icon={<Bot className="h-4 w-4 text-signal" />}
         size="lg"
-        borderTone="purple"
+        borderTone="signal"
       >
         <div className="space-y-4">
           <form onSubmit={handleAnalyzeTopologyAi} className="space-y-3">
@@ -3269,13 +4573,13 @@ export default function SandboxPage() {
               rows={3}
               value={aiPrompt}
               onChange={(e) => setAiPrompt(e.target.value)}
-              className="w-full rounded-xl border border-slate-700 bg-[#05080f] p-3 text-xs text-white focus:border-purple-400 focus:outline-none"
+              className="noc-textarea"
             />
             <div className="flex justify-end gap-2">
               <button
                 type="submit"
                 disabled={aiLoading}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-purple-400 px-4 py-2 text-xs font-bold text-ink-950 hover:bg-purple-300 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-signal px-4 py-2 text-xs font-bold text-ink-950 hover:bg-signal-dim disabled:opacity-50"
               >
                 <Bot className="h-3.5 w-3.5" />
                 {aiLoading ? "Analizando topología..." : "Ejecutar Auditoría IA"}
@@ -3373,11 +4677,51 @@ export default function SandboxPage() {
   );
 }
 
+function getUniqueCopyName(baseName: string, existingNamesLower: Set<string>): string {
+  const cleanBase = baseName.replace(/-copia(?:-\d+)?$/i, "");
+  const firstCandidate = `${cleanBase}-copia`;
+  if (!existingNamesLower.has(firstCandidate.toLowerCase())) {
+    return firstCandidate;
+  }
+  let idx = 2;
+  while (existingNamesLower.has(`${cleanBase}-copia-${idx}`.toLowerCase())) {
+    idx++;
+  }
+  return `${cleanBase}-copia-${idx}`;
+}
+
 function guessTemplateSlugFromNode(node: StudioNode, catalog: CatalogTemplateItem[]): string {
+  if (node.templateSlug) return node.templateSlug;
   const disk = (node.diskImage || "").toLowerCase();
   if (disk) {
     const match = catalog.find((c) => c.diskImage && c.diskImage.toLowerCase() === disk);
     if (match) return match.name;
+  }
+  const nt = (node.nodeType || "").toLowerCase();
+  if (nt === "ethernet_switch") return "ethernet_switch";
+  if (nt === "ethernet_hub") return "ethernet_hub";
+  if (nt === "cloud") return "cloud";
+  if (nt === "nat") return "nat";
+  if (nt === "vpcs") return "vpcs";
+  if (nt === "iou" || nt === "dynamips" || nt === "docker" || nt === "qemu") {
+    const stripped = node.name
+      .toLowerCase()
+      .replace(/-copia(?:-\d+)?$/i, "")
+      .replace(/-\d+$/, "")
+      .trim();
+    const byTypeAndPrefix = catalog.find((c) => {
+      if (c.templateType.toLowerCase() !== nt) return false;
+      const cn = c.name.toLowerCase();
+      return (
+        cn === stripped ||
+        cn.startsWith(stripped) ||
+        stripped.startsWith(cn) ||
+        cn.replace(/[^a-z0-9]/g, "").startsWith(stripped.replace(/[^a-z0-9]/g, ""))
+      );
+    });
+    if (byTypeAndPrefix) return byTypeAndPrefix.name;
+    const anyType = catalog.find((c) => c.templateType.toLowerCase() === nt);
+    if (anyType && nt !== "qemu") return anyType.name;
   }
   return node.name;
 }

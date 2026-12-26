@@ -18,8 +18,12 @@ import {
   MonitorUp,
   Download,
   Monitor,
+  PlugZap,
+  Unplug,
 } from "lucide-react";
 import { launchExternalConsole } from "@/lib/external-console";
+import { copyToClipboard } from "@/lib/clipboard";
+import { notifyToast } from "@/lib/toast";
 
 export interface ConsoleTarget {
   deviceName: string;
@@ -71,6 +75,7 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
   const [pasteText, setPasteText] = useState("");
   const [pasting, setPasting] = useState(false);
   const [viewMode, setViewMode] = useState<"terminal" | "webvnc">("terminal");
+  const [reconnectTick, setReconnectTick] = useState(0);
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -222,7 +227,7 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
       }
       fitRef.current = null;
     };
-  }, [target, viewMode]);
+  }, [target, viewMode, reconnectTick]);
 
   useEffect(() => {
     if (minimized) return;
@@ -294,8 +299,17 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
       if (action === "clear") {
         xtermRef.current?.clear();
       }
+      if (action === "disconnect") {
+        setConnected(false);
+        xtermRef.current?.writeln("\r\n\x1b[33m[NetworkStudio] Sesión Telnet desconectada.\x1b[0m");
+      }
       xtermRef.current?.focus();
     } catch {}
+  };
+
+  const handleReconnect = async () => {
+    await handleAction("disconnect");
+    setReconnectTick((n) => n + 1);
   };
 
   const handleBulkPaste = async () => {
@@ -321,9 +335,15 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
     }
   };
 
-  const copyTelnetCmd = () => {
-    navigator.clipboard.writeText(`telnet ${target.gns3Host} ${target.consolePort}`);
+  const copyTelnetCmd = async () => {
+    const cmd = `telnet ${target.gns3Host} ${target.consolePort}`;
+    const ok = await copyToClipboard(cmd);
+    if (!ok) {
+      notifyToast("No se pudo copiar el comando telnet", "error", 2200);
+      return;
+    }
     setCopied(true);
+    notifyToast("Comando telnet copiado", "info", 1800);
     setTimeout(() => setCopied(false), 1800);
   };
 
@@ -384,7 +404,7 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
                     {connected ? `Telnet :${target.consolePort}` : "Conectando..."}
                   </span>
                 </div>
-                <div className="font-mono text-[10px] text-slate-500 truncate">
+                <div className="font-mono text-[10px] text-slate-400 truncate">
                   {target.gns3Host}:{target.consolePort} · Emulación interactiva completa xterm.js
                 </div>
               </div>
@@ -473,6 +493,30 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
 
               <button
                 type="button"
+                onClick={handleReconnect}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-[#05080f] px-2.5 py-1.5 font-mono text-[11px] text-slate-300 hover:border-signal hover:text-signal transition"
+                title="Reconectar sesión Telnet"
+                aria-label="Reconectar consola"
+              >
+                <PlugZap className="h-3 w-3" />
+                <span className="hidden md:inline">Reconectar</span>
+              </button>
+
+              {connected && (
+                <button
+                  type="button"
+                  onClick={() => handleAction("disconnect")}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-[#05080f] px-2.5 py-1.5 font-mono text-[11px] text-rose-300 hover:border-rose-500/50 transition"
+                  title="Desconectar socket Telnet"
+                  aria-label="Desconectar consola"
+                >
+                  <Unplug className="h-3 w-3" />
+                  <span className="hidden lg:inline">Desconectar</span>
+                </button>
+              )}
+
+              <button
+                type="button"
                 onClick={() => setMinimized(true)}
                 className="rounded-lg border border-slate-800 bg-[#05080f] p-1.5 text-slate-300 hover:border-signal hover:text-signal transition"
                 title="Minimizar consola"
@@ -506,7 +550,7 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
           {/* Multi-device switcher tabs */}
           {targets && targets.length > 1 && onSwitchTarget && (
             <div className="shrink-0 flex items-center gap-1 overflow-x-auto border-b border-slate-800/80 bg-[#060a14] px-3 py-1.5">
-              <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-slate-500 shrink-0">
+              <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-slate-400 shrink-0">
                 Equipos:
               </span>
               {targets.map((t) => {
@@ -528,7 +572,7 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
                       }`}
                     />
                     <span>{t.deviceName}</span>
-                    <span className="text-[9px] text-slate-500">:{t.consolePort}</span>
+                    <span className="text-[9px] text-slate-400">:{t.consolePort}</span>
                   </button>
                 );
               })}
@@ -616,21 +660,25 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
           {showPasteBox && (
             <div className="shrink-0 border-b border-slate-800 bg-[#090f1d] p-3 space-y-2">
               <div className="flex items-center justify-between text-xs font-mono text-slate-300">
-                <span>Pegar bloque de comandos (se enviarán línea por línea de forma segura):</span>
+                <label htmlFor="console-bulk-paste">
+                  Pegar bloque de comandos (se enviarán línea por línea de forma segura):
+                </label>
                 <button
                   type="button"
                   onClick={() => setShowPasteBox(false)}
-                  className="text-slate-500 hover:text-white"
+                  aria-label="Cerrar panel de pegado de comandos"
+                  className="text-slate-400 hover:text-white"
                 >
                   Cerrar
                 </button>
               </div>
               <textarea
+                id="console-bulk-paste"
                 rows={4}
                 value={pasteText}
                 onChange={(e) => setPasteText(e.target.value)}
                 placeholder={"enable\nconfigure terminal\nhostname R1\n..."}
-                className="w-full rounded-lg border border-slate-700 bg-[#03050a] p-2.5 font-mono text-xs text-white focus:border-signal focus:outline-none"
+                className="noc-textarea font-mono"
               />
               <div className="flex justify-end">
                 <button
@@ -731,7 +779,7 @@ export function ConsoleTerminalModal({ target, targets, onSwitchTarget, onClose 
           )}
 
           {/* Boot / Usage Hint */}
-          <div className="shrink-0 border-t border-slate-800/70 bg-[#05080f] px-4 py-1.5 font-mono text-[10px] text-slate-500 flex items-center justify-between">
+          <div className="shrink-0 border-t border-slate-800/70 bg-[#05080f] px-4 py-1.5 font-mono text-[10px] text-slate-400 flex items-center justify-between">
             <span>
               Haz clic en la terminal y escribe directamente. Imágenes QEMU (IOSv / FortiGate) tardan ~20–40s en su primer arranque.
             </span>

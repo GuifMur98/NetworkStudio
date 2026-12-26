@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useId, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -31,9 +31,13 @@ import {
   LayoutGrid,
   Sparkles,
   ShieldCheck,
+  FolderOpen,
+  Search,
+  Trash2,
 } from "lucide-react";
 import { Badge, Button, Modal, Panel } from "@/components/ui";
 import { notifyToast } from "@/lib/toast";
+import { copyToClipboard } from "@/lib/clipboard";
 import type {
   DesktopProcessSnapshot,
   DesktopServerLogEntry,
@@ -71,6 +75,16 @@ function resolveTabFromHash(hash: string): SettingsTab | null {
     return clean;
   }
   return null;
+}
+
+function formatUptime(seconds: number): string {
+  if (!seconds || seconds < 0) return "0s";
+  const hrs = Math.floor(seconds / 3600);
+  const mins = Math.floor((seconds % 3600) / 60);
+  const secs = seconds % 60;
+  if (hrs > 0) return `${hrs}h ${mins}m ${secs}s`;
+  if (mins > 0) return `${mins}m ${secs}s`;
+  return `${secs}s`;
 }
 
 export default function SettingsPage() {
@@ -135,11 +149,16 @@ export default function SettingsPage() {
   const [updateInfo, setUpdateInfo] = useState<any>(null);
   const [desktopUpdateState, setDesktopUpdateState] = useState<string | null>(null);
 
-  // Processes & Identity
+  // Processes & Integrated Monitor
   const [processInfo, setProcessInfo] = useState<any>(null);
   const [desktopProcesses, setDesktopProcesses] = useState<DesktopProcessSnapshot | null>(null);
   const [serverLogs, setServerLogs] = useState<DesktopServerLogEntry[]>([]);
   const [refreshingProcesses, setRefreshingProcesses] = useState(false);
+  const [autoRefreshProcesses, setAutoRefreshProcesses] = useState(true);
+  const [autoScrollLogs, setAutoScrollLogs] = useState(true);
+  const [logStreamFilter, setLogStreamFilter] = useState<"all" | "stdout" | "stderr" | "system">("all");
+  const [logQuery, setLogQuery] = useState("");
+  const logsContainerRef = useRef<HTMLDivElement>(null);
 
   const currentSnapshot = useMemo(
     () =>
@@ -177,12 +196,14 @@ export default function SettingsPage() {
   };
 
   const copyReadOnly = async (field: "ova" | "repo", val: string) => {
-    try {
-      await navigator.clipboard.writeText(val);
-      setCopiedField(field);
-      notifyToast("Copiado al portapapeles", "info", 1800);
-      setTimeout(() => setCopiedField((prev) => (prev === field ? null : prev)), 2000);
-    } catch {}
+    const ok = await copyToClipboard(val);
+    if (!ok) {
+      notifyToast("No se pudo copiar al portapapeles", "error", 2200);
+      return;
+    }
+    setCopiedField(field);
+    notifyToast("Copiado al portapapeles", "info", 1800);
+    setTimeout(() => setCopiedField((prev) => (prev === field ? null : prev)), 2000);
   };
 
   const applyAiDiscovery = (d: any) => {
@@ -280,8 +301,8 @@ export default function SettingsPage() {
     }
   };
 
-  const loadProcesses = async () => {
-    setRefreshingProcesses(true);
+  const loadProcesses = useCallback(async (quiet = false) => {
+    if (!quiet) setRefreshingProcesses(true);
     try {
       const [pRes, dSnap] = await Promise.all([
         fetch("/api/processes", { cache: "no-store" })
@@ -295,9 +316,9 @@ export default function SettingsPage() {
         if (Array.isArray(dSnap.recentLogs)) setServerLogs(dSnap.recentLogs);
       }
     } finally {
-      setRefreshingProcesses(false);
+      if (!quiet) setRefreshingProcesses(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -314,18 +335,33 @@ export default function SettingsPage() {
 
   useEffect(() => {
     loadConfig();
-    loadProcesses();
+    loadProcesses(false);
     const unsub = window.networkstudioDesktop?.onUpdateStatus?.((st: any) => {
       setDesktopUpdateState(st?.message || JSON.stringify(st));
     });
     const unsubLogs = window.networkstudioDesktop?.onServerLog?.((entry: DesktopServerLogEntry) => {
-      setServerLogs((prev) => [...prev.slice(-149), entry]);
+      setServerLogs((prev) => [...prev.slice(-299), entry]);
     });
     return () => {
       if (typeof unsub === "function") unsub();
       if (typeof unsubLogs === "function") unsubLogs();
     };
-  }, []);
+  }, [loadProcesses]);
+
+  useEffect(() => {
+    if (!autoRefreshProcesses) return;
+    if (activeTab !== "procesos" && activeTab !== "all") return;
+    const timer = setInterval(() => {
+      loadProcesses(true);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [autoRefreshProcesses, activeTab, loadProcesses]);
+
+  useEffect(() => {
+    if (autoScrollLogs && logsContainerRef.current) {
+      logsContainerRef.current.scrollTop = logsContainerRef.current.scrollHeight;
+    }
+  }, [serverLogs, autoScrollLogs]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -521,16 +557,6 @@ export default function SettingsPage() {
     if (res?.message) setDesktopUpdateState(res.message);
   };
 
-  const handleOpenMonitor = async () => {
-    if (typeof window !== "undefined" && window.networkstudioDesktop?.openProcessMonitor) {
-      await window.networkstudioDesktop.openProcessMonitor();
-      return;
-    }
-    if (typeof window !== "undefined") {
-      window.open("/monitor", "_blank", "noopener,noreferrer");
-    }
-  };
-
   const handleTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
     e.preventDefault();
@@ -542,6 +568,24 @@ export default function SettingsPage() {
     selectTab(nextTab);
     tabRefs.current[nextTab]?.focus();
   };
+
+  const filteredServerLogs = useMemo(() => {
+    const q = logQuery.trim().toLowerCase();
+    return serverLogs.filter((entry) => {
+      if (logStreamFilter !== "all" && entry.stream !== logStreamFilter) return false;
+      if (q && !entry.line.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [serverLogs, logStreamFilter, logQuery]);
+
+  const totalChromiumRamMb = useMemo(() => {
+    if (!desktopProcesses?.appMetrics) return 0;
+    return Number(
+      desktopProcesses.appMetrics.reduce((acc, m) => acc + (m.memoryMB || 0), 0).toFixed(1)
+    );
+  }, [desktopProcesses]);
+
+  const serverData = desktopProcesses?.serverProcess || processInfo?.serverProcess;
 
   const sourceBadge = (key: string) => {
     const src = sources[key] || "default";
@@ -589,7 +633,7 @@ export default function SettingsPage() {
               Centro de Control, Entorno y Versiones
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 mt-1">
-              Administra GNS3, tutor IA, releases de GitHub, SQLite y procesos visibles desde un solo lugar.
+              Administra GNS3, tutor IA, releases de GitHub, SQLite y monitor de procesos desde un solo lugar.
             </p>
           </div>
         </div>
@@ -728,13 +772,10 @@ export default function SettingsPage() {
             <Badge tone="success">0 ocultos</Badge>
           </div>
           <div className="mt-2 font-mono text-xs font-bold text-white truncate">
-            {desktopProcesses?.serverProcess?.executable ||
-              processInfo?.serverProcess?.executableName ||
-              "NetworkStudio-Server"}
+            {serverData?.executable || serverData?.executableName || "NetworkStudio-Server"}
           </div>
           <div className="mt-0.5 font-mono text-[10px] text-slate-400 truncate">
-            PID {desktopProcesses?.serverProcess?.pid || processInfo?.serverProcess?.pid || "—"} · Puerto{" "}
-            {desktopProcesses?.serverProcess?.port || processInfo?.serverProcess?.port || 3000}
+            PID {serverData?.pid || "—"} · Puerto {serverData?.port || 3000}
           </div>
         </button>
       </div>
@@ -843,7 +884,7 @@ export default function SettingsPage() {
                 value={gns3Host}
                 onChange={(e) => setGns3Host(e.target.value)}
                 placeholder="http://192.168.56.10:3080"
-                className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white focus:border-signal focus:outline-none"
+                className="noc-input font-mono"
               />
             </div>
 
@@ -856,7 +897,7 @@ export default function SettingsPage() {
                 id={`${formId}-gns3-user`}
                 value={gns3User}
                 onChange={(e) => setGns3User(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white focus:border-signal focus:outline-none"
+                className="noc-input font-mono"
               />
             </div>
 
@@ -872,7 +913,7 @@ export default function SettingsPage() {
                   value={gns3Pass}
                   onChange={(e) => setGns3Pass(e.target.value)}
                   placeholder={hasGns3Pass ? "•••••••• (guardada)" : "Sin contraseña"}
-                  className="w-full rounded-xl border border-slate-700 bg-[#05080f] pl-3 pr-9 py-2 font-mono text-white focus:border-signal focus:outline-none"
+                  className="noc-input pr-9 font-mono"
                 />
                 <button
                   type="button"
@@ -900,7 +941,7 @@ export default function SettingsPage() {
                   id={`${formId}-ova-url`}
                   value={ovaDownloadUrl}
                   readOnly
-                  className="flex-1 min-w-0 rounded-xl border border-slate-800 bg-[#04070d] px-3 py-2 font-mono text-slate-300 cursor-default select-all focus:outline-none"
+                  className="noc-input flex-1 min-w-0 font-mono cursor-default select-all"
                 />
                 <Button variant="outline" size="sm" onClick={() => copyReadOnly("ova", ovaDownloadUrl)}>
                   {copiedField === "ova" ? (
@@ -939,7 +980,7 @@ export default function SettingsPage() {
                       saveExternalConsoleTemplate(v);
                     }
                   }}
-                  className="rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white focus:border-signal focus:outline-none"
+                  className="noc-select font-mono"
                 >
                   <option value="">Automático (PuTTY / telnet:// del sistema)</option>
                   <option value="putty.exe -telnet {host} {port}">PuTTY CLI (-telnet)</option>
@@ -954,7 +995,7 @@ export default function SettingsPage() {
                     saveExternalConsoleTemplate(e.target.value);
                   }}
                   placeholder="Vacío = auto (PuTTY / telnet://{host}:{port})"
-                  className="sm:col-span-2 rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white focus:border-signal focus:outline-none"
+                  className="noc-input sm:col-span-2 font-mono"
                 />
               </div>
             </div>
@@ -1055,7 +1096,7 @@ export default function SettingsPage() {
                 id={`${formId}-ai-provider`}
                 value={aiProvider}
                 onChange={(e) => setAiProvider(e.target.value as any)}
-                className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 text-white focus:border-signal focus:outline-none"
+                className="noc-select"
               >
                 <option value="auto">Auto (Ollama → Gemini → Offline)</option>
                 <option value="ollama">Ollama Local</option>
@@ -1074,7 +1115,7 @@ export default function SettingsPage() {
                   id={`${formId}-ollama-url`}
                   value={ollamaBaseUrl}
                   onChange={(e) => setOllamaBaseUrl(e.target.value)}
-                  className="flex-1 min-w-0 rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white focus:border-signal focus:outline-none"
+                  className="noc-input flex-1 min-w-0 font-mono"
                 />
                 <Button variant="outline" size="sm" loading={detectingOllama} onClick={handleDetectOllama}>
                   Detectar
@@ -1097,7 +1138,7 @@ export default function SettingsPage() {
                   id={`${formId}-ollama-model`}
                   value={ollamaModel}
                   onChange={(e) => setOllamaModel(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white focus:border-signal focus:outline-none"
+                  className="noc-select font-mono"
                 >
                   <option value="">(Primer modelo disponible)</option>
                   {ollamaModels.map((m) => (
@@ -1112,7 +1153,7 @@ export default function SettingsPage() {
                   value={ollamaModel}
                   onChange={(e) => setOllamaModel(e.target.value)}
                   placeholder="Ej: llama3.1:8b"
-                  className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white focus:border-signal focus:outline-none"
+                  className="noc-input font-mono"
                 />
               )}
             </div>
@@ -1127,7 +1168,7 @@ export default function SettingsPage() {
                   id={`${formId}-gemini-model`}
                   value={geminiModel}
                   onChange={(e) => setGeminiModel(e.target.value)}
-                  className="flex-1 min-w-0 rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white focus:border-signal focus:outline-none"
+                  className="noc-select flex-1 min-w-0 font-mono"
                 >
                   {Array.from(new Set([...(geminiModel ? [geminiModel] : []), ...geminiModels])).map(
                     (m) => (
@@ -1167,7 +1208,7 @@ export default function SettingsPage() {
                     if (geminiApiKey.trim()) handleDetectGemini();
                   }}
                   placeholder={hasGeminiKey ? "•••••••• (configurada — escribe solo para cambiar)" : "AIza..."}
-                  className="w-full rounded-xl border border-slate-700 bg-[#05080f] pl-3 pr-9 py-2 font-mono text-white focus:border-signal focus:outline-none"
+                  className="noc-input pr-9 font-mono"
                 />
                 <button
                   type="button"
@@ -1218,7 +1259,7 @@ export default function SettingsPage() {
                   id={`${formId}-github-repo`}
                   value={githubRepo}
                   readOnly
-                  className="flex-1 min-w-0 rounded-xl border border-slate-800 bg-[#04070d] px-3 py-2 font-mono text-slate-300 cursor-default select-all focus:outline-none"
+                  className="noc-input flex-1 min-w-0 font-mono cursor-default select-all"
                 />
                 <Button
                   variant="outline"
@@ -1379,28 +1420,48 @@ export default function SettingsPage() {
         </Panel>
       )}
 
-      {/* 5. Identity & Visible Processes Monitor */}
+      {/* 5. Identity & Integrated Live Processes Monitor */}
       {showSection("procesos") && (
         <Panel id="procesos" className="p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
             <div>
               <h2 className="text-base font-bold text-white flex items-center gap-2">
                 <Cpu className="h-4 w-4 text-signal" />
-                Identidad del Proyecto y Procesos Activos en el PC
+                Identidad del Proyecto, Procesos y Consola en Vivo
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
-                Supervisión transparente de ejecutables, PIDs, puertos y consola del servidor en vivo.
+                Monitor integrado en tiempo real: ejecutables, PIDs, consumo, puertos y logs del servidor sin procesos ocultos.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button variant="secondary" size="sm" loading={refreshingProcesses} onClick={loadProcesses}>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <label className="inline-flex items-center gap-2 text-xs font-mono text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={autoRefreshProcesses}
+                  onChange={(e) => setAutoRefreshProcesses(e.target.checked)}
+                  className="rounded border-slate-700 bg-[#05080f]"
+                />
+                Auto-refresco (3s)
+              </label>
+              <Button
+                variant="secondary"
+                size="sm"
+                loading={refreshingProcesses}
+                onClick={() => loadProcesses(false)}
+              >
                 <RefreshCw className="h-3.5 w-3.5" />
-                Actualizar Procesos
+                Actualizar
               </Button>
-              <Button variant="outline" size="sm" onClick={handleOpenMonitor}>
-                <Eye className="h-3.5 w-3.5" />
-                Abrir Ventana Monitor
-              </Button>
+              {isDesktopMode && serverData?.execPath && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => window.networkstudioDesktop?.showItemInFolder?.(serverData.execPath)}
+                >
+                  <FolderOpen className="h-3.5 w-3.5" />
+                  Ubicar Ejecutable
+                </Button>
+              )}
               {isDesktopMode && window.networkstudioDesktop?.quitAllProcesses && (
                 <Button
                   variant="danger"
@@ -1414,6 +1475,7 @@ export default function SettingsPage() {
             </div>
           </div>
 
+          {/* Identity Showcase */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-center rounded-xl border border-slate-800 bg-[#05080f] p-4">
             <div className="lg:col-span-2 overflow-hidden rounded-xl border border-slate-800/90">
               <img
@@ -1449,6 +1511,72 @@ export default function SettingsPage() {
             </div>
           </div>
 
+          {/* Integrated Monitor KPI Strip */}
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+            <div className="rounded-xl border border-slate-800 bg-[#05080f] p-3.5">
+              <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
+                App Principal
+              </div>
+              <div className="font-mono text-base font-extrabold text-white mt-1 tabular-nums">
+                {desktopProcesses?.mainProcess?.pid ? `PID ${desktopProcesses.mainProcess.pid}` : "Modo Web"}
+              </div>
+              <div className="font-mono text-[10px] text-signal truncate">
+                {desktopProcesses?.mainProcess?.executable || "Navegador"}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-800 bg-[#05080f] p-3.5">
+              <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
+                Servidor Next.js
+              </div>
+              <div className="font-mono text-base font-extrabold text-white mt-1 tabular-nums">
+                PID {serverData?.pid || "—"}
+              </div>
+              <div className="font-mono text-[10px] text-emerald-300 truncate">
+                {serverData?.executable || serverData?.executableName || "NetworkStudio-Server"}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-800 bg-[#05080f] p-3.5">
+              <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
+                Puerto & Uptime
+              </div>
+              <div className="font-mono text-base font-extrabold text-signal mt-1 tabular-nums">
+                :{serverData?.port || 3000}
+              </div>
+              <div className="font-mono text-[10px] text-slate-400">
+                Activo {formatUptime(serverData?.uptimeSeconds || 0)}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-800 bg-[#05080f] p-3.5">
+              <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
+                Memoria Server / UI
+              </div>
+              <div className="font-mono text-base font-extrabold text-white mt-1 tabular-nums">
+                {processInfo?.serverProcess?.memoryRssMb ?? "—"} MB
+              </div>
+              <div className="font-mono text-[10px] text-slate-400">
+                {desktopProcesses
+                  ? `UI Chromium: ${totalChromiumRamMb} MB`
+                  : `Heap: ${processInfo?.serverProcess?.heapUsedMb ?? "—"} MB`}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-800 bg-[#05080f] p-3.5 col-span-2 lg:col-span-1">
+              <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
+                Ventanas Activas
+              </div>
+              <div className="font-mono text-base font-extrabold text-white mt-1 tabular-nums">
+                {desktopProcesses?.activeWindows?.length ?? 1}
+              </div>
+              <div className="font-mono text-[10px] text-slate-400">
+                Auto-refresco {autoRefreshProcesses ? "ON (3s)" : "Pausado"}
+              </div>
+            </div>
+          </div>
+
+          {/* Active Processes Table */}
           <div className="overflow-x-auto rounded-xl border border-slate-800 bg-[#05080f]">
             <table className="w-full text-left text-xs font-mono">
               <thead className="border-b border-slate-800 bg-[#080d18] text-[11px] text-slate-400">
@@ -1467,81 +1595,133 @@ export default function SettingsPage() {
                     <td className="px-4 py-2.5 text-signal">{desktopProcesses.mainProcess.executable}</td>
                     <td className="px-4 py-2.5 tabular-nums">{desktopProcesses.mainProcess.pid}</td>
                     <td className="px-4 py-2.5">{desktopProcesses.localUrl}</td>
-                    <td className="px-4 py-2.5 text-emerald-300">Visible (UI + Tray)</td>
+                    <td className="px-4 py-2.5">
+                      <Badge tone="success">Visible (UI + Tray)</Badge>
+                    </td>
                   </tr>
                 )}
-                {(desktopProcesses?.serverProcess || processInfo?.serverProcess) && (
+                {serverData && (
                   <tr>
-                    <td className="px-4 py-2.5 font-semibold text-white">Servidor Web & API</td>
+                    <td className="px-4 py-2.5 font-semibold text-white">Servidor Web & API GNS3</td>
                     <td className="px-4 py-2.5 text-signal">
-                      {desktopProcesses?.serverProcess?.executable ||
-                        processInfo?.serverProcess?.executableName}
+                      {serverData.executable || serverData.executableName}
                     </td>
+                    <td className="px-4 py-2.5 tabular-nums">{serverData.pid}</td>
                     <td className="px-4 py-2.5 tabular-nums">
-                      {desktopProcesses?.serverProcess?.pid || processInfo?.serverProcess?.pid}
+                      127.0.0.1:{serverData.port} · {processInfo?.serverProcess?.memoryRssMb ?? "—"} MB
                     </td>
-                    <td className="px-4 py-2.5 tabular-nums">
-                      :{desktopProcesses?.serverProcess?.port || processInfo?.serverProcess?.port} ·{" "}
-                      {processInfo?.serverProcess?.memoryRssMb ?? "-"} MB
-                    </td>
-                    <td className="px-4 py-2.5 text-emerald-300">
-                      {desktopProcesses?.serverProcess
-                        ? desktopProcesses.serverProcess.running
-                          ? "Activo (Vinculado)"
-                          : "Detenido"
-                        : `Activo (${processInfo?.serverProcess?.title})`}
+                    <td className="px-4 py-2.5">
+                      <Badge tone={serverData.running === false ? "danger" : "success"}>
+                        {serverData.running === false ? "Detenido" : "Activo (Watchdog)"}
+                      </Badge>
                     </td>
                   </tr>
                 )}
                 {desktopProcesses?.appMetrics?.map((m) => (
                   <tr key={`${m.pid}-${m.type}`} className="text-slate-400">
-                    <td className="px-4 py-2">Subproceso Chromium ({m.type})</td>
+                    <td className="px-4 py-2">Chromium ({m.type})</td>
                     <td className="px-4 py-2">NetworkStudio.exe</td>
                     <td className="px-4 py-2 tabular-nums">{m.pid}</td>
                     <td className="px-4 py-2 tabular-nums">
                       {m.memoryMB} MB · CPU {m.cpuPercent}%
                     </td>
-                    <td className="px-4 py-2 text-slate-300">Identificado</td>
+                    <td className="px-4 py-2">
+                      <Badge tone="neutral">Identificado</Badge>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
 
-          {serverLogs.length > 0 && (
-            <div className="rounded-xl border border-slate-800 bg-[#04070d] p-3.5 space-y-2">
-              <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                <span className="flex items-center gap-1.5 text-slate-300 font-bold">
-                  <Terminal className="h-3.5 w-3.5 text-signal" />
-                  Últimos Logs de NetworkStudio-Server ({serverLogs.length} líneas)
-                </span>
-                <button
-                  type="button"
-                  onClick={handleOpenMonitor}
-                  className="text-signal hover:underline"
-                >
-                  Ver consola completa →
-                </button>
+          {/* Integrated Live Server Console */}
+          <div className="rounded-xl border border-slate-800 bg-[#04070d] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-mono font-bold text-slate-200">
+                <Terminal className="h-4 w-4 text-signal" />
+                <span>Consola en Vivo de NetworkStudio-Server</span>
+                <Badge tone="neutral">{filteredServerLogs.length}</Badge>
               </div>
-              <div className="max-h-40 overflow-y-auto space-y-1 font-mono text-[11px]">
-                {serverLogs.slice(-25).map((entry, idx) => (
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <Search className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    value={logQuery}
+                    onChange={(e) => setLogQuery(e.target.value)}
+                    placeholder="Filtrar logs..."
+                    aria-label="Filtrar logs del servidor"
+                    className="noc-input noc-input-sm pl-8 pr-3 w-40 sm:w-48 font-mono"
+                  />
+                </div>
+
+                <div className="inline-flex rounded-lg border border-slate-800 bg-[#070b14] p-0.5 text-[11px] font-mono">
+                  {(["all", "stdout", "stderr", "system"] as const).map((kind) => (
+                    <button
+                      key={kind}
+                      type="button"
+                      onClick={() => setLogStreamFilter(kind)}
+                      className={`rounded-md px-2.5 py-1 capitalize transition ${
+                        logStreamFilter === kind
+                          ? "bg-signal/20 text-signal font-bold"
+                          : "text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      {kind === "all" ? "Todos" : kind}
+                    </button>
+                  ))}
+                </div>
+
+                <label className="inline-flex items-center gap-1.5 text-[11px] font-mono text-slate-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={autoScrollLogs}
+                    onChange={(e) => setAutoScrollLogs(e.target.checked)}
+                    className="rounded border-slate-700 bg-[#05080f]"
+                  />
+                  Auto-scroll
+                </label>
+
+                <Button variant="ghost" size="xs" onClick={() => setServerLogs([])}>
+                  <Trash2 className="h-3 w-3" />
+                  Limpiar
+                </Button>
+              </div>
+            </div>
+
+            <div
+              ref={logsContainerRef}
+              className="noc-well h-56 overflow-y-auto p-3 font-mono text-[11px] space-y-1"
+            >
+              {filteredServerLogs.length === 0 ? (
+                <div className="flex h-full flex-col items-center justify-center text-center text-slate-400 gap-1">
+                  <Server className="h-4 w-4 text-slate-500" />
+                  <p>
+                    {isDesktopMode
+                      ? "Esperando eventos del servidor (NetworkStudio-Server.exe)..."
+                      : "En modo navegador web, los logs de salida se muestran en la terminal visible del servidor Next.js."}
+                  </p>
+                </div>
+              ) : (
+                filteredServerLogs.map((entry, idx) => (
                   <div
                     key={`${entry.timestamp}-${idx}`}
-                    className={
+                    className={`leading-relaxed break-all ${
                       entry.stream === "stderr"
                         ? "text-rose-300"
                         : entry.stream === "system"
                           ? "text-amber-300"
                           : "text-slate-300"
-                    }
+                    }`}
                   >
                     <span className="text-slate-500">[{entry.timestamp.slice(11, 19)}]</span>{" "}
+                    <span className="text-slate-400 uppercase text-[10px]">[{entry.stream}]</span>{" "}
                     {entry.line}
                   </div>
-                ))}
-              </div>
+                ))
+              )}
             </div>
-          )}
+          </div>
         </Panel>
       )}
 

@@ -20,6 +20,7 @@ import {
   MonitorUp,
   MousePointer,
   Pause,
+  Pencil,
   Play,
   RotateCcw,
   Settings2,
@@ -36,10 +37,13 @@ import {
 import type { MappedNodePort } from "@/lib/gns3-catalog";
 import { launchExternalConsole } from "@/lib/external-console";
 import { classifyDeviceKind, NetworkNodeGlyph } from "@/components/NetworkNodeGlyph";
+import { copyToClipboard } from "@/lib/clipboard";
+import { notifyToast } from "@/lib/toast";
 
 export interface StudioNode {
   nodeId: string;
   name: string;
+  templateSlug?: string;
   status: "started" | "stopped" | "suspended";
   nodeType: string;
   category?: string;
@@ -145,6 +149,8 @@ interface Props {
   snapToGrid: boolean;
   showGrid?: boolean;
   showInterfaceLabels: boolean;
+  sceneWidth?: number;
+  sceneHeight?: number;
   selectedNodeIds: string[];
   selectedLinkId: string | null;
   gns3Host: string;
@@ -180,6 +186,12 @@ interface Props {
 function getNodeVisualMeta(node: StudioNode) {
   const sym = (node.symbol || "").toLowerCase();
   const t = `${node.nodeType} ${node.category || ""} ${node.name} ${sym}`.toLowerCase();
+  if (sym.includes("wireless_router") || t.includes("wireless") || t.includes("vwlc")) {
+    return { color: "#38bdf8", badge: "WLC" };
+  }
+  if (sym.includes("docker_guest") || node.nodeType === "docker") {
+    return { color: "#38bdf8", badge: "DCK" };
+  }
   if (sym.includes("multilayer") || t.includes("vios_l2") || t.includes("vios-l2") || t.includes("cat9") || t.includes("l3-sw")) {
     return { color: "#38bdf8", badge: "L2/3" };
   }
@@ -225,6 +237,10 @@ function summarizeFilters(filters?: StudioLinkFilters): string | null {
   if (Array.isArray(filters.corrupt) && filters.corrupt[0] > 0) {
     parts.push(`${filters.corrupt[0]}% corrupt`);
   }
+  if (Array.isArray(filters.bpf) && typeof filters.bpf[0] === "string" && filters.bpf[0].trim()) {
+    const cleanBpf = filters.bpf[0].trim();
+    parts.push(`BPF: ${cleanBpf.length > 14 ? `${cleanBpf.slice(0, 14)}…` : cleanBpf}`);
+  }
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
@@ -236,6 +252,8 @@ export function Gns3StudioCanvas({
   snapToGrid,
   showGrid = true,
   showInterfaceLabels,
+  sceneWidth,
+  sceneHeight,
   selectedNodeIds,
   selectedLinkId,
   gns3Host,
@@ -317,8 +335,9 @@ export function Gns3StudioCanvas({
   } | null>(null);
   const [cursorSvg, setCursorSvg] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
-  // Drawing creation modal/popover (for note, rect, ellipse, line)
+  // Drawing creation / edit modal/popover (for note, rect, ellipse, line)
   const [drawingInput, setDrawingInput] = useState<{
+    editingDrawingId?: string;
     kind: "note" | "rect" | "ellipse" | "line";
     svgX: number;
     svgY: number;
@@ -416,6 +435,137 @@ export function Gns3StudioCanvas({
   const vbH = bounds.height / zoom;
   const vbX = bounds.minX + (bounds.width - vbW) / 2 - pan.x;
   const vbY = bounds.minY + (bounds.height - vbH) / 2 - pan.y;
+
+  const zoomRef = useRef(zoom);
+  const panRef = useRef(pan);
+  const boundsRef = useRef(bounds);
+  zoomRef.current = zoom;
+  panRef.current = pan;
+  boundsRef.current = bounds;
+
+  useEffect(() => {
+    const svgEl = svgRef.current;
+    if (!svgEl) return;
+
+    const onNativeWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const rect = svgEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      const curZoom = zoomRef.current;
+      const curPan = panRef.current;
+      const b = boundsRef.current;
+
+      const curVbW = b.width / curZoom;
+      const curVbH = b.height / curZoom;
+      const curVbX = b.minX + (b.width - curVbW) / 2 - curPan.x;
+      const curVbY = b.minY + (b.height - curVbH) / 2 - curPan.y;
+
+      const fx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const fy = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+
+      const svgCursorX = curVbX + fx * curVbW;
+      const svgCursorY = curVbY + fy * curVbH;
+
+      const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+      const nextZoom = Math.max(0.35, Math.min(2.6, +(curZoom * factor).toFixed(3)));
+      if (nextZoom === curZoom) return;
+
+      const nextVbW = b.width / nextZoom;
+      const nextVbH = b.height / nextZoom;
+      const nextPanX = b.minX + (b.width - nextVbW) / 2 + fx * nextVbW - svgCursorX;
+      const nextPanY = b.minY + (b.height - nextVbH) / 2 + fy * nextVbH - svgCursorY;
+
+      setZoom(nextZoom);
+      setPan({ x: nextPanX, y: nextPanY });
+    };
+
+    svgEl.addEventListener("wheel", onNativeWheel, { passive: false });
+    return () => {
+      svgEl.removeEventListener("wheel", onNativeWheel);
+    };
+  }, []);
+
+  const handleFitToTopology = () => {
+    if (nodes.length === 0 && drawings.length === 0) {
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+      return;
+    }
+
+    const minContentX = Math.min(
+      ...nodes.map((n) => n.x - 65),
+      ...drawings.map((d) => d.x - 20)
+    );
+    const maxContentX = Math.max(
+      ...nodes.map((n) => n.x + 65),
+      ...drawings.map((d) => d.x + (d.width || 120) + 20)
+    );
+    const minContentY = Math.min(
+      ...nodes.map((n) => n.y - 55),
+      ...drawings.map((d) => d.y - 25)
+    );
+    const maxContentY = Math.max(
+      ...nodes.map((n) => n.y + 55),
+      ...drawings.map((d) => d.y + (d.height || 40) + 20)
+    );
+
+    const contentW = Math.max(240, maxContentX - minContentX + 120);
+    const contentH = Math.max(180, maxContentY - minContentY + 100);
+    const centerX = (minContentX + maxContentX) / 2;
+    const centerY = (minContentY + maxContentY) / 2;
+
+    const svgRect = svgRef.current?.getBoundingClientRect();
+    let ratioScale = 1;
+    if (svgRect && svgRect.width > 0 && svgRect.height > 0) {
+      const viewAspect = svgRect.width / svgRect.height;
+      const boundsAspect = bounds.width / bounds.height;
+      if (viewAspect > boundsAspect) {
+        // SVG width expanded beyond bounds aspect
+        ratioScale = Math.min(bounds.height / contentH, (bounds.height * viewAspect) / contentW);
+      } else {
+        ratioScale = Math.min(bounds.width / contentW, (bounds.width / viewAspect) / contentH);
+      }
+    } else {
+      ratioScale = Math.min(bounds.width / contentW, bounds.height / contentH);
+    }
+
+    const targetZoom = Math.max(0.35, Math.min(2.2, +ratioScale.toFixed(2)));
+    const boundsCenterX = bounds.minX + bounds.width / 2;
+    const boundsCenterY = bounds.minY + bounds.height / 2;
+
+    setZoom(targetZoom);
+    setPan({
+      x: boundsCenterX - centerX,
+      y: boundsCenterY - centerY,
+    });
+  };
+
+  const openEditDrawingPopover = (d: StudioDrawing, clientX?: number, clientY?: number) => {
+    const fallbackPop = containerRef.current
+      ? {
+          x: Math.max(16, Math.min(containerRef.current.clientWidth - 290, 80)),
+          y: Math.max(16, Math.min(containerRef.current.clientHeight - 250, 80)),
+        }
+      : { x: 40, y: 40 };
+    const pop =
+      typeof clientX === "number" && typeof clientY === "number"
+        ? getRelativePopupCoords(clientX, clientY, 290, 250)
+        : fallbackPop;
+    setDrawingInput({
+      editingDrawingId: d.drawingId,
+      kind: d.kind || "note",
+      svgX: d.x,
+      svgY: d.y,
+      screenX: pop.x,
+      screenY: pop.y,
+      text: d.text || "",
+      width: d.width || (d.kind === "note" ? 140 : 220),
+      height: d.height || (d.kind === "line" ? 16 : d.kind === "note" ? 32 : 130),
+      stroke: d.stroke || "#38f0c8",
+      fill: d.fill || "#0ea5e918",
+    });
+  };
 
   const clientToSvg = (clientX: number, clientY: number): { x: number; y: number } => {
     const svg = svgRef.current;
@@ -638,12 +788,6 @@ export function Gns3StudioCanvas({
     }
   };
 
-  const handleWheelZoom = (e: React.WheelEvent<SVGSVGElement>) => {
-    e.preventDefault();
-    const factor = e.deltaY < 0 ? 0.12 : -0.12;
-    setZoom((z) => Math.max(0.35, Math.min(2.6, +(z + factor).toFixed(2))));
-  };
-
   const handleCanvasDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     const templateId = e.dataTransfer.getData("application/gns3-template-id");
@@ -723,6 +867,7 @@ export function Gns3StudioCanvas({
               onClick={() => setZoom((z) => Math.max(0.35, +(z - 0.15).toFixed(2)))}
               className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white transition"
               title="Alejar"
+              aria-label="Alejar zoom del lienzo"
             >
               <ZoomOut className="h-3.5 w-3.5" />
             </button>
@@ -732,8 +877,9 @@ export function Gns3StudioCanvas({
                 setZoom(1);
                 setPan({ x: 0, y: 0 });
               }}
-              className="rounded px-1.5 py-0.5 text-slate-300 hover:bg-slate-800 hover:text-signal transition"
+              className="rounded px-1.5 py-0.5 text-slate-300 hover:bg-slate-800 hover:text-signal transition tabular-nums"
               title="Restablecer zoom 100%"
+              aria-label="Restablecer zoom al 100%"
             >
               {Math.round(zoom * 100)}%
             </button>
@@ -742,17 +888,16 @@ export function Gns3StudioCanvas({
               onClick={() => setZoom((z) => Math.min(2.6, +(z + 0.15).toFixed(2)))}
               className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white transition"
               title="Acercar"
+              aria-label="Acercar zoom del lienzo"
             >
               <ZoomIn className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
-              onClick={() => {
-                setZoom(1);
-                setPan({ x: 0, y: 0 });
-              }}
+              onClick={handleFitToTopology}
               className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-signal transition"
               title="Encajar toda la topología"
+              aria-label="Encajar toda la topología en la vista"
             >
               <Maximize2 className="h-3.5 w-3.5" />
             </button>
@@ -825,6 +970,7 @@ export function Gns3StudioCanvas({
               onClick={() => onBatchNodeAction(selectedNodeIds, "lock")}
               className="rounded-md border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-slate-300 hover:text-white"
               title="Bloquear posición"
+              aria-label="Bloquear posición de nodos seleccionados"
             >
               <Lock className="h-3 w-3" />
             </button>
@@ -833,6 +979,7 @@ export function Gns3StudioCanvas({
               onClick={() => onBatchNodeAction(selectedNodeIds, "unlock")}
               className="rounded-md border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-slate-300 hover:text-white"
               title="Desbloquear posición"
+              aria-label="Desbloquear posición de nodos seleccionados"
             >
               <Unlock className="h-3 w-3" />
             </button>
@@ -848,6 +995,7 @@ export function Gns3StudioCanvas({
               onClick={() => onSelectNodes([])}
               className="rounded-md px-1.5 py-0.5 text-slate-400 hover:text-white"
               title="Limpiar selección"
+              aria-label="Limpiar selección múltiple"
             >
               <X className="h-3 w-3" />
             </button>
@@ -860,7 +1008,6 @@ export function Gns3StudioCanvas({
         <svg
           ref={svgRef}
           viewBox={`${vbX} ${vbY} ${vbW} ${vbH}`}
-          onWheel={handleWheelZoom}
           className={`h-full w-full select-none ${
             toolMode === "pan"
               ? "cursor-grab active:cursor-grabbing"
@@ -905,6 +1052,35 @@ export function Gns3StudioCanvas({
             fill={showGrid ? "url(#gns3-grid-lg)" : "#05080f"}
           />
 
+          {/* Project Scene Bounds Frame */}
+          {typeof sceneWidth === "number" &&
+            typeof sceneHeight === "number" &&
+            sceneWidth > 0 &&
+            sceneHeight > 0 && (
+              <g pointerEvents="none">
+                <rect
+                  x={-sceneWidth / 2}
+                  y={-sceneHeight / 2}
+                  width={sceneWidth}
+                  height={sceneHeight}
+                  rx="8"
+                  fill="none"
+                  stroke="rgba(56, 240, 200, 0.18)"
+                  strokeWidth="1.5"
+                  strokeDasharray="10 6"
+                />
+                <text
+                  x={-sceneWidth / 2 + 12}
+                  y={-sceneHeight / 2 + 18}
+                  fill="rgba(148, 163, 184, 0.45)"
+                  fontSize="10"
+                  fontFamily="monospace"
+                >
+                  Escena GNS3 · {sceneWidth}×{sceneHeight}px
+                </text>
+              </g>
+            )}
+
           {/* Drawings / Shapes / Notes (ordered by z) */}
           {sortedDrawings.map((d) => {
             const dPos = effectiveDrawingPos(d);
@@ -944,7 +1120,7 @@ export function Gns3StudioCanvas({
                 }}
                 onDoubleClick={(e) => {
                   e.stopPropagation();
-                  onDeleteDrawing(d.drawingId);
+                  openEditDrawingPopover(d, e.clientX, e.clientY);
                 }}
               >
                 {kind === "rect" && (
@@ -1346,9 +1522,18 @@ export function Gns3StudioCanvas({
                 </text>
 
                 {node.locked && (
-                  <text x="19" y="-23" textAnchor="middle" fill="#fbbf24" fontSize="8.5" fontFamily="monospace">
-                    🔒
-                  </text>
+                  <g
+                    transform="translate(19, -27)"
+                    stroke="#fbbf24"
+                    strokeWidth="1.25"
+                    fill="none"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-label="Nodo fijado"
+                  >
+                    <rect x="-3.5" y="-1" width="7" height="5.2" rx="1.2" fill="#451a03" />
+                    <path d="M-2 -1v-1.8a2 2 0 0 1 4 0V-1" />
+                  </g>
                 )}
 
                 <circle
@@ -1383,7 +1568,7 @@ export function Gns3StudioCanvas({
                   x="0"
                   y="28"
                   textAnchor="middle"
-                  fill={node.consolePort ? "#38f0c8" : "#64748b"}
+                  fill={node.consolePort ? "#38f0c8" : "#94a3b8"}
                   fontSize="8"
                   fontFamily="monospace"
                 >
@@ -1428,13 +1613,13 @@ export function Gns3StudioCanvas({
           <div
             onClick={(e) => e.stopPropagation()}
             style={{ left: portPicker.screenX, top: portPicker.screenY }}
-            className="absolute z-40 w-72 rounded-xl border border-signal/40 bg-[#0a101d]/95 shadow-2xl backdrop-blur-md overflow-hidden text-xs"
+            className="ns-popover-surface absolute z-40 w-72 rounded-xl border border-signal/40 bg-[#0a101d]/95 shadow-2xl backdrop-blur-md overflow-hidden text-xs"
           >
             <div className="flex items-center justify-between border-b border-slate-800 bg-[#060911] px-3 py-2">
               <span className="font-mono font-bold text-white truncate">
                 {pendingCable ? `Conectar a ${portPicker.node.name}` : `Origen: ${portPicker.node.name}`}
               </span>
-              <button type="button" onClick={() => setPortPicker(null)} className="text-slate-400 hover:text-white">
+              <button type="button" onClick={() => setPortPicker(null)} aria-label="Cerrar selector de puerto" className="text-slate-400 hover:text-white">
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -1466,14 +1651,14 @@ export function Gns3StudioCanvas({
                       }}
                       className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 font-mono text-[11px] transition ${
                         disabled
-                          ? "opacity-45 cursor-not-allowed bg-slate-900/60 text-slate-500"
+                          ? "opacity-45 cursor-not-allowed bg-slate-900/60 text-slate-400"
                           : "bg-[#05080f] text-slate-200 hover:bg-signal/15 hover:text-signal"
                       }`}
                     >
                       <span className="flex items-center gap-1.5 min-w-0">
                         <span className={`h-2 w-2 rounded-full shrink-0 ${busy ? "bg-rose-400" : "bg-emerald-400"}`} />
                         <span className="truncate font-semibold">{pt.name}</span>
-                        {showAlias && <span className="text-[9px] text-slate-500 shrink-0">({pt.shortName})</span>}
+                        {showAlias && <span className="text-[9px] text-slate-400 shrink-0">({pt.shortName})</span>}
                       </span>
                       <span className="text-[10px] text-slate-400 truncate max-w-[100px] shrink-0">
                         {busy ? `→ ${pt.peerNodeName}:${pt.peerPortName}` : pt.linkType || "Libre"}
@@ -1486,44 +1671,62 @@ export function Gns3StudioCanvas({
           </div>
         )}
 
-        {/* Inline Note / Shape Creator */}
+        {/* Inline Note / Shape Creator & Editor */}
         {drawingInput && (
           <form
             onClick={(e) => e.stopPropagation()}
             onSubmit={(e) => {
               e.preventDefault();
-              onAddDrawing({
-                kind: drawingInput.kind,
-                text: drawingInput.text.trim(),
-                x: drawingInput.svgX,
-                y: drawingInput.svgY,
-                width: drawingInput.width,
-                height: drawingInput.height,
-                fill: drawingInput.fill,
-                stroke: drawingInput.stroke,
-              });
+              if (drawingInput.editingDrawingId) {
+                onUpdateDrawing(drawingInput.editingDrawingId, {
+                  kind: drawingInput.kind,
+                  text: drawingInput.text.trim(),
+                  width: drawingInput.width,
+                  height: drawingInput.height,
+                  fill: drawingInput.fill,
+                  stroke: drawingInput.stroke,
+                });
+              } else {
+                onAddDrawing({
+                  kind: drawingInput.kind,
+                  text: drawingInput.text.trim(),
+                  x: drawingInput.svgX,
+                  y: drawingInput.svgY,
+                  width: drawingInput.width,
+                  height: drawingInput.height,
+                  fill: drawingInput.fill,
+                  stroke: drawingInput.stroke,
+                });
+              }
               setDrawingInput(null);
             }}
             style={{ left: drawingInput.screenX, top: drawingInput.screenY }}
-            className="absolute z-40 w-72 rounded-xl border border-indigo-500/40 bg-[#0a101d]/95 p-3 shadow-2xl space-y-2 text-xs"
+            className="ns-popover-surface absolute z-40 w-72 rounded-xl border border-signal/40 bg-[#0a101d]/95 p-3 shadow-2xl space-y-2 text-xs"
           >
-            <div className="font-mono text-[10px] font-bold text-indigo-300 uppercase">
-              Añadir {drawingInput.kind} en ({drawingInput.svgX}, {drawingInput.svgY})
+            <div className="font-mono text-[10px] font-bold text-signal uppercase">
+              {drawingInput.editingDrawingId ? "Editar" : "Añadir"} {drawingInput.kind} en ({drawingInput.svgX}, {drawingInput.svgY})
             </div>
             {drawingInput.kind !== "line" && (
-              <input
-                autoFocus
-                value={drawingInput.text}
-                onChange={(e) => setDrawingInput((p) => (p ? { ...p, text: e.target.value } : null))}
-                placeholder="Texto / etiqueta (ej. Área 0 · VLAN 10)"
-                className="w-full rounded-lg border border-slate-700 bg-[#05080f] px-2.5 py-1.5 font-mono text-xs text-white focus:border-signal focus:outline-none"
-              />
+              <div>
+                <label htmlFor="canvas-drawing-text" className="block text-[10px] font-mono text-slate-400 mb-0.5">
+                  Texto / Etiqueta
+                </label>
+                <input
+                  id="canvas-drawing-text"
+                  autoFocus
+                  value={drawingInput.text}
+                  onChange={(e) => setDrawingInput((p) => (p ? { ...p, text: e.target.value } : null))}
+                  placeholder="Texto / etiqueta (ej. Área 0 · VLAN 10)"
+                  className="noc-input noc-input-sm font-mono"
+                />
+              </div>
             )}
             {(drawingInput.kind === "rect" || drawingInput.kind === "ellipse" || drawingInput.kind === "line") && (
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-[10px] font-mono text-slate-400">Ancho (px)</label>
+                  <label htmlFor="canvas-drawing-width" className="text-[10px] font-mono text-slate-400">Ancho (px)</label>
                   <input
+                    id="canvas-drawing-width"
                     type="number"
                     min={40}
                     max={800}
@@ -1532,13 +1735,14 @@ export function Gns3StudioCanvas({
                     onChange={(e) =>
                       setDrawingInput((p) => (p ? { ...p, width: Number(e.target.value) || 180 } : null))
                     }
-                    className="w-full rounded-lg border border-slate-700 bg-[#05080f] px-2 py-1 font-mono text-xs text-white"
+                    className="noc-input noc-input-sm font-mono"
                   />
                 </div>
                 {drawingInput.kind !== "line" && (
                   <div>
-                    <label className="text-[10px] font-mono text-slate-400">Alto (px)</label>
+                    <label htmlFor="canvas-drawing-height" className="text-[10px] font-mono text-slate-400">Alto (px)</label>
                     <input
+                      id="canvas-drawing-height"
                       type="number"
                       min={40}
                       max={600}
@@ -1547,7 +1751,7 @@ export function Gns3StudioCanvas({
                       onChange={(e) =>
                         setDrawingInput((p) => (p ? { ...p, height: Number(e.target.value) || 120 } : null))
                       }
-                      className="w-full rounded-lg border border-slate-700 bg-[#05080f] px-2 py-1 font-mono text-xs text-white"
+                      className="noc-input noc-input-sm font-mono"
                     />
                   </div>
                 )}
@@ -1559,6 +1763,7 @@ export function Gns3StudioCanvas({
                 <button
                   key={clr}
                   type="button"
+                  aria-label={`Color ${clr}`}
                   onClick={() =>
                     setDrawingInput((p) => (p ? { ...p, stroke: clr, fill: `${clr}1c` } : null))
                   }
@@ -1578,7 +1783,7 @@ export function Gns3StudioCanvas({
                 Cancelar
               </button>
               <button type="submit" className="rounded-lg bg-signal px-3 py-1 text-[11px] font-bold text-ink-950">
-                Insertar
+                {drawingInput.editingDrawingId ? "Guardar" : "Insertar"}
               </button>
             </div>
           </form>
@@ -1589,7 +1794,7 @@ export function Gns3StudioCanvas({
           <div
             onClick={(e) => e.stopPropagation()}
             style={{ left: nodeMenu.x, top: nodeMenu.y }}
-            className="absolute z-40 w-64 rounded-xl border border-slate-700 bg-[#0a101d]/95 shadow-2xl backdrop-blur-md overflow-hidden text-xs"
+            className="ns-popover-surface absolute z-40 w-64 rounded-xl border border-slate-700 bg-[#0a101d]/95 shadow-2xl backdrop-blur-md overflow-hidden text-xs"
           >
             <div className="flex items-center justify-between border-b border-slate-800 bg-[#060911] px-3.5 py-2.5">
               <span className="font-mono font-bold text-white truncate">
@@ -1746,9 +1951,15 @@ export function Gns3StudioCanvas({
                 )}
                 {activeNodeMenu.consolePort && (
                   <button
-                    onClick={() => {
-                      navigator.clipboard.writeText(`telnet ${gns3Host} ${activeNodeMenu.consolePort}`);
+                    type="button"
+                    onClick={async () => {
+                      const ok = await copyToClipboard(`telnet ${gns3Host} ${activeNodeMenu.consolePort}`);
+                      if (!ok) {
+                        notifyToast("No se pudo copiar el comando", "error", 2200);
+                        return;
+                      }
                       setCopiedTelnet(true);
+                      notifyToast("Comando telnet copiado", "info", 1800);
                       setTimeout(() => setCopiedTelnet(false), 1500);
                     }}
                     className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-slate-300 hover:bg-slate-800/70"
@@ -1876,7 +2087,7 @@ export function Gns3StudioCanvas({
           <div
             onClick={(e) => e.stopPropagation()}
             style={{ left: linkMenu.x, top: linkMenu.y }}
-            className="absolute z-40 w-64 rounded-xl border border-slate-700 bg-[#0a101d]/95 shadow-2xl backdrop-blur-md overflow-hidden text-xs"
+            className="ns-popover-surface absolute z-40 w-64 rounded-xl border border-slate-700 bg-[#0a101d]/95 shadow-2xl backdrop-blur-md overflow-hidden text-xs"
           >
             <div className="border-b border-slate-800 bg-[#060911] px-3 py-2 font-mono text-[11px] font-bold text-white truncate">
               {activeLinkMenu.a}:{activeLinkMenu.aPortName || activeLinkMenu.aPortLabel} ↔ {activeLinkMenu.b}:{activeLinkMenu.bPortName || activeLinkMenu.bPortLabel}
@@ -1952,8 +2163,18 @@ export function Gns3StudioCanvas({
           <div
             onClick={(e) => e.stopPropagation()}
             style={{ left: drawingMenu.x, top: drawingMenu.y }}
-            className="absolute z-40 w-52 rounded-xl border border-slate-700 bg-[#0a101d]/95 shadow-2xl backdrop-blur-md overflow-hidden text-xs p-1.5 space-y-0.5"
+            className="ns-popover-surface absolute z-40 w-52 rounded-xl border border-slate-700 bg-[#0a101d]/95 shadow-2xl backdrop-blur-md overflow-hidden text-xs p-1.5 space-y-0.5"
           >
+            <button
+              type="button"
+              onClick={() => {
+                openEditDrawingPopover(activeDrawingMenu);
+                setDrawingMenu(null);
+              }}
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-signal hover:bg-signal/15 font-semibold"
+            >
+              <Pencil className="h-3.5 w-3.5" /> Editar dibujo
+            </button>
             <button
               onClick={() => {
                 onUpdateDrawing(activeDrawingMenu.drawingId, { z: (activeDrawingMenu.z ?? 1) + 1 });

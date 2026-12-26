@@ -12,7 +12,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { StudioNode } from "@/components/Gns3StudioCanvas";
-import { Button, Modal, SelectInput, TextInput } from "@/components/ui";
+import { Button, Modal, SelectInput, TextInput, TextareaInput } from "@/components/ui";
 
 interface Props {
   node: StudioNode | null;
@@ -38,11 +38,13 @@ interface Props {
 const GNS3_SYMBOL_PRESETS = [
   { value: "", label: "Por defecto del dispositivo" },
   { value: ":/symbols/router.svg", label: "Router (:/symbols/router.svg)" },
+  { value: ":/symbols/wireless_router.svg", label: "Wireless Router / WLC (:/symbols/wireless_router.svg)" },
   { value: ":/symbols/multilayer_switch.svg", label: "Switch L3 / Multilayer (:/symbols/multilayer_switch.svg)" },
   { value: ":/symbols/ethernet_switch.svg", label: "Switch L2 (:/symbols/ethernet_switch.svg)" },
   { value: ":/symbols/ethernet_hub.svg", label: "Ethernet Hub (:/symbols/ethernet_hub.svg)" },
   { value: ":/symbols/firewall.svg", label: "Firewall (:/symbols/firewall.svg)" },
   { value: ":/symbols/server.svg", label: "Server / Linux (:/symbols/server.svg)" },
+  { value: ":/symbols/docker_guest.svg", label: "Docker Guest (:/symbols/docker_guest.svg)" },
   { value: ":/symbols/vpcs_guest.svg", label: "VPCS / Host PC (:/symbols/vpcs_guest.svg)" },
   { value: ":/symbols/cloud.svg", label: "Cloud (:/symbols/cloud.svg)" },
   { value: ":/symbols/nat.svg", label: "NAT (:/symbols/nat.svg)" },
@@ -98,10 +100,23 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
   const [linkedClone, setLinkedClone] = useState(true);
   const [replicateLinkState, setReplicateLinkState] = useState(true);
 
-  // Switch / Hub ports
+  // Switch / Hub / Cloud ports
   const [switchPorts, setSwitchPorts] = useState<SwitchPortRow[]>([]);
   const [hubPorts, setHubPorts] = useState<HubPortRow[]>([]);
   const [cloudPorts, setCloudPorts] = useState<any[]>([]);
+
+  // IOU / Dynamips / Docker / VPCS properties
+  const [iouEthAdapters, setIouEthAdapters] = useState(2);
+  const [iouSerAdapters, setIouSerAdapters] = useState(2);
+  const [iouNvram, setIouNvram] = useState(128);
+  const [iouDefaultValues, setIouDefaultValues] = useState(true);
+  const [dynNvram, setDynNvram] = useState(256);
+  const [dynIdlePc, setDynIdlePc] = useState("");
+  const [dockerAdapters, setDockerAdapters] = useState(1);
+  const [dockerStartCmd, setDockerStartCmd] = useState("");
+  const [dockerEnv, setDockerEnv] = useState("");
+  const [dockerResolution, setDockerResolution] = useState("1024x768");
+  const [vpcsStartupScript, setVpcsStartupScript] = useState("");
 
   useEffect(() => {
     if (!node) return;
@@ -143,6 +158,18 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
     setLinkedClone(p.linked_clone !== false);
     setReplicateLinkState(p.replicate_network_connection_state !== false);
 
+    setIouEthAdapters(typeof p.ethernet_adapters === "number" ? p.ethernet_adapters : 2);
+    setIouSerAdapters(typeof p.serial_adapters === "number" ? p.serial_adapters : 2);
+    setIouNvram(typeof p.nvram === "number" ? p.nvram : 128);
+    setIouDefaultValues(p.use_default_iou_values !== false);
+    setDynNvram(typeof p.nvram === "number" ? p.nvram : 256);
+    setDynIdlePc(p.idlepc || "");
+    setDockerAdapters(typeof p.adapters === "number" ? p.adapters : Math.max(1, node.ports.length || 1));
+    setDockerStartCmd(p.start_command || "");
+    setDockerEnv(p.environment || "");
+    setDockerResolution(p.console_resolution || "1024x768");
+    setVpcsStartupScript(p.startup_script || "");
+
     if (node.nodeType === "ethernet_switch") {
       const mapping = Array.isArray(p.ports_mapping)
         ? p.ports_mapping
@@ -173,15 +200,28 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
         }))
       );
     } else if (node.nodeType === "cloud") {
-      setCloudPorts(Array.isArray(p.ports_mapping) ? [...p.ports_mapping] : []);
+      const mapping =
+        Array.isArray(p.ports_mapping) && p.ports_mapping.length > 0
+          ? p.ports_mapping
+          : node.ports.map((pt, i) => ({
+              name: pt.name || `Ethernet${i}`,
+              type: pt.linkType === "udp" ? "udp" : "ethernet",
+              port_number: pt.portNumber ?? i,
+            }));
+      setCloudPorts([...mapping]);
     }
   }, [node]);
 
   const isRunning = node?.status === "started";
   const isQemu = node?.nodeType === "qemu";
+  const isIou = node?.nodeType === "iou";
+  const isDynamips = node?.nodeType === "dynamips";
+  const isDocker = node?.nodeType === "docker";
+  const isVpcs = node?.nodeType === "vpcs";
   const isSwitch = node?.nodeType === "ethernet_switch";
   const isHub = node?.nodeType === "ethernet_hub";
   const isCloud = node?.nodeType === "cloud";
+  const hasHardwareTab = isQemu || isIou || isDynamips || isDocker || isVpcs;
 
   const addSwitchPort = () => {
     const nextNum =
@@ -244,6 +284,31 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
             options: qemuOptions,
             linked_clone: linkedClone,
             replicate_network_connection_state: replicateLinkState,
+          };
+        } else if (isIou) {
+          properties = {
+            ethernet_adapters: Math.max(0, Math.min(16, Number(iouEthAdapters) || 0)),
+            serial_adapters: Math.max(0, Math.min(16, Number(iouSerAdapters) || 0)),
+            ram: Math.max(64, Number(ram) || 256),
+            nvram: Math.max(16, Number(iouNvram) || 128),
+            use_default_iou_values: iouDefaultValues,
+          };
+        } else if (isDynamips) {
+          properties = {
+            ram: Math.max(64, Number(ram) || 256),
+            nvram: Math.max(32, Number(dynNvram) || 256),
+            ...(dynIdlePc.trim() ? { idlepc: dynIdlePc.trim() } : {}),
+          };
+        } else if (isDocker) {
+          properties = {
+            adapters: Math.max(1, Math.min(16, Number(dockerAdapters) || 1)),
+            start_command: dockerStartCmd,
+            environment: dockerEnv,
+            console_resolution: dockerResolution,
+          };
+        } else if (isVpcs) {
+          properties = {
+            ...(vpcsStartupScript.trim() ? { startup_script: vpcsStartupScript } : { startup_script: "" }),
           };
         } else if (isSwitch) {
           properties = { ports_mapping: switchPorts };
@@ -343,9 +408,9 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
             }`}
           >
             <Network className="h-3.5 w-3.5" />
-            Red y Puertos ({isSwitch ? switchPorts.length : isHub ? hubPorts.length : isQemu ? adapters : node?.ports.length ?? 0})
+            Red y Puertos ({isSwitch ? switchPorts.length : isHub ? hubPorts.length : isCloud ? cloudPorts.length : isQemu ? adapters : isDocker ? dockerAdapters : node?.ports.length ?? 0})
           </button>
-          {isQemu && (
+          {hasHardwareTab && (
             <button
               type="button"
               onClick={() => setTab("hardware")}
@@ -354,7 +419,7 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
               }`}
             >
               <Cpu className="h-3.5 w-3.5" />
-              Hardware y QEMU
+              {isQemu ? "Hardware y QEMU" : isVpcs ? "Startup Script (VPCS)" : `Hardware y ${node?.nodeType?.toUpperCase()}`}
             </button>
           )}
         </div>
@@ -376,6 +441,7 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
                 onChange={(e) => setConsoleType(e.target.value)}
               >
                 <option value="telnet">telnet (PuTTY / CLI integrado)</option>
+                <option value="ssh">ssh (Secure Shell)</option>
                 <option value="vnc">vnc (Escritorio gráfico VNC)</option>
                 <option value="spice">spice</option>
                 <option value="spice+agent">spice+agent</option>
@@ -464,7 +530,7 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
                         disabled={isRunning}
                         value={adapters}
                         onChange={(e) => setAdapters(Math.max(1, Math.min(32, Number(e.target.value) || 1)))}
-                        className="flex-1 rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-center text-white disabled:opacity-50"
+                        className="noc-input flex-1 font-mono text-center"
                       />
                       <button
                         type="button"
@@ -592,17 +658,19 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
                             </div>
                             <input
                               disabled={isRunning}
+                              aria-label={`Nombre de interfaz NIC ${idx}`}
                               value={custom?.port_name ?? realPort?.name ?? ""}
                               onChange={(e) => updateSlot({ port_name: e.target.value })}
                               placeholder={realPort?.name || `Ethernet${idx}`}
-                              className="col-span-4 rounded-lg border border-slate-700 bg-ink-900 px-2 py-1 text-white disabled:opacity-50"
+                              className="noc-input noc-input-sm col-span-4 font-mono text-[10px]"
                               title="Nombre de interfaz real (port_name)"
                             />
                             <select
                               disabled={isRunning}
+                              aria-label={`Tipo de adaptador NIC ${idx}`}
                               value={custom?.adapter_type || ""}
                               onChange={(e) => updateSlot({ adapter_type: e.target.value })}
-                              className="col-span-3 rounded-lg border border-slate-700 bg-ink-900 px-1.5 py-1 text-slate-200 disabled:opacity-50"
+                              className="noc-select noc-select-sm col-span-3 font-mono text-[10px]"
                             >
                               <option value="">Heredar ({adapterType})</option>
                               <option value="e1000">e1000</option>
@@ -612,10 +680,11 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
                             </select>
                             <input
                               disabled={isRunning}
+                              aria-label={`Dirección MAC NIC ${idx}`}
                               value={custom?.mac_address || ""}
                               onChange={(e) => updateSlot({ mac_address: e.target.value })}
                               placeholder="MAC auto"
-                              className="col-span-3 rounded-lg border border-slate-700 bg-ink-900 px-2 py-1 text-slate-200 disabled:opacity-50"
+                              className="noc-input noc-input-sm col-span-3 font-mono text-[10px]"
                             />
                           </div>
                         );
@@ -648,18 +717,20 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
                       >
                         <input
                           disabled={isRunning}
+                          aria-label={`Nombre puerto switch ${idx + 1}`}
                           value={sp.name}
                           onChange={(e) =>
                             setSwitchPorts((prev) =>
                               prev.map((r, i) => (i === idx ? { ...r, name: e.target.value } : r))
                             )
                           }
-                          className="col-span-3 rounded-lg border border-slate-700 bg-ink-900 px-2 py-1 text-white"
+                          className="noc-input noc-input-sm col-span-3 font-mono"
                           title="Nombre"
                         />
                         <input
                           type="number"
                           disabled={isRunning}
+                          aria-label={`Número de puerto switch ${idx + 1}`}
                           value={sp.port_number}
                           onChange={(e) =>
                             setSwitchPorts((prev) =>
@@ -668,11 +739,12 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
                               )
                             )
                           }
-                          className="col-span-2 rounded-lg border border-slate-700 bg-ink-900 px-2 py-1 text-white"
+                          className="noc-input noc-input-sm col-span-2 font-mono"
                           title="Puerto #"
                         />
                         <select
                           disabled={isRunning}
+                          aria-label={`Modo de puerto switch ${idx + 1}`}
                           value={sp.type}
                           onChange={(e) =>
                             setSwitchPorts((prev) =>
@@ -681,7 +753,7 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
                               )
                             )
                           }
-                          className="col-span-3 rounded-lg border border-slate-700 bg-ink-900 px-2 py-1 text-white"
+                          className="noc-select noc-select-sm col-span-3 font-mono"
                         >
                           <option value="access">access</option>
                           <option value="dot1q">dot1q (Trunk)</option>
@@ -692,6 +764,7 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
                           min={1}
                           max={4094}
                           disabled={isRunning}
+                          aria-label={`VLAN ID puerto switch ${idx + 1}`}
                           value={sp.vlan}
                           onChange={(e) =>
                             setSwitchPorts((prev) =>
@@ -700,7 +773,7 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
                               )
                             )
                           }
-                          className="col-span-2 rounded-lg border border-slate-700 bg-ink-900 px-2 py-1 text-white"
+                          className="noc-input noc-input-sm col-span-2 font-mono"
                           title="VLAN ID"
                         />
                         <button
@@ -739,13 +812,14 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
                       <div key={idx} className="flex items-center gap-2 rounded-xl border border-slate-800 bg-[#05080f] p-2 font-mono">
                         <input
                           disabled={isRunning}
+                          aria-label={`Nombre puerto hub ${idx + 1}`}
                           value={hp.name}
                           onChange={(e) =>
                             setHubPorts((prev) =>
                               prev.map((r, i) => (i === idx ? { ...r, name: e.target.value } : r))
                             )
                           }
-                          className="flex-1 rounded-lg border border-slate-700 bg-ink-900 px-2 py-1 text-white"
+                          className="noc-input noc-input-sm flex-1 font-mono"
                         />
                         <button
                           type="button"
@@ -770,25 +844,103 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
                       type="button"
                       disabled={isRunning}
                       onClick={addCloudUdpPort}
-                      className="inline-flex items-center gap-1 rounded-xl bg-signal px-3 py-1.5 font-mono text-[11px] font-bold text-ink-950"
+                      className="inline-flex items-center gap-1 rounded-xl bg-signal px-3 py-1.5 font-mono text-[11px] font-bold text-ink-950 disabled:opacity-40"
                     >
                       <Plus className="h-3.5 w-3.5" /> Agregar Túnel UDP
                     </button>
                   </div>
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     {cloudPorts.map((cp, idx) => (
-                      <div key={idx} className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-[#05080f] p-2 font-mono text-[11px]">
-                        <span className="text-white">{cp.name} ({cp.type})</span>
+                      <div key={idx} className="rounded-xl border border-slate-800 bg-[#05080f] p-2.5 font-mono text-[11px] space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-white">
+                            {cp.name} <span className="text-slate-400">({cp.type})</span>
+                          </span>
+                          {cp.type === "udp" && (
+                            <button
+                              type="button"
+                              disabled={isRunning}
+                              onClick={() => setCloudPorts((prev) => prev.filter((_, i) => i !== idx))}
+                              className="text-rose-400 hover:text-rose-300 disabled:opacity-40"
+                              aria-label={`Eliminar túnel ${cp.name}`}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
                         {cp.type === "udp" && (
-                          <button
-                            type="button"
-                            disabled={isRunning}
-                            onClick={() => setCloudPorts((prev) => prev.filter((_, i) => i !== idx))}
-                            className="text-rose-400 hover:text-rose-300"
-                            aria-label={`Eliminar túnel ${cp.name}`}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                            <div>
+                              <label htmlFor={`${formId}-udp-name-${idx}`} className="block text-[10px] text-slate-400 mb-0.5">
+                                Nombre
+                              </label>
+                              <input
+                                id={`${formId}-udp-name-${idx}`}
+                                disabled={isRunning}
+                                value={cp.name || ""}
+                                onChange={(e) =>
+                                  setCloudPorts((prev) =>
+                                    prev.map((row, i) => (i === idx ? { ...row, name: e.target.value } : row))
+                                  )
+                                }
+                                className="noc-input noc-input-sm font-mono"
+                              />
+                            </div>
+                            <div>
+                              <label htmlFor={`${formId}-udp-lport-${idx}`} className="block text-[10px] text-slate-400 mb-0.5">
+                                Local Port (lport)
+                              </label>
+                              <input
+                                id={`${formId}-udp-lport-${idx}`}
+                                type="number"
+                                min={1}
+                                max={65535}
+                                disabled={isRunning}
+                                value={cp.lport ?? 30000}
+                                onChange={(e) =>
+                                  setCloudPorts((prev) =>
+                                    prev.map((row, i) => (i === idx ? { ...row, lport: Number(e.target.value) || 30000 } : row))
+                                  )
+                                }
+                                className="noc-input noc-input-sm font-mono"
+                              />
+                            </div>
+                            <div>
+                              <label htmlFor={`${formId}-udp-rhost-${idx}`} className="block text-[10px] text-slate-400 mb-0.5">
+                                Remote Host (rhost)
+                              </label>
+                              <input
+                                id={`${formId}-udp-rhost-${idx}`}
+                                disabled={isRunning}
+                                value={cp.rhost || "127.0.0.1"}
+                                onChange={(e) =>
+                                  setCloudPorts((prev) =>
+                                    prev.map((row, i) => (i === idx ? { ...row, rhost: e.target.value } : row))
+                                  )
+                                }
+                                className="noc-input noc-input-sm font-mono"
+                              />
+                            </div>
+                            <div>
+                              <label htmlFor={`${formId}-udp-rport-${idx}`} className="block text-[10px] text-slate-400 mb-0.5">
+                                Remote Port (rport)
+                              </label>
+                              <input
+                                id={`${formId}-udp-rport-${idx}`}
+                                type="number"
+                                min={1}
+                                max={65535}
+                                disabled={isRunning}
+                                value={cp.rport ?? 20000}
+                                onChange={(e) =>
+                                  setCloudPorts((prev) =>
+                                    prev.map((row, i) => (i === idx ? { ...row, rport: Number(e.target.value) || 20000 } : row))
+                                  )
+                                }
+                                className="noc-input noc-input-sm font-mono"
+                              />
+                            </div>
+                          </div>
                         )}
                       </div>
                     ))}
@@ -796,11 +948,183 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
                 </div>
               )}
 
-              {!isQemu && !isSwitch && !isHub && !isCloud && node && (
-                <div className="rounded-xl border border-slate-800 bg-[#05080f] p-4 text-slate-400 font-mono">
-                  Este tipo de nodo ({node.nodeType}) gestiona sus interfaces automáticamente en GNS3 ({node.ports.map((p) => p.name).join(", ")}).
+              {isIou && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <TextInput
+                    label="Adaptadores Ethernet (4 puertos c/u)"
+                    type="number"
+                    min={0}
+                    max={16}
+                    disabled={isRunning}
+                    value={iouEthAdapters}
+                    onChange={(e) => setIouEthAdapters(Math.max(0, Math.min(16, Number(e.target.value) || 0)))}
+                  />
+                  <TextInput
+                    label="Adaptadores Serial (4 puertos c/u)"
+                    type="number"
+                    min={0}
+                    max={16}
+                    disabled={isRunning}
+                    value={iouSerAdapters}
+                    onChange={(e) => setIouSerAdapters(Math.max(0, Math.min(16, Number(e.target.value) || 0)))}
+                  />
                 </div>
               )}
+
+              {isDocker && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <TextInput
+                    label="Cantidad de Adaptadores NIC (1–16)"
+                    type="number"
+                    min={1}
+                    max={16}
+                    disabled={isRunning}
+                    value={dockerAdapters}
+                    onChange={(e) => setDockerAdapters(Math.max(1, Math.min(16, Number(e.target.value) || 1)))}
+                  />
+                  <SelectInput
+                    label="Resolución Consola VNC"
+                    disabled={isRunning}
+                    value={dockerResolution}
+                    onChange={(e) => setDockerResolution(e.target.value)}
+                  >
+                    <option value="1024x768">1024x768</option>
+                    <option value="1280x1024">1280x1024</option>
+                    <option value="1920x1080">1920x1080</option>
+                    <option value="800x600">800x600</option>
+                  </SelectInput>
+                </div>
+              )}
+
+              {!isQemu && !isSwitch && !isHub && !isCloud && !isIou && !isDocker && node && (
+                <div className="rounded-xl border border-slate-800 bg-[#05080f] p-4 text-slate-300 font-mono">
+                  Este tipo de nodo ({node.nodeType}) gestiona sus interfaces automáticamente en GNS3 ({node.ports.map((p) => p.name).join(", ") || "sin puertos"}).
+                </div>
+              )}
+            </div>
+          )}
+
+          {tab === "hardware" && isIou && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <TextInput
+                label="Memoria RAM IOU (MB)"
+                type="number"
+                min={64}
+                disabled={isRunning}
+                value={ram}
+                onChange={(e) => setRam(Number(e.target.value) || 256)}
+              />
+              <TextInput
+                label="Memoria NVRAM (KB)"
+                type="number"
+                min={16}
+                disabled={isRunning}
+                value={iouNvram}
+                onChange={(e) => setIouNvram(Number(e.target.value) || 128)}
+              />
+              <TextInput
+                label="Adaptadores Ethernet"
+                type="number"
+                min={0}
+                max={16}
+                disabled={isRunning}
+                value={iouEthAdapters}
+                onChange={(e) => setIouEthAdapters(Math.max(0, Math.min(16, Number(e.target.value) || 0)))}
+              />
+              <TextInput
+                label="Adaptadores Serial"
+                type="number"
+                min={0}
+                max={16}
+                disabled={isRunning}
+                value={iouSerAdapters}
+                onChange={(e) => setIouSerAdapters(Math.max(0, Math.min(16, Number(e.target.value) || 0)))}
+              />
+              <label className="sm:col-span-2 inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-[#05080f] px-3.5 py-2 text-slate-300">
+                <input
+                  type="checkbox"
+                  disabled={isRunning}
+                  checked={iouDefaultValues}
+                  onChange={(e) => setIouDefaultValues(e.target.checked)}
+                  className="rounded border-slate-700 bg-ink-900 text-signal"
+                />
+                <span>Usar valores RAM/NVRAM por defecto de IOU (`use_default_iou_values`)</span>
+              </label>
+            </div>
+          )}
+
+          {tab === "hardware" && isDynamips && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <TextInput
+                label="Memoria RAM Dynamips (MB)"
+                type="number"
+                min={64}
+                disabled={isRunning}
+                value={ram}
+                onChange={(e) => setRam(Number(e.target.value) || 256)}
+              />
+              <TextInput
+                label="Memoria NVRAM (KB)"
+                type="number"
+                min={32}
+                disabled={isRunning}
+                value={dynNvram}
+                onChange={(e) => setDynNvram(Number(e.target.value) || 256)}
+              />
+              <TextInput
+                wrapperClassName="sm:col-span-2"
+                label="Valor Idle-PC (opcional)"
+                disabled={isRunning}
+                value={dynIdlePc}
+                onChange={(e) => setDynIdlePc(e.target.value)}
+                placeholder="Ej: 0x60608040"
+              />
+            </div>
+          )}
+
+          {tab === "hardware" && isDocker && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <TextInput
+                label="Comando de Arranque (start_command)"
+                disabled={isRunning}
+                value={dockerStartCmd}
+                onChange={(e) => setDockerStartCmd(e.target.value)}
+                placeholder="/bin/sh"
+              />
+              <SelectInput
+                label="Resolución Consola VNC"
+                disabled={isRunning}
+                value={dockerResolution}
+                onChange={(e) => setDockerResolution(e.target.value)}
+              >
+                <option value="1024x768">1024x768</option>
+                <option value="1280x1024">1280x1024</option>
+                <option value="1920x1080">1920x1080</option>
+                <option value="800x600">800x600</option>
+              </SelectInput>
+              <TextareaInput
+                wrapperClassName="sm:col-span-2"
+                rows={4}
+                label="Variables de Entorno (environment — una por línea KEY=VALUE)"
+                disabled={isRunning}
+                value={dockerEnv}
+                onChange={(e) => setDockerEnv(e.target.value)}
+                placeholder={"TZ=UTC\nAPP_MODE=lab"}
+              />
+            </div>
+          )}
+
+          {tab === "hardware" && isVpcs && (
+            <div className="space-y-3">
+              <TextareaInput
+                rows={7}
+                label="Script de Inicio VPCS (startup_script)"
+                disabled={isRunning}
+                value={vpcsStartupScript}
+                onChange={(e) => setVpcsStartupScript(e.target.value)}
+                placeholder={"set pcname PC1\nip 192.168.10.10/24 192.168.10.1\nsave"}
+                hint="Comandos ejecutados automáticamente al arrancar el nodo VPCS."
+              />
             </div>
           )}
 
@@ -816,7 +1140,7 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
                     disabled={isRunning}
                     value={ram}
                     onChange={(e) => setRam(Number(e.target.value) || 512)}
-                    className="flex-1 rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white disabled:opacity-50"
+                    className="noc-input flex-1 font-mono"
                   />
                   {[512, 1024, 2048, 4096].map((preset) => (
                     <button
@@ -886,7 +1210,7 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
                     disabled={isRunning}
                     value={processPriority}
                     onChange={(e) => setProcessPriority(e.target.value)}
-                    className="rounded-xl border border-slate-700 bg-[#05080f] px-2.5 py-2 font-mono text-white disabled:opacity-50"
+                    className="noc-select font-mono"
                   >
                     <option value="normal">normal</option>
                     <option value="low">low</option>
@@ -900,7 +1224,7 @@ export function NodeConfigureModal({ node, onClose, onStopNode, onSaveConfig }: 
                     disabled={isRunning}
                     value={cpuThrottling}
                     onChange={(e) => setCpuThrottling(Number(e.target.value) || 0)}
-                    className="rounded-xl border border-slate-700 bg-[#05080f] px-2.5 py-2 font-mono text-white disabled:opacity-50"
+                    className="noc-input font-mono"
                     title="0 = sin límite"
                   />
                 </div>

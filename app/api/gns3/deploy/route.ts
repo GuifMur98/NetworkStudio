@@ -3,10 +3,10 @@ import { getGNS3Client, GNS3Node, GNS3Template } from "@/lib/gns3-client";
 import { getLab, Lab, LabDevice, LabLink } from "@/lib/content";
 import { getDb } from "@/lib/db";
 import { getGns3HostMeta } from "@/lib/settings";
-import { mapNodePortsWithLinks } from "@/lib/gns3-catalog";
+import { mapNodePortsWithLinks, resolveGns3Template } from "@/lib/gns3-catalog";
 import { cidrToMask } from "@/lib/subnet-utils";
 import { sendTelnetCliLines } from "@/lib/gns3-telnet";
-import { isSafeSlug } from "@/lib/security";
+import { isSafeSlug, sanitizeSvgColor } from "@/lib/security";
 import { parseJsonBody } from "@/lib/api-validation";
 
 export const dynamic = "force-dynamic";
@@ -265,37 +265,56 @@ async function applyBaseLabConfigs(hostname: string, lab: Lab, nodes: GNS3Node[]
 }
 
 function resolveTemplate(devTemplate: string, templates: GNS3Template[]): GNS3Template | undefined {
-  const tKey = devTemplate.toLowerCase().trim();
-  const exact = templates.find((t) => t.name.toLowerCase() === tKey);
-  if (exact) return exact;
+  return resolveGns3Template(devTemplate, templates);
+}
 
-  const matched = templates.find((t) => {
-    const n = t.name.toLowerCase();
-    const disk = String(t.hda_disk_image || "").toLowerCase();
-    return (
-      n.includes(tKey) ||
-      (tKey === "vwlc" && (n.includes("vwlc") || disk.includes("vwlc"))) ||
-      (tKey.includes("linux") && (n.includes("noble") || n.includes("ubuntu"))) ||
-      (tKey.includes("switch") && n.includes("l2")) ||
-      (tKey.includes("router") && n.includes("l3")) ||
-      (tKey === "fortimanager" && (n.includes("fortimanager") || disk.includes("fmg_"))) ||
-      (tKey === "fortianalyzer" && (n.includes("fortianalyzer") || disk.includes("faz_"))) ||
-      (tKey.includes("ftd") && disk.includes("ftd")) ||
-      (tKey.includes("fmc") && disk.includes("fmc")) ||
-      (tKey.includes("vbond") && disk.includes("vbond")) ||
-      (tKey.includes("vedge") && disk.includes("vedge")) ||
-      (tKey.includes("pfsense") && (n.includes("pfsense") || disk.includes("pfsense"))) ||
-      (tKey.includes("c8000") && (n.includes("c8000") || disk.includes("c8000"))) ||
-      (tKey.includes("csr1000") && (n.includes("csr1000") || disk.includes("csr1000"))) ||
-      (tKey.includes("nexus9300") && (n.includes("nexus9300") || disk.includes("nexus9300")))
-    );
-  });
+function escapeXml(str: string): string {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
 
-  if (matched) return matched;
-  if (tKey === "linux" || tKey === "noble-linux") {
-    return templates.find((t) => t.name.toLowerCase().includes("linux"));
+function buildDeployDrawingSvg(params: {
+  kind?: "note" | "rect" | "ellipse" | "line";
+  text?: string;
+  width?: number;
+  height?: number;
+  fill?: string;
+  stroke?: string;
+}): string {
+  const kind = params.kind || "note";
+  const text = escapeXml(String(params.text || "").slice(0, 120));
+  const fill = sanitizeSvgColor(params.fill, kind === "note" ? "#0f172a" : "#0ea5e918");
+  const stroke = sanitizeSvgColor(params.stroke, "#38f0c8");
+
+  if (kind === "rect") {
+    const w = Math.max(60, Math.min(900, Math.round(Number(params.width) || 220)));
+    const h = Math.max(40, Math.min(700, Math.round(Number(params.height) || 130)));
+    const txt = text
+      ? `<text x="12" y="22" fill="#e2e8f0" font-family="sans-serif" font-size="13" font-weight="bold">${text}</text>`
+      : "";
+    return `<svg width="${w}" height="${h}"><rect width="${w}" height="${h}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-dasharray="6 4"/>${txt}</svg>`;
   }
-  return undefined;
+
+  if (kind === "ellipse") {
+    const w = Math.max(60, Math.min(900, Math.round(Number(params.width) || 220)));
+    const h = Math.max(40, Math.min(700, Math.round(Number(params.height) || 130)));
+    const txt = text
+      ? `<text x="${Math.round(w / 2)}" y="${Math.round(h / 2) + 4}" text-anchor="middle" fill="#e2e8f0" font-family="sans-serif" font-size="13" font-weight="bold">${text}</text>`
+      : "";
+    return `<svg width="${w}" height="${h}"><ellipse cx="${Math.round(w / 2)}" cy="${Math.round(h / 2)}" rx="${Math.round(w / 2) - 2}" ry="${Math.round(h / 2) - 2}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>${txt}</svg>`;
+  }
+
+  if (kind === "line") {
+    const w = Math.max(40, Math.min(900, Math.round(Number(params.width) || 200)));
+    return `<svg width="${w}" height="16"><line x1="2" y1="8" x2="${w - 2}" y2="8" stroke="${stroke}" stroke-width="2.5"/></svg>`;
+  }
+
+  const safe = text || "Nota";
+  const w = Math.max(120, Math.min(460, safe.length * 8 + 26));
+  return `<svg width="${w}" height="32"><rect width="${w}" height="32" rx="6" fill="${fill}" fill-opacity="0.9" stroke="${stroke}" stroke-opacity="0.55" stroke-width="1"/><text x="12" y="20" fill="#e2e8f0" font-family="monospace" font-size="12" font-weight="bold">${safe}</text></svg>`;
 }
 
 export async function GET(req: Request) {
@@ -369,6 +388,8 @@ export async function POST(req: Request) {
       sandboxSlug,
       customDevices,
       customLinks,
+      customDrawings,
+      drawings,
       action = "start",
     } = parsed.data;
 
@@ -380,15 +401,45 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid slug parameter" }, { status: 400 });
     }
 
+    if (!["start", "stop", "reset", "apply_initial"].includes(String(action))) {
+      return NextResponse.json({ error: `Acción desconocida: ${action}` }, { status: 400 });
+    }
+
+    if (customDevices !== undefined && !Array.isArray(customDevices)) {
+      return NextResponse.json({ error: "customDevices debe ser un arreglo" }, { status: 400 });
+    }
+
     let targetSlug = labSlug;
-    let devicesSpec: LabDevice[] = [];
+    let devicesSpec: (LabDevice & { symbol?: string; locked?: boolean; z?: number })[] = [];
     let linksSpec: LabLink[] = [];
+    let drawingsSpec: any[] = [];
     let activeLab: Lab | null = null;
 
     if (Array.isArray(customDevices) && customDevices.length > 0) {
+      for (const dev of customDevices) {
+        if (
+          !dev ||
+          typeof dev.name !== "string" ||
+          !dev.name.trim() ||
+          typeof dev.template !== "string" ||
+          !dev.template.trim()
+        ) {
+          return NextResponse.json(
+            { error: "Cada dispositivo en customDevices requiere name y template válidos." },
+            { status: 400 }
+          );
+        }
+      }
       targetSlug = `sandbox-${sandboxSlug || sandboxPreset || "custom"}`;
       devicesSpec = customDevices;
       linksSpec = Array.isArray(customLinks) ? customLinks : [];
+      drawingsSpec = Array.isArray(customDrawings)
+        ? customDrawings
+        : Array.isArray(drawings)
+        ? drawings
+        : [];
+    } else if (Array.isArray(customDevices) && customDevices.length === 0) {
+      return NextResponse.json({ error: "customDevices no puede estar vacío" }, { status: 400 });
     } else if (sandboxPreset && SANDBOX_PRESETS[sandboxPreset]) {
       targetSlug = `sandbox-${sandboxPreset}`;
       devicesSpec = SANDBOX_PRESETS[sandboxPreset].devices;
@@ -526,9 +577,43 @@ export async function POST(req: Request) {
         dev.name,
         targetTemplate.template_id,
         dev.x,
-        dev.y
+        dev.y,
+        targetTemplate.compute_id || "local"
       );
-      nodeByName[dev.name] = created;
+      if (dev.symbol || typeof dev.locked === "boolean" || typeof dev.z === "number") {
+        try {
+          const patch: Record<string, any> = {};
+          if (dev.symbol) patch.symbol = dev.symbol;
+          if (typeof dev.locked === "boolean") patch.locked = dev.locked;
+          if (typeof dev.z === "number") patch.z = Math.round(dev.z);
+          nodeByName[dev.name] = await client.updateNode(projectId, created.node_id, patch);
+        } catch {
+          nodeByName[dev.name] = created;
+        }
+      } else {
+        nodeByName[dev.name] = created;
+      }
+    }
+
+    if (drawingsSpec.length > 0) {
+      const existingDrawings = await client.getProjectDrawings(projectId);
+      if (existingDrawings.length === 0) {
+        for (const d of drawingsSpec) {
+          try {
+            const svg =
+              typeof d.svg === "string" && d.svg.trim().startsWith("<svg")
+                ? d.svg
+                : buildDeployDrawingSvg(d);
+            await client.createDrawing(
+              projectId,
+              svg,
+              Math.round(Number(d.x) || 0),
+              Math.round(Number(d.y) || 0),
+              typeof d.z === "number" ? Math.round(d.z) : 1
+            );
+          } catch {}
+        }
+      }
     }
 
     // Verificar y crear enlaces faltantes usando mapeo real de ports[]

@@ -30,6 +30,8 @@ import {
   Lock,
 } from "lucide-react";
 import type { NetworkStudioDesktopBridge, OvaProgressPayload } from "@/lib/desktop-bridge";
+import { copyToClipboard } from "@/lib/clipboard";
+import { notifyToast } from "@/lib/toast";
 
 declare global {
   interface Window {
@@ -588,7 +590,7 @@ export default function SetupWizardPage() {
                 value={gns3Host}
                 onChange={(e) => setGns3Host(e.target.value)}
                 placeholder="http://192.168.1.100:80"
-                className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3.5 py-2.5 font-mono text-white focus:border-signal focus:outline-none"
+                className="noc-input font-mono"
               />
             </div>
 
@@ -601,7 +603,7 @@ export default function SetupWizardPage() {
                 value={gns3User}
                 onChange={(e) => setGns3User(e.target.value)}
                 placeholder="admin"
-                className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3.5 py-2.5 font-mono text-white focus:border-signal focus:outline-none"
+                className="noc-input font-mono"
               />
             </div>
 
@@ -615,7 +617,7 @@ export default function SetupWizardPage() {
                 value={gns3Pass}
                 onChange={(e) => setGns3Pass(e.target.value)}
                 placeholder={hasGns3Pass ? "•••••••• (dejar vacío para mantener)" : "Contraseña"}
-                className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3.5 py-2.5 font-mono text-white focus:border-signal focus:outline-none"
+                className="noc-input font-mono"
               />
             </div>
           </div>
@@ -755,13 +757,18 @@ export default function SetupWizardPage() {
                         id={`${formId}-ova-url`}
                         value={ovaUrl}
                         readOnly
-                        className="flex-1 rounded-xl border border-slate-800 bg-[#04070d] px-3 py-2 font-mono text-[11px] text-slate-300 cursor-default select-all focus:outline-none"
+                        className="noc-input flex-1 font-mono text-[11px] cursor-default select-all"
                       />
                       <button
                         type="button"
-                        onClick={() => {
-                          navigator.clipboard.writeText(ovaUrl);
+                        onClick={async () => {
+                          const ok = await copyToClipboard(ovaUrl);
+                          if (!ok) {
+                            notifyToast("No se pudo copiar la URL", "error", 2200);
+                            return;
+                          }
                           setCopiedOvaUrl(true);
+                          notifyToast("URL copiada al portapapeles", "info", 1800);
                           setTimeout(() => setCopiedOvaUrl(false), 1800);
                         }}
                         className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-ink-900 px-3 py-2 font-mono text-[11px] text-slate-200 hover:border-signal hover:text-signal transition shrink-0"
@@ -801,7 +808,7 @@ export default function SetupWizardPage() {
                       value={ovaTargetDir}
                       onChange={(e) => setOvaTargetDir(e.target.value)}
                       onBlur={() => refreshOvaInfo(ovaTargetDir)}
-                      className="flex-1 rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-[11px] text-white focus:border-signal focus:outline-none"
+                      className="noc-input flex-1 font-mono text-[11px]"
                     />
                     {hasDesktopBridge && (
                       <button
@@ -981,7 +988,7 @@ export default function SetupWizardPage() {
                 id={`${formId}-ai-provider`}
                 value={aiProvider}
                 onChange={(e) => setAiProvider(e.target.value as any)}
-                className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2.5 text-white focus:border-signal focus:outline-none"
+                className="noc-select"
               >
                 <option value="auto">Auto (Ollama Local → Gemini → Offline)</option>
                 <option value="ollama">Ollama Local (Privado / Sin API Key)</option>
@@ -1004,7 +1011,7 @@ export default function SetupWizardPage() {
                   id={`${formId}-gemini-model`}
                   value={geminiModel}
                   onChange={(e) => setGeminiModel(e.target.value)}
-                  className="flex-1 rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2.5 font-mono text-white focus:border-signal focus:outline-none"
+                  className="noc-select flex-1 font-mono"
                 >
                   {Array.from(new Set([...(geminiModel ? [geminiModel] : []), ...geminiModels])).map(
                     (m) => (
@@ -1037,7 +1044,7 @@ export default function SetupWizardPage() {
                   id={`${formId}-ollama-url`}
                   value={ollamaBaseUrl}
                   onChange={(e) => setOllamaBaseUrl(e.target.value)}
-                  className="flex-1 rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2 font-mono text-white"
+                  className="noc-input flex-1 font-mono"
                 />
                 <button
                   type="button"
@@ -1064,7 +1071,7 @@ export default function SetupWizardPage() {
                   id={`${formId}-ollama-model`}
                   value={ollamaModel}
                   onChange={(e) => setOllamaModel(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2.5 font-mono text-white"
+                  className="noc-select font-mono"
                 >
                   <option value="">(Primer modelo disponible)</option>
                   {Array.from(new Set([...(ollamaModel ? [ollamaModel] : []), ...ollamaModels])).map(
@@ -1081,7 +1088,7 @@ export default function SetupWizardPage() {
                   value={ollamaModel}
                   onChange={(e) => setOllamaModel(e.target.value)}
                   placeholder="Ej: llama3.1:8b"
-                  className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3 py-2.5 font-mono text-white"
+                  className="noc-input font-mono"
                 />
               )}
             </div>
@@ -1099,7 +1106,7 @@ export default function SetupWizardPage() {
                   if (geminiApiKey.trim()) handleDetectAi("gemini");
                 }}
                 placeholder={hasGeminiKey ? "•••••••• (dejar vacío para mantener)" : "AIza..."}
-                className="w-full rounded-xl border border-slate-700 bg-[#05080f] px-3.5 py-2.5 font-mono text-white focus:border-signal focus:outline-none"
+                className="noc-input font-mono"
               />
             </div>
           </div>

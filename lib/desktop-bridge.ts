@@ -82,6 +82,7 @@ export interface NetworkStudioDesktopBridge {
   getProcesses?: () => Promise<DesktopProcessSnapshot | null>;
   openProcessMonitor?: () => Promise<{ ok: boolean }>;
   focusMainWindow?: (route?: string) => Promise<{ ok: boolean }>;
+  copyText?: (text: string) => Promise<boolean>;
   quitAllProcesses?: () => Promise<{ ok: boolean }>;
   onServerLog?: (cb: (entry: DesktopServerLogEntry) => void) => () => void;
 }

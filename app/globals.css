@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 :root {
+  color-scheme: dark;
   --bg-ink: #05080f;
   --bg-card: #0a101d;
   --bg-elevated: #0f1726;
@@ -14,7 +15,111 @@
 }
 
 html {
+  color-scheme: dark;
   scroll-behavior: smooth;
+}
+
+@layer base {
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: #38f0c8;
+  }
+
+  select option,
+  select optgroup {
+    background-color: #0a101d;
+    color: #f1f5f9;
+  }
+}
+
+/* Unified NOC Form Controls (Inputs, Selects, Textareas) */
+.noc-input,
+.noc-textarea,
+.noc-select {
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(71, 85, 105, 0.75);
+  background-color: #05080f;
+  color: #f8fafc;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+  transition:
+    border-color 150ms var(--ease-out),
+    box-shadow 150ms var(--ease-out),
+    background-color 150ms var(--ease-out);
+}
+
+.noc-input,
+.noc-select {
+  min-height: 2.375rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.noc-textarea {
+  padding: 0.625rem 0.75rem;
+}
+
+.noc-input::placeholder,
+.noc-textarea::placeholder {
+  color: #8494aa;
+}
+
+.noc-input:hover:not(:disabled):not([readonly]),
+.noc-textarea:hover:not(:disabled):not([readonly]),
+.noc-select:hover:not(:disabled) {
+  border-color: rgba(100, 116, 139, 0.95);
+  background-color: #070c16;
+}
+
+.noc-input:focus,
+.noc-textarea:focus,
+.noc-select:focus {
+  outline: none;
+  border-color: #38f0c8;
+  background-color: #060b14;
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.45),
+    0 0 0 3px rgba(56, 240, 200, 0.14);
+}
+
+.noc-input:disabled,
+.noc-textarea:disabled,
+.noc-select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.noc-input[readonly] {
+  border-color: rgba(30, 41, 59, 0.9);
+  background-color: #04070d;
+  color: #cbd5e1;
+}
+
+.noc-select {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  background-size: 0.95rem 0.95rem;
+}
+
+.noc-select-sm,
+.noc-input-sm {
+  min-height: 1.95rem;
+  padding-top: 0.32rem;
+  padding-bottom: 0.32rem;
+  border-radius: 0.625rem;
+  font-size: 0.72rem;
+}
+
+.noc-select-sm {
+  padding-right: 2rem;
+  background-position: right 0.55rem center;
+  background-size: 0.85rem 0.85rem;
 }
 
 :focus-visible {
@@ -130,6 +235,7 @@ h1, h2, h3, h4 {
 /* Tactile Press & Origin-Aware Surfaces (Emil Kowalski Design Engineering) */
 button:not(:disabled):not([data-no-press]):active {
   transform: scale(0.97);
+  transition-timing-function: var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -190,12 +296,21 @@ button:not(:disabled):not([data-no-press]):active {
   }
 
   .animate-reveal,
+  .stagger-1,
+  .stagger-2,
+  .stagger-3,
+  .stagger-4,
   .ns-toast,
   .ns-modal-surface,
   .ns-popover-surface,
   .ns-drawer-right {
     animation: fadeOnly 200ms ease both !important;
+    animation-delay: 0ms !important;
     transition: opacity 200ms ease !important;
+    transform: none !important;
+  }
+
+  .noc-hover-scale:hover {
     transform: none !important;
   }
 
@@ -204,7 +319,7 @@ button:not(:disabled):not([data-no-press]):active {
     animation: none !important;
   }
 
-  button:not(:disabled):active {
+  button:not(:disabled):not([data-no-press]):active {
     transform: none !important;
   }
 }

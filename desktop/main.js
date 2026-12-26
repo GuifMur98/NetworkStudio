@@ -8,6 +8,7 @@ const {
   ipcMain,
   dialog,
   session,
+  clipboard,
 } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
@@ -27,7 +28,6 @@ if (process.platform === "win32") {
 
 let mainWindow = null;
 let ovaWindow = null;
-let processMonitorWindow = null;
 let appTray = null;
 let activeOvaItem = null;
 let ovaTargetDir = "";
@@ -139,9 +139,6 @@ function appendServerLog(stream, chunk) {
     }
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send("ns:server-log", entry);
-    }
-    if (processMonitorWindow && !processMonitorWindow.isDestroyed()) {
-      processMonitorWindow.webContents.send("ns:server-log", entry);
     }
   }
 }
@@ -310,46 +307,15 @@ function getProcessSnapshot() {
   };
 }
 
-function openProcessMonitorWindow() {
-  if (!appLocalUrl) return;
-  if (processMonitorWindow && !processMonitorWindow.isDestroyed()) {
-    if (processMonitorWindow.isMinimized()) processMonitorWindow.restore();
-    processMonitorWindow.show();
-    processMonitorWindow.focus();
-    return;
+async function focusMainAtRoute(route) {
+  if (!appLocalUrl || !mainWindow || mainWindow.isDestroyed()) return false;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+  if (typeof route === "string" && route.startsWith("/")) {
+    await mainWindow.loadURL(`${appLocalUrl}${route}`).catch(() => {});
   }
-
-  processMonitorWindow = new BrowserWindow({
-    width: 980,
-    height: 700,
-    minWidth: 760,
-    minHeight: 520,
-    title: "NetworkStudio — Monitor de Procesos y Consola en Vivo",
-    backgroundColor: "#05080f",
-    icon: resolveIconPath("icon.ico"),
-    autoHideMenuBar: true,
-    webPreferences: {
-      preload: path.join(__dirname, "preload.js"),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-    },
-  });
-
-  processMonitorWindow.webContents.on("will-navigate", (event, targetUrl) => {
-    if (!isSameOriginUrl(targetUrl, appLocalUrl)) {
-      event.preventDefault();
-      if (isAllowedExternalHttpUrl(targetUrl)) {
-        shell.openExternal(targetUrl);
-      }
-    }
-  });
-
-  processMonitorWindow.on("closed", () => {
-    processMonitorWindow = null;
-  });
-
-  processMonitorWindow.loadURL(`${appLocalUrl}/monitor`).catch(() => {});
+  return true;
 }
 
 function refreshTrayMenu() {
@@ -377,8 +343,10 @@ function refreshTrayMenu() {
       },
     },
     {
-      label: "Monitor de Procesos y Consola",
-      click: () => openProcessMonitorWindow(),
+      label: "Procesos y Consola en Vivo",
+      click: () => {
+        focusMainAtRoute("/settings#procesos").catch(() => {});
+      },
     },
     {
       label: "Abrir en Navegador Web",
@@ -497,22 +465,24 @@ function setupUpdaterHandlers() {
 
   ipcMain.handle("ns:open-process-monitor", async (event) => {
     if (!assertLocalIpcSender(event)) return { ok: false };
-    openProcessMonitorWindow();
-    return { ok: true };
+    const ok = await focusMainAtRoute("/settings#procesos");
+    return { ok };
+  });
+
+  ipcMain.handle("ns:copy-text", async (event, text) => {
+    if (!assertLocalIpcSender(event)) return false;
+    try {
+      clipboard.writeText(String(text ?? ""));
+      return true;
+    } catch {
+      return false;
+    }
   });
 
   ipcMain.handle("ns:focus-main", async (event, route) => {
     if (!assertLocalIpcSender(event)) return { ok: false };
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.show();
-      mainWindow.focus();
-      if (typeof route === "string" && route.startsWith("/") && appLocalUrl) {
-        await mainWindow.loadURL(`${appLocalUrl}${route}`).catch(() => {});
-      }
-      return { ok: true };
-    }
-    return { ok: false };
+    const ok = await focusMainAtRoute(route);
+    return { ok };
   });
 
   ipcMain.handle("ns:quit-all", async (event) => {
@@ -881,7 +851,16 @@ async function startDesktopApp() {
   activeNodeBin = paths.nodeBin;
   serverStartedAt = Date.now();
 
-  session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
+  session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => {
+    const url = wc?.getURL?.() || "";
+    const isClipboard =
+      permission === "clipboard-sanitized-write" || permission === "clipboard-read";
+    if (isClipboard && appLocalUrl && isSameOriginUrl(url, appLocalUrl)) {
+      cb(true);
+      return;
+    }
+    cb(false);
+  });
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
     if (!isSameOriginUrl(details.url, appLocalUrl)) {
       callback({ responseHeaders: details.responseHeaders });
@@ -968,9 +947,6 @@ async function startDesktopApp() {
 
   mainWindow.on("closed", () => {
     mainWindow = null;
-    if (processMonitorWindow && !processMonitorWindow.isDestroyed()) {
-      processMonitorWindow.close();
-    }
   });
 
   createAppTray();

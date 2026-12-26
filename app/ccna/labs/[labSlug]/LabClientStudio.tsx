@@ -33,6 +33,7 @@ import { PacketCapturePanel, CaptureTarget } from "@/components/PacketCapturePan
 import { LabTutorDrawer } from "@/components/LabTutorDrawer";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 import { notifyToast } from "@/lib/toast";
+import { copyToClipboard } from "@/lib/clipboard";
 
 interface Props {
   lab: Lab;
@@ -417,10 +418,15 @@ export function LabClientStudio({
     }
   };
 
-  const copyTelnet = (port: number) => {
+  const copyTelnet = async (port: number) => {
     const host = deployedProject?.gns3Host || "localhost";
-    navigator.clipboard.writeText(`telnet ${host} ${port}`);
+    const ok = await copyToClipboard(`telnet ${host} ${port}`);
+    if (!ok) {
+      notifyToast("No se pudo copiar el comando telnet", "error", 2200);
+      return;
+    }
     setCopiedPort(port);
+    notifyToast("Comando telnet copiado", "info", 1800);
     setTimeout(() => setCopiedPort(null), 2000);
   };
 

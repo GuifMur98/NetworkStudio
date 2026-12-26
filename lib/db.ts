@@ -188,6 +188,13 @@ function initSchema(db: Database.Database) {
     if (!existingLabCols.includes("completed_at")) {
       db.exec("ALTER TABLE lab_progress ADD COLUMN completed_at DATETIME");
     }
+
+    const existingTopoCols = (
+      db.prepare("PRAGMA table_info(custom_topologies)").all() as { name: string }[]
+    ).map((c) => c.name);
+    if (!existingTopoCols.includes("drawings_json")) {
+      db.exec("ALTER TABLE custom_topologies ADD COLUMN drawings_json TEXT DEFAULT '[]'");
+    }
   });
 
   migrate();

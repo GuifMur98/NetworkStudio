@@ -7,6 +7,7 @@ import { Button, Modal, TextInput } from "@/components/ui";
 
 interface Props {
   link: StudioLink | null;
+  isOffline?: boolean;
   onClose: () => void;
   onSaveLink: (
     linkId: string,
@@ -14,7 +15,7 @@ interface Props {
   ) => Promise<void>;
 }
 
-export function LinkFiltersModal({ link, onClose, onSaveLink }: Props) {
+export function LinkFiltersModal({ link, isOffline = false, onClose, onSaveLink }: Props) {
   const formId = useId();
   const [suspend, setSuspend] = useState(false);
   const [delayMs, setDelayMs] = useState(0);
@@ -81,7 +82,7 @@ export function LinkFiltersModal({ link, onClose, onSaveLink }: Props) {
           </Button>
           <Button type="submit" form={formId} loading={saving}>
             <Save className="h-3.5 w-3.5" />
-            {saving ? "Aplicando..." : "Aplicar en GNS3"}
+            {saving ? "Aplicando..." : isOffline ? "Aplicar en Borrador" : "Aplicar en GNS3"}
           </Button>
         </>
       }

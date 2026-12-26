@@ -7,6 +7,28 @@ export interface DecodedPacket {
   protocol: string;
   info: string;
   vlan?: number;
+  hexPreview?: string;
+  asciiPreview?: string;
+}
+
+function buildPacketPreviews(pkt: Buffer, maxBytes = 96): { hexPreview: string; asciiPreview: string } {
+  const slice = pkt.subarray(0, Math.min(pkt.length, maxBytes));
+  const hexLines: string[] = [];
+  const asciiParts: string[] = [];
+
+  for (let i = 0; i < slice.length; i += 16) {
+    const row = slice.subarray(i, Math.min(slice.length, i + 16));
+    const offsetStr = i.toString(16).padStart(4, "0");
+    const hexBytes = Array.from(row, (b) => b.toString(16).padStart(2, "0")).join(" ");
+    const asciiRow = Array.from(row, (b) => (b >= 0x20 && b <= 0x7e ? String.fromCharCode(b) : ".")).join("");
+    hexLines.push(`${offsetStr}  ${hexBytes.padEnd(47, " ")}  ${asciiRow}`);
+    asciiParts.push(asciiRow);
+  }
+
+  return {
+    hexPreview: hexLines.join("\n"),
+    asciiPreview: asciiParts.join(""),
+  };
 }
 
 function formatMac(buf: Buffer, off: number): string {
@@ -27,11 +49,14 @@ export function parsePcapBuffer(buf: Buffer, maxPackets = 200): DecodedPacket[] 
   const magicLE = buf.readUInt32LE(0);
   const magicBE = buf.readUInt32BE(0);
   let le = true;
+  let isNano = false;
 
   if (magicLE === 0xa1b2c3d4 || magicLE === 0xa1b23c4d) {
     le = true;
+    isNano = magicLE === 0xa1b23c4d;
   } else if (magicBE === 0xa1b2c3d4 || magicBE === 0xa1b23c4d) {
     le = false;
+    isNano = magicBE === 0xa1b23c4d;
   } else {
     return [];
   }
@@ -54,7 +79,7 @@ export function parsePcapBuffer(buf: Buffer, maxPackets = 200): DecodedPacket[] 
     const pkt = buf.subarray(offset, offset + inclLen);
     offset += inclLen;
 
-    const ts = tsSec + tsUsec / 1_000_000;
+    const ts = tsSec + tsUsec / (isNano ? 1_000_000_000 : 1_000_000);
     if (firstTs === null) firstTs = ts;
     const relTime = (ts - firstTs).toFixed(4);
 
@@ -99,7 +124,10 @@ export function parsePcapBuffer(buf: Buffer, maxPackets = 200): DecodedPacket[] 
         dst = dIp;
 
         const l4 = ethOffset + ihl;
-        if (ipProto === 1 && pkt.length >= l4 + 4) {
+        if (ihl < 20 || pkt.length < l4) {
+          protocol = "IPv4";
+          info = `Malformed IPv4 header (IHL=${ihl})`;
+        } else if (ipProto === 1 && pkt.length >= l4 + 4) {
           protocol = "ICMP";
           const icmpType = pkt[l4];
           const icmpCode = pkt[l4 + 1];
@@ -181,6 +209,8 @@ export function parsePcapBuffer(buf: Buffer, maxPackets = 200): DecodedPacket[] 
       }
     }
 
+    const { hexPreview, asciiPreview } = buildPacketPreviews(pkt);
+
     packets.push({
       index: packets.length + 1,
       timeOffset: relTime,
@@ -190,6 +220,8 @@ export function parsePcapBuffer(buf: Buffer, maxPackets = 200): DecodedPacket[] 
       protocol,
       info,
       vlan,
+      hexPreview,
+      asciiPreview,
     });
   }
 

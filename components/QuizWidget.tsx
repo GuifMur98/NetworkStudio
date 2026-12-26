@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { CheckCircle2, XCircle, HelpCircle, Award, RotateCcw } from "lucide-react";
+import { CheckCircle2, XCircle, HelpCircle, Award, RotateCcw, AlertTriangle } from "lucide-react";
 import { QuizQuestion } from "@/lib/content";
 import { notifyToast } from "@/lib/toast";
+import { Badge, Button, Panel } from "@/components/ui";
 
 interface QuizWidgetProps {
   quiz: QuizQuestion[];
@@ -21,12 +22,14 @@ export function QuizWidget({
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [savedRecord, setSavedRecord] = useState<{ completed: boolean; score: number } | null>(null);
 
   useEffect(() => {
     fetch("/api/progress")
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
+        if (!data) return;
         const entry = (data.lessons || []).find(
           (l: any) => l.lesson_slug === lessonSlug && l.module_slug === moduleSlug
         );
@@ -65,12 +68,13 @@ export function QuizWidget({
     }
 
     setSubmitted(true);
+    setSaveError(null);
     const score = calculateScore();
     const passed = score >= Math.ceil(quiz.length * 0.75);
 
     setSaving(true);
     try {
-      await fetch("/api/progress", {
+      const res = await fetch("/api/progress", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -80,17 +84,24 @@ export function QuizWidget({
             moduleSlug,
             completed: passed,
             quizScore: score,
+            quizTotal: quiz.length,
           },
         }),
       });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => null);
+        throw new Error(errBody?.error || `No se pudo guardar el progreso (HTTP ${res.status})`);
+      }
       setSavedRecord((prev) => ({
         completed: passed || !!prev?.completed,
         score: Math.max(score, prev?.score || 0),
       }));
       window.dispatchEvent(new Event("ns:progress-updated"));
       onCompleted?.(score);
-    } catch (e) {
-      console.error("Error saving lesson progress:", e);
+    } catch (e: any) {
+      const msg = e?.message || "Error al guardar el progreso de la lección";
+      setSaveError(msg);
+      notifyToast(msg, "error", 3200);
     } finally {
       setSaving(false);
     }
@@ -99,6 +110,7 @@ export function QuizWidget({
   const handleReset = () => {
     setSelectedAnswers({});
     setSubmitted(false);
+    setSaveError(null);
   };
 
   const score = calculateScore();
@@ -106,10 +118,10 @@ export function QuizWidget({
   const passed = score >= Math.ceil(quiz.length * 0.75);
 
   return (
-    <div className="mt-8 rounded-xl border border-ink-800 bg-ink-900/90 p-6 shadow-sm">
-      <div className="mb-6 flex items-center justify-between border-b border-ink-800 pb-4">
+    <Panel className="mt-8 p-6">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-ink-800 pb-4">
         <div>
-          <h3 className="flex items-center gap-2 text-lg font-bold text-white">
+          <h3 className="font-display flex items-center gap-2 text-lg font-bold text-white">
             <HelpCircle className="h-5 w-5 text-signal" />
             Evaluación Rápida de Comprensión
           </h3>
@@ -119,35 +131,26 @@ export function QuizWidget({
         </div>
 
         {submitted ? (
-          <div
-            className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
-              passed
-                ? "border-emerald-500/40 bg-emerald-950/40 text-emerald-300"
-                : "border-rose-500/40 bg-rose-950/40 text-rose-300"
-            }`}
-          >
+          <Badge tone={passed ? "success" : "danger"} className="tabular-nums px-3 py-1.5 text-xs">
             <Award className="h-4 w-4" />
             <span>
               Puntaje: {score}/{quiz.length} ({passed ? "Aprobado" : "Repasa el tema"})
             </span>
-          </div>
+          </Badge>
         ) : savedRecord ? (
-          <div
-            className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
-              savedRecord.completed
-                ? "border-emerald-500/40 bg-emerald-950/40 text-emerald-300"
-                : "border-slate-700 bg-ink-950 text-slate-300"
-            }`}
+          <Badge
+            tone={savedRecord.completed ? "success" : "neutral"}
+            className="tabular-nums px-3 py-1.5 text-xs"
           >
             <CheckCircle2 className="h-4 w-4" />
             <span>
               Mejor marca guardada: {savedRecord.score}/{quiz.length}
             </span>
-          </div>
+          </Badge>
         ) : null}
       </div>
 
-      <div className="space-y-6">
+      <div className="space-y-5">
         {quiz.map((q, qIdx) => {
           const userChoice = selectedAnswers[qIdx];
           const isCorrect = userChoice === q.answer;
@@ -155,33 +158,35 @@ export function QuizWidget({
           return (
             <div
               key={qIdx}
-              className={`rounded-lg border p-4 transition ${
+              className={`rounded-xl border p-4 transition-colors ${
                 submitted
                   ? isCorrect
-                    ? "border-emerald-500/30 bg-emerald-950/10"
-                    : "border-rose-500/30 bg-rose-950/10"
-                  : "border-ink-800 bg-ink-950/60"
+                    ? "border-emerald-500/35 bg-emerald-950/15"
+                    : "border-rose-500/35 bg-rose-950/15"
+                  : "border-ink-800 bg-[#04070e]"
               }`}
             >
-              <div className="mb-3 flex items-start gap-2">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink-800 text-xs font-mono text-signal">
+              <div className="mb-3 flex items-start gap-2.5">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink-800 text-xs font-mono tabular-nums text-signal">
                   {qIdx + 1}
                 </span>
-                <p className="text-sm font-semibold text-slate-200">{q.q}</p>
+                <p className="text-sm font-semibold text-slate-100">{q.q}</p>
               </div>
 
               <div className="space-y-2 pl-7">
                 {q.options.map((opt, optIdx) => {
                   const isSelected = userChoice === optIdx;
-                  let optStyle = "border-ink-800 bg-ink-900/60 text-slate-300 hover:border-slate-600";
+                  let optStyle =
+                    "border-ink-800 bg-ink-900/70 text-slate-200 hover:border-slate-500";
 
                   if (submitted) {
                     if (optIdx === q.answer) {
-                      optStyle = "border-emerald-500/60 bg-emerald-900/30 text-emerald-200 font-medium";
+                      optStyle =
+                        "border-emerald-500/60 bg-emerald-900/30 text-emerald-200 font-medium";
                     } else if (isSelected && !isCorrect) {
                       optStyle = "border-rose-500/60 bg-rose-900/30 text-rose-200";
                     } else {
-                      optStyle = "border-ink-800 bg-ink-900/30 text-slate-500";
+                      optStyle = "border-ink-800/80 bg-ink-900/30 text-slate-400";
                     }
                   } else if (isSelected) {
                     optStyle = "border-signal bg-signal/10 text-white font-medium";
@@ -193,7 +198,7 @@ export function QuizWidget({
                       type="button"
                       disabled={submitted}
                       onClick={() => handleSelect(qIdx, optIdx)}
-                      className={`flex w-full items-center justify-between rounded-md border p-2.5 text-left text-xs transition ${optStyle}`}
+                      className={`flex w-full items-center justify-between gap-2 rounded-lg border p-2.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal ${optStyle}`}
                     >
                       <span>{opt}</span>
                       {submitted && optIdx === q.answer && (
@@ -208,7 +213,7 @@ export function QuizWidget({
               </div>
 
               {submitted && (
-                <div className="mt-3 rounded border border-ink-700 bg-ink-900/80 p-2.5 pl-7 text-xs text-slate-300">
+                <div className="mt-3 rounded-lg border border-ink-700 bg-ink-900/85 p-3 pl-7 text-xs text-slate-200">
                   <strong className="text-signal">Explicación oficial: </strong>
                   {q.explain}
                 </div>
@@ -218,35 +223,40 @@ export function QuizWidget({
         })}
       </div>
 
-      <div className="mt-6 flex items-center justify-between border-t border-ink-800 pt-4">
+      {saveError && (
+        <div
+          role="alert"
+          className="mt-4 flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200"
+        >
+          <AlertTriangle className="h-4 w-4 text-rose-300 shrink-0" />
+          <span>{saveError}</span>
+        </div>
+      )}
+
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-ink-800 pt-4">
         {submitted ? (
-          <button
-            onClick={handleReset}
-            className="flex items-center gap-1.5 rounded-lg border border-ink-700 bg-ink-800 px-4 py-2 text-xs font-semibold text-slate-300 transition hover:border-signal hover:text-signal"
-          >
+          <Button variant="outline" size="sm" onClick={handleReset}>
             <RotateCcw className="h-3.5 w-3.5" />
             Reintentar Quiz
-          </button>
+          </Button>
         ) : (
-          <div className="text-xs text-slate-500">
+          <div className="font-mono text-xs tabular-nums text-slate-400">
             {Object.keys(selectedAnswers).length} de {quiz.length} respondidas
           </div>
         )}
 
         {!submitted && (
-          <button
+          <Button
+            variant="primary"
+            size="sm"
             onClick={handleSubmit}
             disabled={!allAnswered || saving}
-            className={`rounded-lg px-5 py-2 text-xs font-bold transition ${
-              allAnswered
-                ? "bg-signal text-ink-950 shadow-glow hover:bg-signal-dim"
-                : "cursor-not-allowed bg-ink-800 text-slate-500"
-            }`}
+            loading={saving}
           >
             {saving ? "Guardando..." : "Evaluar Respuestas"}
-          </button>
+          </Button>
         )}
       </div>
-    </div>
+    </Panel>
   );
 }

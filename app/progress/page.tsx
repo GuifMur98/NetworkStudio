@@ -12,7 +12,7 @@ import {
 import { getAllLabs, getAllModules, getAllTracks } from "@/lib/content";
 import { getDb } from "@/lib/db";
 import { InfraHealthCard } from "@/components/InfraHealthCard";
-import { Badge, EmptyState } from "@/components/ui";
+import { Badge, EmptyState, Panel } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -74,82 +74,82 @@ export default function ProgressPage() {
   const subnetAcc = subnetAttempts > 0 ? Math.round((subnetCorrect / subnetAttempts) * 100) : 0;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+    <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8 space-y-8">
       {/* Header */}
-      <div className="noc-panel rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <Panel className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-signal/30 bg-signal/10 px-3 py-1 font-mono text-[11px] font-semibold text-signal">
+          <Badge tone="signal" className="rounded-full px-3 py-1 text-[11px]">
             <Activity className="h-3.5 w-3.5" />
             ANALÍTICAS &amp; TELEMETRÍA DE ESTUDIO
-          </div>
+          </Badge>
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-2">
             Panel de Progreso y Salud de Infraestructura
           </h1>
-          <p className="text-xs sm:text-sm text-slate-300 mt-1">
+          <p className="text-xs sm:text-sm text-slate-300 mt-1 tabular-nums">
             Seguimiento consolidado de {totalAllLessons} lecciones, {totalAllLabs} laboratorios GNS3 multi-ruta, simulacros de examen y estado del servidor.
           </p>
         </div>
 
         <Link
           href="/ccna"
-          className="flex items-center gap-2 rounded-xl bg-signal px-5 py-2.5 text-xs font-bold text-ink-950 hover:bg-signal-dim shadow-glow transition shrink-0"
+          className="flex items-center justify-center gap-2 rounded-xl bg-signal px-5 py-2.5 text-xs font-bold text-ink-950 hover:bg-signal-dim shadow-glow transition-colors sm:whitespace-nowrap shrink-0"
         >
           <Compass className="h-4 w-4" />
           Continuar Ruta CCNA
         </Link>
-      </div>
+      </Panel>
 
       {/* Top KPI Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="noc-panel rounded-2xl p-5 space-y-1.5">
+        <Panel className="p-5 space-y-1.5">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Lecciones Completadas</span>
             <BookOpen className="h-4 w-4 text-signal" />
           </div>
-          <div className="text-2xl font-extrabold font-mono text-white">
+          <div className="text-2xl font-extrabold font-mono text-white tabular-nums">
             {totalAllLessonsDone} / {totalAllLessons}
           </div>
-          <div className="text-[11px] font-mono text-signal">
+          <div className="text-[11px] font-mono text-signal tabular-nums">
             {ccnaLessonsDone}/{totalCcnaLessons} en CCNA · {trackLessonsDone} en Tracks
           </div>
-        </div>
+        </Panel>
 
-        <div className="noc-panel rounded-2xl p-5 space-y-1.5">
+        <Panel className="p-5 space-y-1.5">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Laboratorios Aprobados</span>
             <CheckCircle2 className="h-4 w-4 text-emerald-400" />
           </div>
-          <div className="text-2xl font-extrabold font-mono text-white">
+          <div className="text-2xl font-extrabold font-mono text-white tabular-nums">
             {totalAllLabsDone} / {totalAllLabs}
           </div>
-          <div className="text-[11px] font-mono text-emerald-400">
+          <div className="text-[11px] font-mono text-emerald-400 tabular-nums">
             {ccnaLabsDone}/{ccnaLabs.length} en CCNA · {totalAllLabsDone - ccnaLabsDone} en Tracks
           </div>
-        </div>
+        </Panel>
 
-        <div className="noc-panel rounded-2xl p-5 space-y-1.5">
+        <Panel className="p-5 space-y-1.5">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Precisión Subneteo</span>
             <Flame className="h-4 w-4 text-amber-400" />
           </div>
-          <div className="text-2xl font-extrabold font-mono text-white">{subnetAcc}%</div>
-          <div className="text-[11px] font-mono text-slate-400">
+          <div className="text-2xl font-extrabold font-mono text-white tabular-nums">{subnetAcc}%</div>
+          <div className="text-[11px] font-mono text-slate-400 tabular-nums">
             {subnetCorrect}/{subnetAttempts} aciertos · Mejor racha: {subnetRow.best_streak || 0}
           </div>
-        </div>
+        </Panel>
 
-        <div className="noc-panel rounded-2xl p-5 space-y-1.5">
+        <Panel className="p-5 space-y-1.5">
           <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Simulacros CCNA</span>
+            <span>Simulacros de Examen</span>
             <Award className="h-4 w-4 text-cyan-400" />
           </div>
-          <div className="text-2xl font-extrabold font-mono text-white">
+          <div className="text-2xl font-extrabold font-mono text-white tabular-nums">
             {examRows.length > 0 ? `${examRows[0].score} pts` : "Sin intentos"}
           </div>
-          <div className="text-[11px] font-mono text-slate-400">
+          <div className="text-[11px] font-mono text-slate-400 tabular-nums">
             {examRows.length} intento(s) registrado(s)
           </div>
-        </div>
+        </Panel>
       </div>
 
       {/* Live GNS3 & AI Brain Health */}
@@ -157,13 +157,13 @@ export default function ProgressPage() {
 
       {/* CCNA Module Breakdown + Multi-Track Progress */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="noc-panel rounded-2xl p-6 space-y-4">
+        <Panel className="p-6 space-y-4">
           <div className="flex items-center justify-between border-b border-slate-800 pb-3">
             <h2 className="text-sm font-bold text-white flex items-center gap-2">
               <Compass className="h-4 w-4 text-signal" />
               Progreso por Módulo CCNA 200-301
             </h2>
-            <span className="text-[11px] font-mono text-slate-400">6 Módulos</span>
+            <Badge tone="neutral">6 Módulos</Badge>
           </div>
 
           <div className="space-y-3">
@@ -180,14 +180,14 @@ export default function ProgressPage() {
 
               return (
                 <div key={m.slug} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center justify-between text-xs gap-2">
                     <Link
                       href={`/ccna/study/${m.slug}/${m.lessons[0]?.slug || ""}`}
                       className="font-semibold text-slate-200 hover:text-signal transition truncate max-w-[280px]"
                     >
                       {m.order}. {m.title}
                     </Link>
-                    <span className="font-mono text-[11px] text-slate-400">
+                    <span className="font-mono text-[11px] text-slate-400 tabular-nums shrink-0">
                       {done}/{m.lessons.length} lec · {modLabsDone}/{modLabs.length} labs ({pct}%)
                     </span>
                   </div>
@@ -201,16 +201,16 @@ export default function ProgressPage() {
               );
             })}
           </div>
-        </div>
+        </Panel>
 
         {/* Multi-track breakdown */}
-        <div className="noc-panel rounded-2xl p-6 space-y-4">
+        <Panel className="p-6 space-y-4">
           <div className="flex items-center justify-between border-b border-slate-800 pb-3">
             <h2 className="text-sm font-bold text-white flex items-center gap-2">
               <Terminal className="h-4 w-4 text-signal" />
               Avance en Rutas de Especialización
             </h2>
-            <span className="text-[11px] font-mono text-slate-400">{tracks.length} Rutas</span>
+            <Badge tone="neutral">{tracks.length} Rutas</Badge>
           </div>
 
           <div className="space-y-3">
@@ -255,17 +255,17 @@ export default function ProgressPage() {
               );
             })}
           </div>
-        </div>
+        </Panel>
       </div>
 
       {/* Exam Attempts History */}
-      <div className="noc-panel rounded-2xl p-6 space-y-4">
+      <Panel className="p-6 space-y-4">
         <div className="flex items-center justify-between border-b border-slate-800 pb-3">
           <h2 className="text-sm font-bold text-white flex items-center gap-2">
             <Award className="h-4 w-4 text-signal" />
-            Historial de Intentos — Simulador CCNA
+            Historial de Intentos — Simulador de Examen
           </h2>
-          <Link href="/exam/ccna" className="text-xs font-bold text-signal hover:underline">
+          <Link href="/exam" className="text-xs font-bold text-signal hover:underline sm:whitespace-nowrap">
             Ir al Simulador →
           </Link>
         </div>
@@ -277,8 +277,8 @@ export default function ProgressPage() {
             description="Realiza un simulacro de 15, 30, 60 o 90 preguntas para medir tu nivel por dominio."
             action={
               <Link
-                href="/exam/ccna"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-signal px-4 py-2 text-xs font-bold text-ink-950 hover:bg-signal-dim transition"
+                href="/exam"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-signal px-4 py-2 text-xs font-bold text-ink-950 hover:bg-signal-dim transition-colors sm:whitespace-nowrap"
               >
                 Iniciar Simulacro
               </Link>
@@ -289,7 +289,7 @@ export default function ProgressPage() {
             <table className="w-full text-left text-xs font-mono">
               <thead>
                 <tr className="border-b border-slate-800 text-slate-400">
-                  <th className="py-2 pr-4">Simulacro</th>
+                  <th className="py-2 pr-4">Certificación / Banco</th>
                   <th className="py-2 pr-4">Puntaje</th>
                   <th className="py-2 pr-4">Porcentaje</th>
                   <th className="py-2 pr-4">Estado</th>
@@ -297,29 +297,23 @@ export default function ProgressPage() {
                   <th className="py-2">Fecha</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
+              <tbody className="divide-y divide-slate-800/60 tabular-nums">
                 {examRows.map((e) => (
                   <tr key={e.id} className="text-slate-300">
-                    <td className="py-2 pr-4 text-white">{e.exam_id}</td>
+                    <td className="py-2 pr-4 text-white uppercase">{e.exam_id}</td>
                     <td className="py-2 pr-4 font-bold text-white">
                       {e.score}/{e.max_score}
                     </td>
                     <td className="py-2 pr-4 text-signal">{Math.round(e.percentage)}%</td>
                     <td className="py-2 pr-4">
-                      <span
-                        className={`rounded px-2 py-0.5 text-[10px] font-bold ${
-                          e.passed
-                            ? "bg-emerald-500/15 text-emerald-300"
-                            : "bg-rose-500/15 text-rose-300"
-                        }`}
-                      >
+                      <Badge tone={e.passed ? "success" : "danger"}>
                         {e.passed ? "APROBADO" : "REPROBADO"}
-                      </span>
+                      </Badge>
                     </td>
                     <td className="py-2 pr-4 text-slate-400">
                       {Math.floor(e.time_spent_seconds / 60)}m {e.time_spent_seconds % 60}s
                     </td>
-                    <td className="py-2 text-slate-500">
+                    <td className="py-2 text-slate-400">
                       {new Date(e.created_at).toLocaleString()}
                     </td>
                   </tr>
@@ -328,7 +322,7 @@ export default function ProgressPage() {
             </table>
           </div>
         )}
-      </div>
+      </Panel>
     </div>
   );
 }

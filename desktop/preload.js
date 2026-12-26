@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld("networkstudioDesktop", {
   getProcesses: () => ipcRenderer.invoke("ns:get-processes"),
   openProcessMonitor: () => ipcRenderer.invoke("ns:open-process-monitor"),
   focusMainWindow: (route) => ipcRenderer.invoke("ns:focus-main", route),
+  copyText: (text) => ipcRenderer.invoke("ns:copy-text", text),
   quitAllProcesses: () => ipcRenderer.invoke("ns:quit-all"),
   onServerLog: (callback) => {
     const handler = (_event, payload) => callback(payload);

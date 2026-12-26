@@ -1,19 +1,16 @@
 import Link from "next/link";
 import {
   Layers,
-  Compass,
-  Shield,
   Server,
   Terminal,
   Award,
   Calculator,
   ArrowRight,
   CheckCircle,
-  ExternalLink,
-  BookOpen,
   Box,
 } from "lucide-react";
 import { getAllModules, getAllLabs, getAllManuals, getAllTracks, getCCNAExam, getTrackExams } from "@/lib/content";
+import { Badge, Panel } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -166,14 +163,14 @@ export default function CatalogPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+    <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8 space-y-8">
       {/* Header */}
       <div className="space-y-2">
-        <div className="inline-flex items-center gap-2 text-signal text-xs font-semibold uppercase tracking-wider">
-          <Layers className="h-4 w-4" />
-          Catálogo General de Aprendizaje
-        </div>
-        <h1 className="text-3xl font-extrabold text-white sm:text-4xl">
+        <Badge tone="signal" className="rounded-full px-3 py-1 text-[11px]">
+          <Layers className="h-3.5 w-3.5" />
+          CATÁLOGO GENERAL DE APRENDIZAJE
+        </Badge>
+        <h1 className="font-display tracking-tight text-3xl font-extrabold text-white sm:text-4xl">
           Rutas de Especialización y Laboratorios
         </h1>
         <p className="text-sm text-slate-400 max-w-3xl leading-relaxed">
@@ -185,25 +182,25 @@ export default function CatalogPage() {
       {/* Grid de rutas */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {tracks.map((t) => (
-          <div
+          <Panel
             key={t.id}
-            className="flex flex-col justify-between rounded-2xl border border-ink-800 bg-ink-900/70 p-6 shadow-lg backdrop-blur-sm transition hover:border-signal/40 hover:bg-ink-900 hover:shadow-glow space-y-5"
+            className="flex flex-col justify-between p-6 transition hover:border-signal/40 hover:shadow-glow space-y-5"
           >
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span
-                  className="rounded-full px-3 py-1 text-[11px] font-mono font-bold"
+                  className="rounded-full px-3 py-1 text-[11px] font-mono font-bold tabular-nums"
                   style={{ backgroundColor: `${t.color}20`, color: t.color }}
                 >
                   {t.badge}
                 </span>
               </div>
 
-              <h3 className="text-xl font-bold text-white">{t.title}</h3>
+              <h3 className="font-display tracking-tight text-xl font-bold text-white">{t.title}</h3>
               <p className="text-xs text-slate-300 leading-relaxed">{t.description}</p>
 
               {/* Lista de características */}
-              <div className="pt-2 border-t border-ink-800/80 space-y-1.5">
+              <div className="pt-2 border-t border-slate-800/80 space-y-1.5">
                 {t.features.map((feat, fIdx) => (
                   <div key={fIdx} className="flex items-start gap-2 text-[11px] text-slate-400">
                     <CheckCircle
@@ -218,25 +215,25 @@ export default function CatalogPage() {
 
             <Link
               href={t.link}
-              className="flex items-center justify-center gap-2 rounded-xl border border-ink-700 bg-ink-950 py-2.5 text-xs font-bold text-white transition hover:border-signal hover:text-signal hover:shadow-sm"
+              className="flex items-center justify-center gap-2 rounded-xl border border-slate-700/80 bg-[#05080f] py-2.5 px-4 text-xs font-bold text-white transition hover:border-signal hover:text-signal sm:whitespace-nowrap"
             >
               <span>{t.actionText}</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
-          </div>
+          </Panel>
         ))}
       </div>
 
       {/* Extras Banner */}
-      <div className="rounded-2xl border border-ink-800 bg-ink-950 p-6 sm:p-8 space-y-4">
-        <h3 className="text-lg font-bold text-white flex items-center gap-2">
+      <Panel className="p-6 sm:p-8 space-y-4">
+        <h3 className="font-display tracking-tight text-lg font-bold text-white flex items-center gap-2">
           <Box className="h-5 w-5 text-signal" />
           Herramientas y Extras Incluidos en NetworkStudio
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 pt-2">
           <Link
             href="/calculators"
-            className="rounded-xl border border-ink-800 bg-ink-900/60 p-4 hover:border-signal transition space-y-1"
+            className="noc-well rounded-xl p-4 hover:border-signal transition space-y-1"
           >
             <div className="text-signal text-xs font-bold flex items-center gap-1.5">
               <Calculator className="h-4 w-4" />
@@ -249,7 +246,7 @@ export default function CatalogPage() {
 
           <Link
             href="/practice/subnetting"
-            className="rounded-xl border border-ink-800 bg-ink-900/60 p-4 hover:border-signal transition space-y-1"
+            className="noc-well rounded-xl p-4 hover:border-signal transition space-y-1"
           >
             <div className="text-signal text-xs font-bold flex items-center gap-1.5">
               <Terminal className="h-4 w-4" />
@@ -261,21 +258,21 @@ export default function CatalogPage() {
           </Link>
 
           <Link
-            href="/exam/ccna"
-            className="rounded-xl border border-ink-800 bg-ink-900/60 p-4 hover:border-signal transition space-y-1"
+            href="/exam"
+            className="noc-well rounded-xl p-4 hover:border-signal transition space-y-1"
           >
             <div className="text-signal text-xs font-bold flex items-center gap-1.5">
               <Award className="h-4 w-4" />
-              Simulador CCNA 200-301
+              Simulador Multi-Certificación
             </div>
-            <div className="text-xs text-slate-400">
+            <div className="text-xs text-slate-400 tabular-nums">
               6 bancos ({totalExamQuestions} preguntas) con temporizador, flashcards, puntaje sobre 1000 y desglose por dominio.
             </div>
           </Link>
 
           <Link
             href="/sandbox"
-            className="rounded-xl border border-ink-800 bg-ink-900/60 p-4 hover:border-signal transition space-y-1"
+            className="noc-well rounded-xl p-4 hover:border-signal transition space-y-1"
           >
             <div className="text-signal text-xs font-bold flex items-center gap-1.5">
               <Server className="h-4 w-4" />
@@ -286,7 +283,7 @@ export default function CatalogPage() {
             </div>
           </Link>
         </div>
-      </div>
+      </Panel>
     </div>
   );
 }

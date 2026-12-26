@@ -75,7 +75,7 @@ export function ManualsClientView({ manuals }: Props) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar manual (ej: IPsec, SD-WAN, NAT, FSSO, Kali, MPLS, Linux, ASA)..."
-            className="w-full rounded-lg border border-slate-800 bg-[#05080f] pl-9 pr-4 py-2 text-xs sm:text-sm text-white placeholder-slate-500 focus:border-signal focus:outline-none"
+            className="noc-input pl-9 pr-4 sm:text-sm"
           />
         </div>
 

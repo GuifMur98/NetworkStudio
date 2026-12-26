@@ -114,7 +114,7 @@ export default function HomePage() {
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <Link
                 href="/ccna"
-                className="inline-flex items-center gap-2 rounded-xl bg-signal px-5 py-2.5 text-xs sm:text-sm font-bold text-ink-950 transition hover:bg-signal-dim shadow-glow"
+                className="inline-flex items-center gap-2 rounded-xl bg-signal px-5 py-2.5 text-xs sm:text-sm font-bold text-ink-950 transition hover:bg-signal-dim shadow-glow sm:whitespace-nowrap"
               >
                 <Compass className="h-4 w-4" />
                 Explorar Ruta CCNA
@@ -122,14 +122,14 @@ export default function HomePage() {
               </Link>
               <Link
                 href="/sandbox"
-                className="inline-flex items-center gap-2 rounded-xl border border-signal/35 bg-signal/10 px-4 py-2.5 text-xs sm:text-sm font-bold text-signal transition hover:bg-signal/20"
+                className="inline-flex items-center gap-2 rounded-xl border border-signal/35 bg-signal/10 px-4 py-2.5 text-xs sm:text-sm font-bold text-signal transition hover:bg-signal/20 sm:whitespace-nowrap"
               >
                 <Box className="h-4 w-4" />
                 Abrir GNS3 Studio
               </Link>
               <Link
-                href="/exam/ccna"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-700/80 bg-ink-850 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-200 transition hover:border-amber-400/50 hover:text-white"
+                href="/exam"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-700/80 bg-ink-850 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-200 transition hover:border-amber-400/50 hover:text-white sm:whitespace-nowrap"
               >
                 <Award className="h-4 w-4 text-amber-400" />
                 Simulador ({totalExamQuestions}P)
@@ -169,7 +169,7 @@ export default function HomePage() {
                     {lastExamScore.score}/1000 ({lastExamScore.examId})
                   </span>
                 ) : (
-                  <span className="text-slate-500">Sin intentos aún</span>
+                  <span className="text-slate-400">Sin intentos aún</span>
                 )}
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800/90 mt-1">
@@ -207,7 +207,7 @@ export default function HomePage() {
             <span>ESTUDIO GUIADO</span>
             <BookOpen className="h-4 w-4 text-signal" />
           </div>
-          <div className="mt-2 font-display text-2xl font-extrabold text-white group-hover:text-signal transition">
+          <div className="mt-2 font-display text-2xl font-extrabold text-white group-hover:text-signal transition tabular-nums">
             {totals.totalLessons} Temas
           </div>
           <div className="mt-1 text-[11px] text-slate-400">CCNA + 5 Tracks · audio + quiz</div>
@@ -218,7 +218,7 @@ export default function HomePage() {
             <span>LABS PRÁCTICOS</span>
             <Terminal className="h-4 w-4 text-emerald-400" />
           </div>
-          <div className="mt-2 font-display text-2xl font-extrabold text-white group-hover:text-emerald-300 transition">
+          <div className="mt-2 font-display text-2xl font-extrabold text-white group-hover:text-emerald-300 transition tabular-nums">
             {totals.totalLabs} Labs GNS3
           </div>
           <div className="mt-1 text-[11px] text-slate-400">Despliegue 1 clic + evaluación</div>
@@ -229,7 +229,7 @@ export default function HomePage() {
             <span>BIBLIOTECA TÉCNICA</span>
             <FileText className="h-4 w-4 text-amber-400" />
           </div>
-          <div className="mt-2 font-display text-2xl font-extrabold text-white group-hover:text-amber-300 transition">
+          <div className="mt-2 font-display text-2xl font-extrabold text-white group-hover:text-amber-300 transition tabular-nums">
             {manuals.length} Manuales
           </div>
           <div className="mt-1 text-[11px] text-slate-400">Redes IP · 16 FortiGate · Kali</div>
@@ -240,7 +240,7 @@ export default function HomePage() {
             <span>HERRAMIENTAS</span>
             <Activity className="h-4 w-4 text-violet-400" />
           </div>
-          <div className="mt-2 font-display text-2xl font-extrabold text-white group-hover:text-violet-300 transition">
+          <div className="mt-2 font-display text-2xl font-extrabold text-white group-hover:text-violet-300 transition tabular-nums">
             8 Calculadoras
           </div>
           <div className="mt-1 text-[11px] text-slate-400">VLSM · Wildcard · Práctica infinita</div>
@@ -275,10 +275,8 @@ export default function HomePage() {
               className="noc-panel group rounded-xl p-4 flex flex-col justify-between gap-3 hover:border-signal/50 transition"
             >
               <div className="space-y-2">
-                <div className="flex items-center justify-between font-mono text-[10px]">
-                  <span className="rounded bg-signal/15 px-2 py-0.5 font-bold text-signal">
-                    LAB {lab!.order}
-                  </span>
+                <div className="flex items-center justify-between font-mono text-[10px] tabular-nums">
+                  <Badge tone="signal">LAB {lab!.order}</Badge>
                   <span className="text-slate-400">{lab!.duration} min</span>
                 </div>
                 <h3 className="font-display text-sm font-bold text-white group-hover:text-signal transition line-clamp-2">
@@ -286,7 +284,7 @@ export default function HomePage() {
                 </h3>
                 <p className="text-[11px] text-slate-400 line-clamp-2">{lab!.summary}</p>
               </div>
-              <div className="flex items-center justify-between pt-2 border-t border-slate-800/70 text-[11px] font-mono text-signal">
+              <div className="flex items-center justify-between pt-2 border-t border-slate-800/70 text-[11px] font-mono text-signal tabular-nums">
                 <span>{lab!.devices.length} nodos</span>
                 <span className="flex items-center gap-1 group-hover:translate-x-0.5 transition">
                   Iniciar <ArrowRight className="h-3 w-3" />
@@ -331,7 +329,7 @@ export default function HomePage() {
                 >
                   Módulo {m.order} • {m.weight}
                 </span>
-                <span className="text-xs font-mono text-slate-400">
+                <span className="text-xs font-mono text-slate-400 tabular-nums">
                   {m.lessons.length} temas
                 </span>
               </div>
@@ -344,7 +342,7 @@ export default function HomePage() {
               </p>
 
               <div className="pt-2 flex items-center justify-between text-xs font-semibold text-slate-300 border-t border-slate-800/80">
-                <span className="font-mono text-[11px] text-slate-500">{m.domain}</span>
+                <span className="font-mono text-[11px] text-slate-400">{m.domain}</span>
                 <span className="text-signal flex items-center gap-1 group-hover:translate-x-1 transition">
                   Estudiar <ArrowRight className="h-3 w-3" />
                 </span>
@@ -502,7 +500,7 @@ export default function HomePage() {
         </div>
         <Link
           href="/assistant"
-          className="flex items-center gap-2 rounded-xl bg-signal px-6 py-3 text-xs sm:text-sm font-bold text-ink-950 transition hover:bg-signal-dim shadow-glow shrink-0"
+          className="flex items-center gap-2 rounded-xl bg-signal px-6 py-3 text-xs sm:text-sm font-bold text-ink-950 transition hover:bg-signal-dim shadow-glow shrink-0 sm:whitespace-nowrap"
         >
           <Bot className="h-4 w-4" />
           Abrir Tutor IA
